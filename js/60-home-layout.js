@@ -62,7 +62,7 @@
     .mh-lay-btn:hover{background:rgba(255,255,255,.12)}
     .mh-lay-btn.is-on{color:#fff;border-color:rgba(var(--theme-rgb),.85);background:rgba(var(--theme-rgb),.3);box-shadow:0 0 18px rgba(var(--theme-rgb),.3)}
     @media (min-width:768px){
-      #home.mh-lay{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1.5rem;row-gap:0;align-items:stretch}
+      #home.mh-lay:not(.hidden){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1.5rem;row-gap:0;align-items:stretch}
       #home.mh-lay>*{min-width:0}
       #home.mh-lay>:not([data-mh-lay]){order:-5;grid-column:1/-1}
       #home.mh-lay>[data-mh-lay]{grid-column:1/-1;margin:0 0 2.5rem!important}
