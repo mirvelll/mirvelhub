@@ -23,12 +23,16 @@
     const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
 
     const GAMES = { id: 'games', ico: '🎮', name: 'Игры', hex: '#8b5cf6' };
-    const groupMeta = id => id === 'games' ? GAMES : (typeof WISH_CATS !== 'undefined' && WISH_CATS.find(c => c.id === id)) || { id, ico: '🎁', name: 'Другое', hex: '#94a3b8' };
-    const groupOf = it => it && it.category === 'games' ? 'games' : wishCat(it);
+    const ARTISTS = { id: 'artists', ico: '🧑‍🎤', name: 'Исполнители', hex: '#f472b6' };   // хотелки с галочкой «В группу исполнителей» (поле wishInArtists), внутри — исполнитель → подгруппа (wishSub или категория)
+    const artistOf = it => String((it && it.artist) || '').trim();
+    const subOf = it => String((it && it.wishSub) || '').trim() || (typeof WISH_CATS !== 'undefined' && (WISH_CATS.find(c => c.id === wishCat(it)) || {}).name) || 'Другое';
+    const groupMeta = id => id === 'games' ? GAMES : id === 'artists' ? ARTISTS : (typeof WISH_CATS !== 'undefined' && WISH_CATS.find(c => c.id === id)) || { id, ico: '🎁', name: 'Другое', hex: '#94a3b8' };
+    const groupOf = it => it && it.category === 'games' ? 'games' : (it && it.wishInArtists && artistOf(it)) ? 'artists' : wishCat(it);
     // порядок групп: как в WISH_CATS, «Игры» — перед «Другое»
     const ORDER = (() => {
         const ids = WISH_CATS.map(c => c.id), k = ids.indexOf('other');
         ids.splice(k < 0 ? ids.length : k, 0, 'games');
+        ids.unshift('artists');
         return ids;
     })();
 
@@ -36,6 +40,10 @@
     let collapsed = new Set();
     try { collapsed = new Set(JSON.parse(lsGet(K_COLL) || '[]')); } catch (_) {}
     const saveColl = () => lsSet(K_COLL, JSON.stringify([...collapsed]));
+    const K_ACOLL = 'mh_wish_artist_collapsed';
+    let aCollapsed = new Set();
+    try { aCollapsed = new Set(JSON.parse(lsGet(K_ACOLL) || '[]')); } catch (_) {}
+    const saveACollapsed = () => lsSet(K_ACOLL, JSON.stringify([...aCollapsed]));
 
     function init() {
         const grid = $('wishlist-grid');
@@ -52,16 +60,44 @@
         const headEls = () => [...grid.children].filter(el => el.classList && el.classList.contains('wl-ghead'));
         const itemOf = el => wl().find(x => String(x.id) === String(el.dataset.mid));
         const cardsOf = g => cardEls().filter(c => c.dataset.wlg === g);
+        const subEls = () => [...grid.children].filter(el => el.classList && (el.classList.contains('wl-ahead') || el.classList.contains('wl-shead')));
+        function mkAHead(a, ak) {
+            const h = document.createElement('button');
+            h.type = 'button'; h.className = 'wl-ahead'; h.dataset.a = ak; h.dataset.wlg = 'artists';
+            h.innerHTML = '<span class="wl-aico">🎤</span><span class="wl-aname"></span><span class="wl-acount"></span><span class="wl-asum"></span><span class="wl-gchev" aria-hidden="true">▾</span>';
+            h.querySelector('.wl-aname').textContent = a;
+            return h;
+        }
+        function mkSHead(ak, s) {
+            const h = document.createElement('div');
+            h.className = 'wl-shead'; h.dataset.a = ak; h.dataset.s = s; h.dataset.wlg = 'artists';
+            h.innerHTML = '<span class="wl-sname"></span><span class="wl-scount"></span>';
+            h.querySelector('.wl-sname').textContent = s;
+            return h;
+        }
+        // сворачивание отдельного исполнителя (когда вся группа развёрнута)
+        function applyArtistCollapse() {
+            if (collapsed.has('artists')) return;
+            cardEls().forEach(c => {
+                const a = c.dataset.wla; if (a === undefined) return;
+                if (aCollapsed.has(a)) c.setAttribute('data-wlc', ''); else c.removeAttribute('data-wlc');
+            });
+            subEls().forEach(h => {
+                if (!h.classList.contains('wl-shead')) { h.removeAttribute('data-wlc'); return; }
+                if (aCollapsed.has(h.dataset.a)) h.setAttribute('data-wlc', ''); else h.removeAttribute('data-wlc');
+            });
+        }
         const isShown = c => c.style.display !== 'none' && !(grid.classList.contains('wp-only') && !c.classList.contains('wp-in'));
 
         function arrange() {
             busy = true;
             try {
                 headEls().forEach(h => h.remove());
+                subEls().forEach(h => h.remove());
                 const cards = cardEls();
                 grid.classList.toggle('wl-grouped', mode === 'groups');
                 if (mode !== 'groups') {
-                    cards.forEach(c => { c.removeAttribute('data-wlg'); c.removeAttribute('data-wlc'); c.classList.remove('wl-out'); });
+                    cards.forEach(c => { c.removeAttribute('data-wlg'); c.removeAttribute('data-wlc'); c.removeAttribute('data-wla'); c.removeAttribute('data-wls'); c.classList.remove('wl-out'); });
                     paintBar(); return;
                 }
                 const buckets = new Map();
@@ -78,7 +114,19 @@
                     h.type = 'button'; h.className = 'wl-ghead'; h.dataset.g = g;
                     h.innerHTML = `<span class="wl-gico"></span><span class="wl-gname"></span><span class="wl-gcount"></span><span class="wl-gsum"></span><span class="wl-gchev" aria-hidden="true">▾</span>`;
                     frag.appendChild(h);
+                    if (g === 'artists') {
+                        const pos = new Map(list.map((c, k) => [c, k]));
+                        const cmp = (x, y) => String(x).toLowerCase().localeCompare(String(y).toLowerCase(), 'ru');
+                        list.sort((a, b) => { const A = itemOf(a) || {}, B = itemOf(b) || {}; return cmp(artistOf(A), artistOf(B)) || cmp(subOf(A), subOf(B)) || pos.get(a) - pos.get(b); });
+                    }
+                    let lastA = null, lastS = null;
                     list.forEach(c => {
+                        if (g === 'artists') {
+                            const it = itemOf(c) || {}, a = artistOf(it), ak = a.toLowerCase(), s = subOf(it);
+                            if (ak !== lastA) { const ah = mkAHead(a, ak); if (collapsed.has(g)) ah.setAttribute('data-wlc', ''); frag.appendChild(ah); lastA = ak; lastS = null; }
+                            if (s !== lastS) { const sh = mkSHead(ak, s); if (collapsed.has(g)) sh.setAttribute('data-wlc', ''); frag.appendChild(sh); lastS = s; }
+                            c.dataset.wla = ak; c.dataset.wls = s;
+                        } else { c.removeAttribute('data-wla'); c.removeAttribute('data-wls'); }
                         if (collapsed.has(g)) c.setAttribute('data-wlc', ''); else c.removeAttribute('data-wlc');
                         c.classList.remove('wl-out');
                         frag.appendChild(c);
@@ -112,6 +160,20 @@
                     h.classList.toggle('is-collapsed', !open);
                     h.hidden = cs.length === 0;
                 });
+                const shownCards = cardEls().filter(c => c.dataset.wla !== undefined && isShown(c));
+                subEls().forEach(h => {
+                    const a = h.dataset.a, isA = h.classList.contains('wl-ahead');
+                    const cs = shownCards.filter(c => c.dataset.wla === a && (isA || c.dataset.wls === h.dataset.s));
+                    h.hidden = cs.length === 0;
+                    if (isA) {
+                        const sum = cs.reduce((s, c) => { const it = itemOf(c); return s + (it ? Number(it.price) || 0 : 0); }, 0);
+                        h.querySelector('.wl-acount').textContent = `${cs.length} ${pl(cs.length, 'хотелка', 'хотелки', 'хотелок')}`;
+                        h.querySelector('.wl-asum').textContent = sum > 0 ? money(sum) : '';
+                        const open = !aCollapsed.has(a);
+                        h.classList.toggle('is-collapsed', !open); h.setAttribute('aria-expanded', String(open));
+                    } else h.querySelector('.wl-scount').textContent = String(cs.length);
+                });
+                applyArtistCollapse();
             } finally { obs.takeRecords(); obs2.takeRecords(); busy = false; }
             paintBar();
         }
@@ -119,7 +181,7 @@
         function setCollapsed(g, on, animate = true) {
             if (on) collapsed.add(g); else collapsed.delete(g);
             saveColl();
-            const cs = cardsOf(g);
+            const cs = cardsOf(g).concat(g === 'artists' ? subEls() : []);
             busy = true;
             try {
                 if (!animate || reduce()) {
@@ -141,6 +203,10 @@
             sync();
         }
 
+        grid.addEventListener('click', e => {
+            const ah = e.target.closest('.wl-ahead');
+            if (ah) { e.preventDefault(); const a = ah.dataset.a; if (aCollapsed.has(a)) aCollapsed.delete(a); else aCollapsed.add(a); saveACollapsed(); sync(); }
+        });
         grid.addEventListener('click', e => {
             const h = e.target.closest('.wl-ghead'); if (!h) return;
             e.preventDefault();

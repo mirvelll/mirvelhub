@@ -15,9 +15,9 @@
 
     // подписи пунктов в списке: для вещей и общие (для желаемого)
     const STUFF = { clothing: '👕 Одежда', music: '🎵 Мерч (музыкальный)', gear: '🎧 Техника / Аудио', other: '📦 Другое' };
-    const WISHL = { cd: '💿 CD', vinyl: '💽 Винил', music: '💿 Музыка (CD / Винил)', merch: '🎤 Мерч (постеры, значки, сумки…)', clothing: '👕 Одежда', gear: '🔌 Техника / Аудио', collectible: '🗿 Коллекционки (стилбуки, фигурки, артбуки)', event: '🎟 Концерты и билеты', book: '📚 Книги', other: '🎁 Другое' };
-    const NEWC = ['merch', 'collectible', 'event', 'book', 'cd', 'vinyl'];   // эти категории только для «Желаемого»
-    const ARTIST_CATS = ['music', 'cd', 'vinyl', 'merch', 'event'];
+    const WISHL = { cd: '💿 CD', vinyl: '💽 Винил', burn: '📀 Записать на CD (свои файлы)', music: '💿 Музыка (CD / Винил)', merch: '🎤 Мерч (постеры, значки, сумки…)', clothing: '👕 Одежда', gear: '🔌 Техника / Аудио', collectible: '🗿 Коллекционки (стилбуки, фигурки, артбуки)', event: '🎟 Концерты и билеты', book: '📚 Книги', other: '🎁 Другое' };
+    const NEWC = ['merch', 'collectible', 'event', 'book', 'cd', 'vinyl', 'burn'];   // эти категории только для «Желаемого»
+    const ARTIST_CATS = ['music', 'cd', 'vinyl', 'merch', 'event', 'burn'];
     const AUTHOR_CATS = ['book'];   // у книги поле «Исполнитель» работает как «Автор»
     const BRAND_PH = { collectible: 'Издатель / бренд (опционально)', clothing: 'Бренд (опционально)', gear: 'Бренд и модель устройства', other: 'Бренд / производитель (опционально)' };
     let mode = '';           // cds | vinyls | stuff | wishlists
@@ -52,7 +52,7 @@
         }
         const aa = $('aa-row'); if (aa) aa.style.display = (music || (keepArtist && !author)) ? '' : 'none';   // «Фото артиста» — только для музыки
         const t = $('item-title');
-        const TITLE_PH = { merch: 'Название мерча', event: 'Название концерта / события', collectible: 'Название (стилбук, фигурка, артбук…)', book: 'Название книги' };
+        const TITLE_PH = { burn: 'Название альбома (который записать на CD)', merch: 'Название мерча', event: 'Название концерта / события', collectible: 'Название (стилбук, фигурка, артбук…)', book: 'Название книги' };
         if (t) t.placeholder = TITLE_PH[cat] || (['music', 'cd', 'vinyl'].includes(cat) ? (mode === 'stuff' || mode === 'wishlists' ? 'Название мерча / релиза' : 'Название альбома') : 'Название вещи');
         if (artist) artist.placeholder = author ? 'Автор (опционально)' : 'Исполнитель / Артист (опционально)';
     }

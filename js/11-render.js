@@ -317,7 +317,7 @@ function renderAll() {
                 } else if (itemCat === 'gear') {
                     disc.className += " bg-amber-900 border-2 border-amber-500/30 flex items-center justify-center";
                     disc.innerHTML = `<span class="text-3xl">🔌</span>`;
-                } else if (['merch', 'collectible', 'event', 'book'].includes(itemCat)) {
+                } else if (['merch', 'collectible', 'event', 'book', 'burn'].includes(itemCat)) {
                     const wc = WISH_CATS.find(c => c.id === itemCat);
                     disc.className += " border-2 flex items-center justify-center";
                     disc.style.background = wc.hex + '33'; disc.style.borderColor = wc.hex + '4d';
@@ -454,6 +454,15 @@ if (key === 'wishlists') {
                             chips.push(`<span class="wl-chip ${cls}" title="${esc(d.toLocaleDateString(window.mirvelLocale ? window.mirvelLocale() : 'ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }))}">${ev ? '🎟' : '📅'} ${ev ? '' : '<span>к</span> '}${esc(d.toLocaleDateString(window.mirvelLocale ? window.mirvelLocale() : 'ru-RU', { day: 'numeric', month: 'short' }))} · <span>${when}</span></span>`);
                         }
                     }
+                    if (itemCat === 'burn') {
+                        const BS = { search: '🔎 ищу', have: '📂 файлы есть', done: '✅ записано' };
+                        if (i.wishBurn && BS[i.wishBurn]) chips.push(`<span class="wl-chip wl-b-${esc(i.wishBurn)}" title="Статус">${BS[i.wishBurn]}</span>`);
+                        if (i.wishFmt) chips.push(`<span class="wl-chip" title="Формат файлов">🎚 ${esc(i.wishFmt)}</span>`);
+                        if (i.wishSource) chips.push(`<span class="wl-chip" title="Источник">🌐 ${esc(i.wishSource)}</span>`);
+                        if (i.wishFolder) chips.push(`<button type="button" class="wl-chip wl-copy" data-wl-copy="${esc(i.wishFolder)}" title="Скопировать путь: ${esc(i.wishFolder)}">📁 путь · копировать</button>`);
+                        const nTr = String(i.wishTracks || '').split('\n').filter(s => s.trim()).length;
+                        if (nTr) chips.push(`<button type="button" class="wl-chip wl-tr" data-wl-tracks="${esc(i.id)}" title="Показать треклист">🎼 ${nTr} трек.</button>`);
+                    }
                     if (i.eventPlace) chips.push(`<span class="wl-chip" title="Место">📍 ${esc(i.eventPlace)}</span>`);
                     if ((Number(i.price) || 0) > (data.hobbyBudget || 2500)) chips.push(`<span class="wl-chip is-over" title="Цена выше месячного бюджета на хобби (${esc(data.hobbyBudget || 2500)} ₴)">💸 дороже бюджета месяца</span>`);
                     if (chips.length) {
@@ -505,7 +514,7 @@ if (key === 'wishlists') {
                     } else if (itemCat === 'gear') {
                         catBadge.className += " bg-amber-500/20 text-amber-300 border border-amber-500/20";
                         catBadge.innerText = "🔌 Техника";
-                    } else if (['merch', 'collectible', 'event', 'book'].includes(itemCat)) {
+                    } else if (['merch', 'collectible', 'event', 'book', 'burn'].includes(itemCat)) {
                         const wc = WISH_CATS.find(c => c.id === itemCat);
                         catBadge.style.cssText = `background:${wc.hex}33;color:${wc.hex};border:1px solid ${wc.hex}33`;
                         catBadge.innerText = `${wc.ico} ${wc.name}`;

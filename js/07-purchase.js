@@ -34,7 +34,7 @@ window.confirmPurchaseMove = () => {
     const newItem = {
         id: Date.now(),
         // в «Вещах» музыкальный мерч хранится как 'music', коллекционки и билеты — в «Другом»
-        category: ({ merch: 'music', cd: 'music', vinyl: 'music', collectible: 'other', event: 'other', book: 'other' })[wishItem.category] || wishItem.category || 'music',
+        category: ({ merch: 'music', cd: 'music', vinyl: 'music', burn: 'music', collectible: 'other', event: 'other', book: 'other' })[wishItem.category] || wishItem.category || 'music',
         title: wishItem.title,
         artist: wishItem.artist || '',
         price: price,
@@ -50,7 +50,7 @@ year: wishItem.year || '',
         url: '',
         fromWish: true,
         isGift: wishItem.isGift || false,
-        isCustom: wishItem.isCustom || false,
+        isCustom: wishItem.isCustom || wishItem.category === 'burn',
         rating: wishItem.rating || 0,
         playCount: 0,
         lastPlayed: '',
@@ -59,6 +59,15 @@ year: wishItem.year || '',
         imgPos: 'center',
         note: wishItem.note || ''
     };
+    // «Записать на CD»: треклист из хотелки превращаем в треки релиза (формат «1. Название 3:45»)
+    if (wishItem.category === 'burn' && wishItem.wishTracks && !newItem.tracks) {
+        const tr = String(wishItem.wishTracks).split('\n').map(s => s.trim()).filter(Boolean).map((s, k) => {
+            const m = s.match(/\s(\d{1,3}:\d{2})\s*$/);
+            const t = s.replace(/\s(\d{1,3}:\d{2})\s*$/, '').replace(/^\s*\d+\s*[.)\-]\s*/, '').trim();
+            return { id: Date.now() + k + 1, t: t || s, d: m ? m[1] : '', r: 0, f: false };
+        });
+        if (tr.length) newItem.tracks = tr;
+    }
 
     data[targetFormat].push(newItem);
 

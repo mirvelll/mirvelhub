@@ -2,6 +2,7 @@
 const WISH_CATS = [
     { id: 'cd', ico: '💿', name: 'CD', hex: '#a855f7' },
     { id: 'vinyl', ico: '💽', name: 'Винил', hex: '#6366f1' },
+    { id: 'burn', ico: '📀', name: 'Записать на CD', hex: '#22d3ee' },
     { id: 'merch', ico: '🎤', name: 'Мерч', hex: '#ec4899' },
     { id: 'clothing', ico: '👕', name: 'Одежда', hex: '#14b8a6' },
     { id: 'gear', ico: '🔌', name: 'Техника', hex: '#f59e0b' },
