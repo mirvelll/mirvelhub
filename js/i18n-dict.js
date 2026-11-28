@@ -1337,4 +1337,9 @@ window.MIRVEL_DICT = [
   ,["Пока ничего", "Nothing yet", "Поки нічого"]
   ,["＋ Добавить в желаемое", "＋ Add to wishlist", "＋ Додати до бажаного"]
   ,["Чтобы положить в «Исполнители», впиши исполнителя", "To put this into “Artists”, fill in the artist", "Щоб покласти до «Виконавці», впиши виконавця"]
+  ,["🔎 Найти в MusicBrainz — подтянуть год, лейбл, треки, обложку", "🔎 Find on MusicBrainz — fetch year, label, tracks, cover", "🔎 Знайти в MusicBrainz — підтягнути рік, лейбл, треки, обкладинку"]
+  ,["⏳ Ищу в MusicBrainz…", "⏳ Searching MusicBrainz…", "⏳ Шукаю в MusicBrainz…"]
+  ,["Впиши исполнителя и/или название альбома", "Enter the artist and/or album title", "Впиши виконавця та/або назву альбому"]
+  ,["Выбери издание (чем ближе к твоему — тем точнее данные):", "Pick an edition (the closer to yours, the more accurate the data):", "Обери видання (чим ближче до твого — тим точніші дані):"]
+  ,["Ничего не нашлось. Проверь написание (лучше латиницей, как на обложке).", "Nothing found. Check the spelling (Latin letters, as on the cover, work best).", "Нічого не знайшлося. Перевір написання (краще латиницею, як на обкладинці)."]
 ];

@@ -32,9 +32,9 @@
         '06-crate-digger.js', '07-purchase.js', '08-core.js', '09-collections.js', '10-analytics.js',
         '11-render.js', '12-app.js', '13-extras.js', '14-listen.js', '15-price.js', '16-games.js',
         '17-convenience.js', 'i18n-dict.js', 'i18n.js', '18-hub2.js', '19-features.js', '20-music-detail.js', '21-optimize.js', '22-wishlist.js', '23-sounds.js',
-        '24-share-collection.js', '25-bulk.js', '27-design.js', '28-appearance.js', '29-games-page.js', '30-collection-ui.js', '31-analytics-charts.js', '32-game-bundles.js', '33-hidden-games.js', '34-platform-logos.js', '35-copy-games.js', '36-tierlist.js', '37-game-dlc.js', '38-game-sync.js', '39-game-editor.js', '40-games-extras.js', '41-fav-carousel.js', '42-platform-settings.js', '43-ui-custom.js', '44-steam-page.js', '45-wishlist-games.js', '46-game-achievements.js', '47-prompts.js', '48-dialogs.js', '49-picker.js', '50-toolbar.js', '51-recap.js', '52-stuff.js', '53-forms.js', '54-tags.js', '55-wish-cats.js', '56-wish-groups.js', '57-wish-budget.js', '58-wish-extra.js', '59-link-import.js', '60-home-layout.js', '61-nudges.js'
+        '24-share-collection.js', '25-bulk.js', '27-design.js', '28-appearance.js', '29-games-page.js', '30-collection-ui.js', '31-analytics-charts.js', '32-game-bundles.js', '33-hidden-games.js', '34-platform-logos.js', '35-copy-games.js', '36-tierlist.js', '37-game-dlc.js', '38-game-sync.js', '39-game-editor.js', '40-games-extras.js', '41-fav-carousel.js', '42-platform-settings.js', '43-ui-custom.js', '44-steam-page.js', '45-wishlist-games.js', '46-game-achievements.js', '47-prompts.js', '48-dialogs.js', '49-picker.js', '50-toolbar.js', '51-recap.js', '52-stuff.js', '53-forms.js', '54-tags.js', '55-wish-cats.js', '56-wish-groups.js', '57-wish-budget.js', '58-wish-extra.js', '59-link-import.js', '60-home-layout.js', '61-nudges.js', '62-musicbrainz.js', '63-wish-price.js', '64-showcase.js'
     ];
-    const BUILD = '20.49';
+    const BUILD = '20.54';
 
     /* Ускорение загрузки: все скрипты начинают скачиваться СРАЗУ и параллельно (preload),
        а выполняются по-прежнему строго по порядку. Раньше каждый следующий файл начинал качаться
@@ -325,6 +325,21 @@
         s.onerror = () => { console.warn('[MIRVEL] Не загрузился скрипт:', SCRIPTS[i]); loadScripts(i + 1); };
         document.body.appendChild(s);
     }
+
+    /* PWA: установка на экран + офлайн (sw.js, версия кэша = BUILD). Только на https/localhost; ошибки не мешают сайту */
+    try {
+        if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+            window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js?v=' + BUILD).catch(e => console.warn('[MIRVEL] sw:', e && e.message)); });
+            /* когда сайт полностью загрузился — просим sw положить в кэш всё, что уже скачано (чтобы офлайн работал с первого визита) */
+            document.addEventListener('mirvel-ready', () => {
+                setTimeout(() => navigator.serviceWorker.ready.then(reg => {
+                    const urls = performance.getEntriesByType('resource').map(r => r.name).filter(u => u.indexOf(location.origin) === 0);
+                    urls.push(location.href.split('#')[0]);
+                    if (reg.active) reg.active.postMessage({ type: 'precache', urls: [...new Set(urls)] });
+                }).catch(() => {}), 1500);
+            }, { once: true });
+        }
+    } catch (_) {}
 
     boot().then(() => loadScripts(0));
 })();
