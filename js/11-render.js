@@ -681,8 +681,18 @@ if (key === 'wishlists') {
                 link.className = "flex items-center gap-4 h-full w-full";
 
                 const emojiSpan = document.createElement('span');
-                emojiSpan.className = "text-3xl filter drop-shadow-[0_0_8px_rgba(255,255,255,0.2)] select-none";
-                emojiSpan.innerText = s.emoji || '🌐';
+                emojiSpan.className = "text-3xl filter drop-shadow-[0_0_8px_rgba(255,255,255,0.2)] select-none shrink-0 w-10 h-10 flex items-center justify-center";
+                let favHost = '';
+                try { favHost = new URL(safeUrl(s.url)).hostname; } catch (e) {}
+                if (s.fav !== false && favHost) {
+                    // иконка сайта; если не загрузилась — остаётся эмодзи
+                    const fi = new Image(); fi.alt = ''; fi.loading = 'lazy'; fi.className = 'w-9 h-9 rounded-lg object-contain';
+                    fi.src = 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(favHost) + '&sz=64';
+                    fi.onerror = () => { fi.remove(); emojiSpan.innerText = s.emoji || '🌐'; };
+                    emojiSpan.appendChild(fi);
+                } else {
+                    emojiSpan.innerText = s.emoji || '🌐';
+                }
 
                 const infoDiv = document.createElement('div');
                 infoDiv.className = "truncate";

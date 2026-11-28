@@ -381,7 +381,7 @@
                     { k: 'month', t: 'Артист и альбом месяца', el: $('fav-artist-img-wrapper')?.closest('.grid') },
                     { k: 'artists', t: 'Статистика по артистам', el: $('artist-stats-grid')?.closest('.glass') },
                     { k: 'quote', t: 'Цитата дня', el: $('quote-card-container')?.closest('.glass') },
-                    { k: 'sites', t: 'Любимые музыкальные сайты', el: $('music-sites-grid')?.closest('.glass') }
+                    { k: 'sites', t: 'Сайты', el: $('music-sites-grid')?.closest('.glass') }
                 ];
                 if (g) [...g.children].forEach(c => {
                     const h = c.querySelector('h3'), p = c.querySelector('p');

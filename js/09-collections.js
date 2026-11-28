@@ -1,25 +1,35 @@
 window.openMusicSiteModal = () => {
     document.getElementById('site-name').value = '';
     document.getElementById('site-url').value = '';
-    document.getElementById('site-emoji').value = '🛒';
+    document.getElementById('site-emoji').value = '🌐';
+    const bulk = document.getElementById('site-bulk'); if (bulk) bulk.value = '';
+    const fav = document.getElementById('site-fav'); if (fav) fav.checked = true;
     document.getElementById('music-site-modal').classList.remove('hidden');
 };
 
 window.saveMusicSite = () => {
-    const name = document.getElementById('site-name').value.trim();
-    let url = document.getElementById('site-url').value.trim();
+    const useFav = document.getElementById('site-fav')?.checked !== false;
     const emoji = document.getElementById('site-emoji').value.trim() || '🌐';
-
-    if (!name || !url) return;
-    if (!/^https?:\/\//i.test(url)) {
-        url = 'https://' + url;
-    }
+    const fixUrl = u => { u = String(u || '').trim(); if (u && !/^https?:\/\//i.test(u)) u = 'https://' + u; return u; };
+    const nameFromUrl = u => { try { const h = new URL(u).hostname.replace(/^www\./, ''); const w = h.split('.')[0] || h; return w.charAt(0).toUpperCase() + w.slice(1); } catch (e) { return u; } };
+    const items = [];
+    const name = document.getElementById('site-name').value.trim();
+    const url = fixUrl(document.getElementById('site-url').value);
+    if (url) items.push({ name: name || nameFromUrl(url), url });
+    String(document.getElementById('site-bulk')?.value || '').split(/\r?\n/).forEach(line => {
+        line = line.trim(); if (!line) return;
+        const p = line.split('|').map(x => x.trim());
+        const u = fixUrl(p.length > 1 ? p[p.length - 1] : p[0]);
+        if (u && safeUrl(u) && /\.[a-z]{2,}/i.test(u)) items.push({ name: p.length > 1 && p[0] ? p[0] : nameFromUrl(u), url: u });
+    });
+    if (!items.length) { showToast('Укажите ссылку на сайт'); return; }
 
     if (!data.musicSites) data.musicSites = [];
-    data.musicSites.push({ id: Date.now(), name, url, emoji });
+    const base = Date.now();
+    items.forEach((it, i) => data.musicSites.push({ id: base + i, name: it.name, url: it.url, emoji, fav: useFav }));
     save();
     closeModal('music-site-modal');
-    showToast("Сайт добавлен в панель!");
+    showToast(items.length > 1 ? `Добавлено сайтов: ${items.length}` : 'Сайт добавлен!');
 };
 
 window.deleteMusicSite = (id, event) => {
@@ -29,7 +39,7 @@ window.deleteMusicSite = (id, event) => {
     }
     data.musicSites = (data.musicSites || []).filter(s => s.id !== id);
     save();
-    showToast("Маркетплейс удален");
+    showToast("Сайт удалён");
 };
 
 window.addGlobalTag = () => {

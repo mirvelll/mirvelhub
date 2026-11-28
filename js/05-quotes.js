@@ -90,6 +90,7 @@ window.getRandomQuote = () => {
             card.classList.remove('opacity-0', 'translate-y-1');
         }, 150);
     }
+    if (window.qtRestart) window.qtRestart();
 };
 
 window.openQuotePromptModal = () => {
@@ -102,20 +103,23 @@ window.openQuotePromptModal = () => {
 
 window.generatePromptText = () => {
     const artists = document.getElementById('prompt-artists-input').value.trim();
+    const cnt = Math.max(1, Math.min(50, parseInt(document.getElementById('prompt-count-input')?.value, 10) || 10));
     const textarea = document.getElementById('ai-prompt-textarea');
 
-    textarea.value = `Generate a list of 5 iconic quotes or song lyrics from these artists: ${artists ? artists : 'my favorite artists'}.
-For each quote, you MUST provide both the original English version and its high-quality Russian translation.
-Output strictly as a raw valid JSON array, without markdown backticks block formatting, matching this schema:
+    textarea.value = `Подбери ${cnt} коротких цитат этих исполнителей: ${artists ? artists : 'мои любимые исполнители'}.
 
-[
-  {
-    "author": "Artist Name",
-    "textOriginal": "The lyric in English",
-    "textTranslation": "Перевод на русский язык",
-    "song": "Song title (optional)"
-  }
-]`;
+ВАЖНЫЕ ПРАВИЛА:
+- Только КОРОТКИЕ цитаты: одна фраза или строчка, не длиннее ~15 слов. Не пиши куплеты, припевы и тексты песен целиком (авторские права).
+- Это могут быть короткие строчки из песен, а также слова исполнителя из интервью или выступлений.
+- Цитаты должны быть настоящими. Если не уверен в точной формулировке — пропусти, ничего не выдумывай.
+- Распределяй цитаты между исполнителями и разными песнями, без повторов.
+- К каждой цитате дай свой перевод на русский.
+
+ФОРМАТ ОТВЕТА — только строки, без нумерации, без markdown и без пояснений. Одна строка = одна цитата, поля через « | »:
+Исполнитель | Цитата на языке оригинала | Перевод на русский | Название трека (можно оставить пустым)
+
+Пример формата (выдуманный, не используй его):
+Some Artist | I'm still here | Я всё ещё здесь | Song Title`;
 };
 
 window.copyAIPrompt = () => {
@@ -205,40 +209,109 @@ window.saveManualQuote = () => {
     switchQuoteTab('list');
 };
 
+/* ---- массовый импорт: JSON-массив ИЛИ список строк «Автор | Оригинал | Перевод | Трек» ---- */
+function parseQuoteLines(text) {
+    const unq = t => String(t || '').trim().replace(/^[«"“„'‘]+|[»"”'’]+$/g, '').trim();
+    const hasCyr = t => /[А-Яа-яЁёІіЇїЄє]/.test(t);
+    const out = [];
+    String(text).split(/\r?\n/).forEach(raw => {
+        const line = raw.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').trim();
+        if (!line || /^(#|```)/.test(line)) return;
+        let author = '', orig = '', tr = '', song = '';
+        if (line.includes('|')) {
+            const p = line.split('|').map(unq);
+            author = p[0];
+            if (p.length === 2) { if (hasCyr(p[1])) tr = p[1]; else orig = p[1]; }
+            else { orig = p[1] || ''; tr = p[2] || ''; song = p[3] || ''; }
+        } else {
+            const m = line.match(/^(.{1,60}?)\s+[—–]\s+(.+)$/) || line.match(/^([^:]{1,60}):\s+(.+)$/);
+            if (m) { author = unq(m[1]); const t = unq(m[2]); if (hasCyr(t)) tr = t; else orig = t; }
+            else { const t = unq(line); if (hasCyr(t)) tr = t; else orig = t; }
+        }
+        if (orig || tr) out.push({ author: author || 'Артист', textOriginal: orig, textTranslation: tr, song });
+    });
+    return out;
+}
+
 window.importQuotesFromAI = () => {
     const value = document.getElementById('ai-import-textarea').value.trim();
-    if (!value) return;
+    if (!value) { showToast('Вставьте список цитат'); return; }
 
-    try {
-        const cleaned = value.replace(/^```json\s*/i, '').replace(/^```\s*/, '').replace(/```$/, '').trim();
-        const parsed = JSON.parse(cleaned);
+    let items;
+    const cleaned = value.replace(/^```(?:json|text)?\s*/i, '').replace(/```$/, '').trim();
+    if (/^[\[{]/.test(cleaned)) {
+        try {
+            const parsed = JSON.parse(cleaned);
+            items = Array.isArray(parsed) ? parsed : [parsed];
+        } catch (err) { showToast('Не получилось прочитать JSON. Проверьте формат или вставьте обычный список строк.'); return; }
+    } else {
+        items = parseQuoteLines(cleaned);
+    }
 
-        if (!Array.isArray(parsed)) {
-            showToast("ИИ должен вернуть именно массив JSON!");
-            return;
-        }
+    if (!Array.isArray(data.quotes)) data.quotes = [];
+    const key = q => (String(q.author || '').toLowerCase() + '|' + String(q.textOriginal || q.textTranslation || '').toLowerCase()).replace(/\s+/g, ' ');
+    const seen = new Set(data.quotes.map(key));
+    let count = 0, dup = 0, base = Date.now();
+    items.forEach(item => {
+        if (!item || !(item.textOriginal || item.textTranslation)) return;
+        const q = {
+            id: base + count,
+            author: String(item.author || 'Артист'),
+            textOriginal: String(item.textOriginal || ''),
+            textTranslation: String(item.textTranslation || ''),
+            song: String(item.song || '')
+        };
+        if (seen.has(key(q))) { dup++; return; }
+        seen.add(key(q));
+        data.quotes.push(q);
+        count++;
+    });
 
-        let count = 0;
-        parsed.forEach((item, index) => {
-            if (item.textOriginal || item.textTranslation) {
-                data.quotes.push({
-                    id: Date.now() + index,
-                    author: item.author || "Артист",
-                    textOriginal: item.textOriginal || "",
-                    textTranslation: item.textTranslation || "",
-                    song: item.song || ""
-                });
-                count++;
-            }
-        });
-
-        if (count > 0) {
-            save();
-            document.getElementById('ai-import-textarea').value = '';
-            showToast(`Импортировано ${count} цитат из ИИ! 🤖✨`);
-            switchQuoteTab('list');
-        }
-    } catch (err) {
-        showToast("Ошибка импорта! Убедитесь в корректности JSON формата.");
+    if (count > 0) {
+        save();
+        document.getElementById('ai-import-textarea').value = '';
+        showToast(`Добавлено цитат: ${count}` + (dup ? ` (повторов пропущено: ${dup})` : '') + ' ✨');
+        switchQuoteTab('list');
+    } else {
+        showToast(dup ? 'Все эти цитаты уже есть' : 'Не нашёл ни одной цитаты. Формат: Автор | Оригинал | Перевод | Трек');
     }
 };
+
+/* ---- автосмена цитаты раз в 30 секунд (как «игра дня»: полоска таймера, пауза при наведении) ---- */
+(() => {
+    const MS = 30000;
+    let timer = null, hover = false;
+    const card = () => document.getElementById('quote-card-container');
+    function restartBar() {
+        const c = card(); if (!c) return;
+        const old = c.querySelector('.qt-bar');
+        if (old) old.replaceWith(old.cloneNode()); else { const b = document.createElement('span'); b.className = 'qt-bar'; b.setAttribute('aria-hidden', 'true'); c.appendChild(b); }
+    }
+    function modalOpen() {
+        return ['quotes-manager-modal', 'quote-prompt-modal'].some(id => { const m = document.getElementById(id); return m && !m.classList.contains('hidden'); });
+    }
+    function schedule() {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+            const c = card(), list = data.quotes || [];
+            if (!c || hover || document.hidden || !c.offsetParent || modalOpen() || list.length < 2) { restartBar(); schedule(); return; }
+            const rest = list.filter(q => q.id !== data.currentQuoteId);
+            data.currentQuoteId = rest[Math.floor(Math.random() * rest.length)].id;
+            persistData();
+            c.classList.add('opacity-0', 'translate-y-1');
+            setTimeout(() => { updateQuoteUI(); c.classList.remove('opacity-0', 'translate-y-1'); }, 150);
+            restartBar(); schedule();
+        }, MS);
+    }
+    window.qtRestart = () => { restartBar(); schedule(); };
+    function start() {
+        const c = card(); if (!c) return;
+        const st = document.createElement('style');
+        st.textContent = '#quote-card-container{overflow:hidden}.qt-bar{position:absolute;left:0;bottom:0;height:3px;width:100%;transform-origin:left;pointer-events:none;background:linear-gradient(90deg,rgba(6,182,212,.9),rgba(var(--theme-rgb),.9));opacity:.6;animation:qt-bar 30s linear forwards}#quote-card-container.is-paused .qt-bar{animation-play-state:paused}@keyframes qt-bar{from{transform:scaleX(0)}to{transform:scaleX(1)}}@media(prefers-reduced-motion:reduce){.qt-bar{animation:none}}';
+        document.head.appendChild(st);
+        c.addEventListener('mouseenter', () => { hover = true; c.classList.add('is-paused'); });
+        c.addEventListener('mouseleave', () => { hover = false; c.classList.remove('is-paused'); restartBar(); schedule(); });
+        restartBar(); schedule();
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
