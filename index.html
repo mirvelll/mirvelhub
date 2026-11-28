@@ -16,16 +16,16 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&family=Unbounded:wght@700;800&display=swap&subset=cyrillic" rel="stylesheet">
 
-    <link rel="stylesheet" href="css/style.css?v=16.4">
-    <link rel="stylesheet" href="css/polish.css?v=16.5">
-    <link rel="stylesheet" href="css/games.css?v=20.37">
-    <link rel="stylesheet" href="css/hub2.css?v=20.28">
-    <link rel="stylesheet" href="css/settings.css?v=16.4">
-    <link rel="stylesheet" href="css/features.css?v=16.4">
-    <link rel="stylesheet" href="css/wishlist.css?v=20.37">
-    <link rel="stylesheet" href="css/achievements.css?v=20.35">
-    <link rel="stylesheet" href="css/tailwind.css?v=18.2">
-    <link rel="stylesheet" href="css/motion.css?v=18.3"><!-- вместо cdn.tailwindcss.com: готовый CSS, браузер больше не собирает стили на каждой загрузке -->
+    <link rel="stylesheet" href="css/style.css?v=20.42">
+    <link rel="stylesheet" href="css/polish.css?v=20.42">
+    <link rel="stylesheet" href="css/games.css?v=20.42">
+    <link rel="stylesheet" href="css/hub2.css?v=20.42">
+    <link rel="stylesheet" href="css/settings.css?v=20.42">
+    <link rel="stylesheet" href="css/features.css?v=20.42">
+    <link rel="stylesheet" href="css/wishlist.css?v=20.42">
+    <link rel="stylesheet" href="css/achievements.css?v=20.42">
+    <link rel="stylesheet" href="css/tailwind.css?v=20.42">
+    <link rel="stylesheet" href="css/motion.css?v=20.42"><!-- вместо cdn.tailwindcss.com: готовый CSS, браузер больше не собирает стили на каждой загрузке -->
 </head>
 <body class="app-bg flex flex-col md:flex-row min-h-screen">
     <a href="#main" class="skip-link" onclick="event.preventDefault(); document.getElementById('main').focus()">К содержимому</a>
@@ -494,6 +494,7 @@
                     <button onclick="setFilter(null)" id="filter-cat-all" class="px-3 py-1 rounded-full border border-white/10 text-xs bg-white/5 hover:bg-white/10 transition-all">Все</button>
                     <button onclick="setFilter('cd')" id="filter-cat-cd" class="px-3 py-1 rounded-full border border-white/10 text-xs bg-white/5 hover:bg-white/10 transition-all">💿 CD</button>
                     <button onclick="setFilter('vinyl')" id="filter-cat-vinyl" class="px-3 py-1 rounded-full border border-white/10 text-xs bg-white/5 hover:bg-white/10 transition-all">💽 Винил</button>
+                    <button onclick="setFilter('burn')" id="filter-cat-burn" class="px-3 py-1 rounded-full border border-white/10 text-xs bg-white/5 hover:bg-white/10 transition-all">📀 Записать на CD</button>
                     <button onclick="setFilter('merch')" id="filter-cat-merch" class="px-3 py-1 rounded-full border border-white/10 text-xs bg-white/5 hover:bg-white/10 transition-all">🎤 Мерч</button>
                     <button onclick="setFilter('clothing')" id="filter-cat-clothing" class="px-3 py-1 rounded-full border border-white/10 text-xs bg-white/5 hover:bg-white/10 transition-all">👕 Одежда</button>
                     <button onclick="setFilter('gear')" id="filter-cat-gear" class="px-3 py-1 rounded-full border border-white/10 text-xs bg-white/5 hover:bg-white/10 transition-all">🔌 Техника</button>
@@ -680,6 +681,7 @@
                     <select id="item-category" onchange="toggleCategoryFields()" class="w-full bg-[#0d0d14] p-3 rounded-xl border border-white/10 text-gray-300 focus:outline-none focus:border-purple-500/50 text-sm">
                         <option value="cd">💿 CD</option>
                         <option value="vinyl">💽 Винил</option>
+                        <option value="burn">📀 Записать на CD</option>
                         <option value="music">💿 Музыка (CD / Винил)</option>
                         <option value="merch">🎤 Мерч</option>
                         <option value="clothing">👕 Одежда</option>
@@ -1070,6 +1072,6 @@
 
     <!-- Скрипты подключаются по порядку (общая глобальная область видимости) -->
     <!-- 00-storage.js открывает IndexedDB, читает данные и сам подгружает остальные скрипты по порядку (список — в нём) -->
-    <script src="js/00-storage.js?v=20.38"></script>
+    <script src="js/00-storage.js?v=20.42"></script>
 </body>
 </html>
