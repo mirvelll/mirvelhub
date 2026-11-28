@@ -57,6 +57,8 @@ window.resetAllData = async () => {
 
 function nudgeBackup() {
     if (countAllItems() < 10) return;
+    // авто-бэкап (65-auto-backup.js) сам делает копию или напоминает; старое напоминание — только если он выключен или не загрузился
+    if (window.runAutoBackup && !(data.autoBackup && data.autoBackup.on === false)) return;
     const DAY = 86400000;
     if (!data.lastBackup || Date.now() - data.lastBackup > 30 * DAY) {
         // напоминаем не чаще раза в неделю, а не при каждом открытии
