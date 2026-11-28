@@ -144,3 +144,44 @@ main #wishlist-grid { align-items: stretch; }
 #wishlist-grid:not([data-bulk-active]) > [data-wlc] { display: none !important; }
 @media (max-width: 640px) { .wl-gall { margin-left: 0; width: 100%; } .wl-gcount { display: none; } }
 @media (prefers-reduced-motion: reduce) { #wishlist-grid > [data-wlg], .wl-gchev, .wl-pmenu, .wl-edit::after { transition: none; } }
+
+/* ---------- Группа «Исполнители»: исполнитель → подгруппа (js/56-wish-groups.js) ---------- */
+#wishlist-grid .wl-ahead { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; margin-top: 8px; padding: 8px 14px; border-radius: 14px; text-align: left; color: #fff; cursor: pointer;
+    background: rgba(244, 114, 182, 0.08); border: 1px solid rgba(244, 114, 182, 0.28); transition: background-color 0.2s, border-color 0.2s; }
+#wishlist-grid .wl-ahead:hover { border-color: rgba(244, 114, 182, 0.6); }
+#wishlist-grid .wl-ahead[hidden], #wishlist-grid .wl-shead[hidden] { display: none; }
+#wishlist-grid .wl-ahead:focus-visible { outline: 2px solid var(--theme-btn, #8b5cf6); outline-offset: 2px; }
+.wl-ahead.is-collapsed .wl-gchev { transform: rotate(-90deg); }
+.wl-aico { font-size: 16px; line-height: 1; }
+.wl-aname { font-size: 0.95rem; font-weight: 800; }
+.wl-acount { font-size: 11px; font-weight: 700; color: #9ca3af; }
+.wl-asum { margin-left: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 800; color: #67e8f9; }
+#wishlist-grid .wl-shead { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 8px; margin: 2px 0 -2px 14px; padding-left: 12px; border-left: 2px solid rgba(244, 114, 182, 0.45); font-size: 12px; font-weight: 800; color: #e5e7eb; }
+.wl-scount { font-size: 10px; font-weight: 700; color: #9ca3af; }
+#wishlist-grid > .wl-ahead[data-wlg], #wishlist-grid > .wl-shead[data-wlg] { transition: opacity 0.22s ease, transform 0.22s ease; }
+#wishlist-grid > .wl-ahead.wl-out, #wishlist-grid > .wl-shead.wl-out { opacity: 0; transform: translateY(-8px); }
+@media (max-width: 640px) { .wl-acount { display: none; } }
+
+/* ---------- «Записать на CD»: чипы на карточке, треклист, блок в окне исполнителя ---------- */
+.wl-chip.wl-b-search { color: #fcd34d; background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.4); }
+.wl-chip.wl-b-have { color: #67e8f9; background: rgba(34, 211, 238, 0.12); border-color: rgba(34, 211, 238, 0.4); }
+.wl-chip.wl-b-done { color: #86efac; background: rgba(34, 197, 94, 0.14); border-color: rgba(34, 197, 94, 0.4); }
+button.wl-chip.wl-copy, button.wl-chip.wl-tr { cursor: pointer; }
+button.wl-chip.wl-copy:hover, button.wl-chip.wl-tr:hover { border-color: rgba(255, 255, 255, 0.5); color: #fff; }
+button.wl-chip:focus-visible { outline: 2px solid var(--theme-btn, #8b5cf6); outline-offset: 2px; }
+.wx2-pop { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(6px); }
+.wx2-pop-in { width: 100%; max-width: 28rem; max-height: 85vh; overflow-y: auto; padding: 22px; border-radius: 24px; border: 1px solid rgba(255, 255, 255, 0.12); }
+.wx2-pop-in h3 { font-size: 1.05rem; font-weight: 800; margin-bottom: 10px; }
+.wx2-pop-in ol { margin: 0 0 12px 1.4rem; padding: 0; list-style: decimal; font-size: 13px; color: #e5e7eb; display: flex; flex-direction: column; gap: 3px; }
+.wx2-path { font-size: 11px; color: #9ca3af; word-break: break-all; margin-bottom: 12px; }
+.wx2-pop-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.wx2-pop-acts button { padding: 8px 14px; border-radius: 12px; font-size: 12px; font-weight: 700; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.07); color: #e5e7eb; cursor: pointer; }
+.wx2-pop-acts button:hover { background: rgba(255, 255, 255, 0.15); }
+.aw-row { width: 100%; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; font-size: 12px; text-align: left; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.06); color: #e5e7eb; cursor: pointer; }
+.aw-row:hover { border-color: rgba(255, 255, 255, 0.25); }
+.aw-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.aw-t i { font-style: normal; color: #9ca3af; font-weight: 500; }
+.aw-p { font-size: 13px; filter: drop-shadow(0 0 4px var(--pc, transparent)); }
+.aw-s { flex-shrink: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 800; color: #67e8f9; }
+.aw-add { align-self: flex-start; padding: 8px 14px; border-radius: 12px; font-size: 12px; font-weight: 700; border: 1px dashed rgba(255, 255, 255, 0.25); color: #d1d5db; background: transparent; cursor: pointer; }
+.aw-add:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
