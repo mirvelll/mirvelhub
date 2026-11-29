@@ -714,6 +714,11 @@
                     </div>
 
                     <div class="grid grid-cols-2 gap-3">
+                        <input id="item-discs" type="number" min="1" max="99" placeholder="Кол-во дисков (напр. 2)" class="w-full bg-white/5 p-3.5 rounded-xl border border-white/10 text-white focus:outline-none focus:border-purple-500/50 text-sm">
+                        <input id="item-edition-name" maxlength="80" placeholder="Версия (напр. The Estate Sale)" class="w-full bg-white/5 p-3.5 rounded-xl border border-white/10 text-white focus:outline-none focus:border-purple-500/50 text-sm">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
                         <select id="item-condition" class="w-full bg-[#0d0d14] p-3.5 rounded-xl border border-white/10 text-gray-300 focus:outline-none focus:border-purple-500/50 text-sm">
                             <option value="">Состояние носителя</option>
                             <option value="M">Mint (M) — Идеальное</option>
@@ -1083,6 +1088,6 @@
 
     <!-- Скрипты подключаются по порядку (общая глобальная область видимости) -->
     <!-- 00-storage.js открывает IndexedDB, читает данные и сам подгружает остальные скрипты по порядку (список — в нём) -->
-    <script src="js/00-storage.js?v=20.55"></script>
+    <script src="js/00-storage.js?v=20.56"></script>
 </body>
 </html>
