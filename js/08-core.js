@@ -630,6 +630,8 @@ document.getElementById('item-year').value = item.year || '';
         document.getElementById('item-label').value = item.label || '';
         document.getElementById('item-condition').value = item.condition || '';
         document.getElementById('item-format-details').value = item.formatDetails || '';
+        document.getElementById('item-discs').value = item.discs || '';
+        document.getElementById('item-edition-name').value = item.editionName || '';
 
         document.getElementById('item-size').value = item.size || '';
         document.getElementById('item-style').value = item.style || '';
@@ -660,6 +662,8 @@ document.getElementById('item-year').value = '';
         document.getElementById('item-label').value = '';
         document.getElementById('item-condition').value = '';
         document.getElementById('item-format-details').value = '';
+        document.getElementById('item-discs').value = '';
+        document.getElementById('item-edition-name').value = '';
         document.getElementById('item-size').value = '';
         document.getElementById('item-style').value = '';
         document.getElementById('item-brand').value = '';
@@ -688,6 +692,8 @@ const year = parseInt(document.getElementById('item-year').value) || '';
     const label = document.getElementById('item-label').value.trim();
     const condition = document.getElementById('item-condition').value;
     const formatDetails = document.getElementById('item-format-details').value.trim();
+    const discs = Math.min(99, Math.max(0, parseInt(document.getElementById('item-discs').value) || 0)) || '';
+    const editionName = document.getElementById('item-edition-name').value.trim();
 
     const size = document.getElementById('item-size').value.trim();
     const style = document.getElementById('item-style').value.trim();
@@ -712,7 +718,7 @@ const year = parseInt(document.getElementById('item-year').value) || '';
         }
         Object.assign(item, {
             category, title, artist, price, whereBought,
-year, label, condition, formatDetails,
+year, label, condition, formatDetails, discs, editionName,
             size, style, brand, priority, url, isGift, isCustom, rating,
             tags: [...tempTags], img: window.tempImg || item.img
         });
@@ -720,7 +726,7 @@ year, label, condition, formatDetails,
     } else {
         data[type].push({
             id: Date.now(), category, title, artist, price, whereBought,
-year, label, condition, formatDetails,
+year, label, condition, formatDetails, discs, editionName,
             size, style, brand, priority, url, isGift, isCustom, rating,
             playCount: 0, lastPlayed: '',
             tags: [...tempTags], img: window.tempImg, imgPos: 'center', note: ''

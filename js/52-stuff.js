@@ -147,7 +147,7 @@
             .map(([k, l]) => `<button type="button" class="mh-st-chip${k === cat ? ' is-on' : ''}" data-c="${k}">${l} <small>${counts[k]}</small></button>`).join('');
         const sel = $('mh-st-sort'); const mode = (data.sortMode && data.sortMode.stuff) || 'title'; if (sel.value !== mode && SORTS.some(s => s[0] === mode)) sel.value = mode;
         $('mh-st-view').textContent = VLABEL[viewOf()];
-        let items = all.filter(i => (cat === 'all' || catOf(i) === cat) && (!q || [i.title, i.artist, i.brand, i.whereBought, i.size, i.style, i.condition, i.formatDetails, i.label, i.note, String(i.year || '')].concat((i.tags || []).map(t => t.text)).some(v => String(v || '').toLowerCase().includes(q))));
+        let items = all.filter(i => (cat === 'all' || catOf(i) === cat) && (!q || [i.title, i.artist, i.brand, i.whereBought, i.size, i.style, i.condition, i.formatDetails, i.editionName, i.label, i.note, String(i.year || '')].concat((i.tags || []).map(t => t.text)).some(v => String(v || '').toLowerCase().includes(q))));
         items = sorted(items.slice());
         grid.className = 'mh-st-grid' + (viewOf() === 'covers' ? ' is-covers' : '') + (listOn() ? ' mh-listed' : '');
         if (!items.length) {
@@ -207,7 +207,7 @@
         const i = find(curId); if (!i) return closeDetail();
         const c = catOf(i), m = CATS[c], src = safeImg(i.img);
         const rows = [['Цена', price(i)], ['Где куплено', i.whereBought], ['Тип', `${m.ico} ${m.name}`], ['Артист', i.artist], ['Бренд', i.brand], ['Размер', i.size], ['Стиль / цвет', i.style],
-            ['Год', i.year], ['Лейбл', i.label], ['Формат', i.formatDetails], ['Состояние', i.condition], ['Подарок', i.isGift ? 'Да 🎁' : ''], ['Добавлено', idDate(i.id)]]
+            ['Год', i.year], ['Лейбл', i.label], ['Версия', i.editionName], ['Дисков', i.discs], ['Формат', i.formatDetails], ['Состояние', i.condition], ['Подарок', i.isGift ? 'Да 🎁' : ''], ['Добавлено', idDate(i.id)]]
             .filter(r => r[1] !== undefined && r[1] !== null && String(r[1]).trim() !== '');
         const url = i.url ? safeUrl(i.url) : '';
         const tags = (i.tags || []).map(t => `<span class="px-2.5 py-1 rounded-full text-xs font-bold text-white" style="background:${E(t.color || 'rgba(255,255,255,.1)')}">${E(t.text)}</span>`).join('');

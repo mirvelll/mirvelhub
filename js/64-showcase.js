@@ -44,7 +44,7 @@
         const f = [], add = (k, v) => { if (hasText(v)) f.push([k, String(v)]); };
         if (key === 'games') { add('Платформа', it.platform); add('Разработчик', it.developer); add('Издатель', it.publisher); add('Издание', it.edition); add('Регион', it.region); if (it.digital) add('Формат', 'Цифровая'); }
         else if (key === 'wishlists') { add('Хочу', 'в списке желаемого'); }
-        else { add('Лейбл', it.label); add('Формат', it.formatDetails); add('Состояние', it.condition); const p = it.phys || {}; add('Страна', p.country); add('Каталожный №', p.cat); add('Штрихкод', p.bar); }
+        else { add('Лейбл', it.label); add('Версия', it.editionName); add('Дисков', it.discs); add('Формат', it.formatDetails); add('Состояние', it.condition); const p = it.phys || {}; add('Страна', p.country); add('Каталожный №', p.cat); add('Штрихкод', p.bar); }
         if (o.prices && Number(it.price) > 0) add('Цена', Math.round(Number(it.price)).toLocaleString('ru-RU') + ' ₴');
         return f;
     }

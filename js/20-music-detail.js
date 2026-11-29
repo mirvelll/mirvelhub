@@ -310,7 +310,7 @@
     function detailHTML(i, key) {
         const src = imgSrc(i.img);
         const photos = photosOf(i);
-        const meta = [i.year, i.label, i.formatDetails, i.condition && `состояние ${i.condition}`].filter(Boolean).map(esc).join(' • ');
+        const meta = [i.year, i.label, i.editionName, i.discs && `${i.discs} ${key === 'vinyls' ? 'LP' : 'CD'}`, i.formatDetails, i.condition && `состояние ${i.condition}`].filter(Boolean).map(esc).join(' • ');
         const link = safeUrl(i.url);
         const kb = Math.round(photos.reduce((s, p) => s + String(p.src || '').length, 0) * 0.75 / 1024);
         return `

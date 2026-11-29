@@ -189,6 +189,7 @@ function renderAll() {
                 (i.label || '').toLowerCase().includes(query) ||
                 (i.whereBought || '').toLowerCase().includes(query) ||
                 (i.formatDetails || '').toLowerCase().includes(query) ||
+                (i.editionName || '').toLowerCase().includes(query) ||
                 (Array.isArray(i.tracks) && i.tracks.some(t => !t.sep && (t.t || '').toLowerCase().includes(query))) ||
                 (i.tags || []).some(t => (t.text || '').toLowerCase().includes(query)) ||
                 (i.year || '').toString().includes(query)
@@ -387,7 +388,7 @@ function renderAll() {
                 metaDetails.className = "text-[10px] text-gray-500 mt-2 space-y-0.5 font-medium";
 
                 if (isMusCat(itemCat)) {
-                    if (i.year || i.label || i.condition || i.formatDetails || i.priority) {
+                    if (i.year || i.label || i.condition || i.formatDetails || i.priority || i.discs || i.editionName) {
                         let metaString = '';
                         if (i.year) metaString += `📅 ${i.year} `;
                         if (i.label) metaString += `• 🏷️ ${i.label}`;
@@ -397,6 +398,13 @@ function renderAll() {
                             mainMeta.className = "truncate text-gray-400";
                             mainMeta.innerText = metaString;
                             metaDetails.appendChild(mainMeta);
+                        }
+
+                        if (i.editionName || i.discs) {
+                            const edLine = document.createElement('div');
+                            edLine.className = "truncate text-amber-300";
+                            edLine.innerText = '✨ ' + [i.editionName, i.discs ? `${i.discs} ${key === 'vinyls' ? 'LP' : 'CD'}` : ''].filter(Boolean).join(' • ');
+                            metaDetails.appendChild(edLine);
                         }
 
                         if (i.formatDetails) {
