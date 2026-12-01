@@ -41,7 +41,7 @@
 
 ```
 index.html          — разметка всех страниц (одна HTML-страница, страницы переключаются JS)
-css/                — стили (style, polish, games, hub2, settings, features, wishlist, achievements, tailwind, motion)
+css/                — стили (style, polish, games, hub2, settings, features, wishlist, achievements, tailwind, motion, mobile — правки только для телефона ≤640px, подключается последним)
 js/                 — модули с номерами; порядок загрузки задан в js/00-storage.js → SCRIPTS
 ```
 
