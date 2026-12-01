@@ -1,0 +1,106 @@
+/* =========================================================
+   MIRVEL HUB — mobile.css (подключается последним)
+   Правки только для телефона (≤ 640px), на ПК ничего не меняется:
+   1. «Избранное» на главной — компактная горизонтальная лента вместо одной карточки на ряд
+   2. Окно артиста — релизы сеткой по 3 (по 2 на очень узких), компактная шапка
+   3. Все окна — «шторка» снизу: сверху всегда остаётся тёмная зона, по которой можно тапнуть и закрыть;
+      ручка-полоска + свайп вниз (js/66-mobile.js) и системная кнопка «Назад» тоже закрывают окно
+   ========================================================= */
+
+@media (max-width: 640px) {
+
+    /* ---------- 1. Избранное на главной ---------- */
+    #spot-section { padding: 14px 14px 10px !important; margin-bottom: 1.25rem !important; border-radius: 22px !important; }
+    #spot-section > .flex:first-child { margin-bottom: 10px !important; gap: 8px; }
+    #spot-section > .flex:first-child h3 { font-size: 12px; }
+    #spot-section > .flex:first-child p { display: none; }               /* длинная подсказка съедала 4 строки */
+    #spot-section [data-sp-fold] { display: none !important; }           /* «Только первый ряд» на телефоне не нужна: лента и так в один ряд */
+    #spot-section [data-sp-add] { white-space: nowrap; }
+    #spot-section > .flex:first-child [data-sp-add] { padding: 7px 12px; font-size: 12px; }
+
+    .sp-grid {
+        display: flex; gap: 10px; overflow-x: auto; overflow-y: hidden;
+        margin: 0 -14px; padding: 2px 14px 8px;
+        scroll-snap-type: x proximity; scroll-padding-left: 14px;
+        scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;
+    }
+    .sp-grid::-webkit-scrollbar { display: none; }
+    .sp-grid > .sp-fold { display: flex !important; }                    /* старая «свёртка до первого ряда» на телефоне не действует */
+    .sp-grid > .sp-card {
+        flex: 0 0 132px; width: 132px; flex-direction: column; align-items: stretch; gap: 8px;
+        padding: 8px; border-radius: 16px; scroll-snap-align: start;
+    }
+    .sp-grid > .sp-card:hover { transform: none; }
+    .sp-cover { width: 100%; height: auto; aspect-ratio: 1; border-radius: 12px; font-size: 2.2rem; }
+    .sp-body { flex: none; }
+    .sp-kind, .sp-title, .sp-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sp-kind { font-size: 9.5px; letter-spacing: 0.03em; }
+    .sp-title { font-size: 13px; line-height: 1.3; }
+    .sp-sub { font-size: 10.5px; }
+    .sp-edit { opacity: 1; top: 12px; right: 12px; padding: 4px 7px; font-size: 11px; }
+    .sp-grid > .sp-add {
+        flex: 0 0 92px; width: 92px; min-height: 0; align-self: stretch; align-items: center; justify-content: center;
+        text-align: center; white-space: normal; font-size: 12px; line-height: 1.3; padding: 10px 8px;
+    }
+
+    /* ---------- 2. Окно артиста ---------- */
+    #artist-stats-modal > .glass { padding: 16px 14px 14px !important; gap: 10px; }
+    #artist-stats-title { font-size: 1.4rem !important; padding-right: 48px; }
+    #artist-stats-title .hx-ava, #artist-stats-title.hx-ava { width: 44px !important; height: 44px !important; border-radius: 14px !important; font-size: 19px !important; }
+    #artist-stats-modal .rounded-2xl.p-5 { padding: 10px 14px !important; }
+    #artist-stats-count { font-size: 1.5rem !important; }
+    #artist-stats-spent { font-size: 1.3rem !important; }
+    #artist-extra .ax-tile { padding: 6px 10px; }
+    #artist-releases-list { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; padding: 2px 0 6px !important; }
+    .ax-card { padding: 5px 5px 7px; border-radius: 12px; gap: 2px; }
+    .ax-cov { border-radius: 9px; margin-bottom: 4px; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4); }
+    .ax-fmt { left: 4px; top: 4px; padding: 1px 5px; font-size: 8px; }
+    .ax-ph { font-size: 1.7rem; }
+    .ax-t { font-size: 11.5px; line-height: 1.2; }
+    .ax-m { font-size: 10px; }
+    .ax-p { font-size: 10.5px; }
+
+    /* ---------- 3. Окна — «шторка» снизу ---------- */
+    /* сверху всегда остаётся ≥ 12% экрана затемнённого фона — по нему тап закрывает окно */
+    #modal:not(.hidden), [id$="-modal"]:not(.hidden) {
+        align-items: flex-end !important; justify-content: center !important;
+        padding: 12dvh 0 0 !important;
+    }
+    #modal:not(.hidden) > .glass, [id$="-modal"]:not(.hidden) > .glass {
+        position: relative;
+        width: 100% !important; max-width: 100% !important; max-height: 88dvh !important;
+        margin: 0 !important; border-radius: 26px 26px 0 0 !important;
+        touch-action: pan-y; overscroll-behavior: contain;
+        animation: mhSheetIn 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) !important;   /* без fill-mode: иначе анимация «держит» transform и свайп не работает */
+    }
+    #modal:not(.hidden) > .glass:not(.modal-ready), [id$="-modal"]:not(.hidden) > .glass:not(.modal-ready) {
+        padding-bottom: max(16px, env(safe-area-inset-bottom)) !important;
+    }
+    /* нижняя панель разделов не должна перекрывать шторку: пока открыто окно — прячем её */
+    html.has-modal .nav-list { display: none !important; }
+    /* фон шторки почти непрозрачный, чтобы страница под ней не просвечивала сквозь текст */
+    #modal:not(.hidden) > .glass:not(.mh-steam), [id$="-modal"]:not(.hidden) > .glass:not(.mh-steam) { background-color: rgba(14, 14, 24, 0.97); }
+    /* окна, у которых высота задана жёстко (артист и т. п.) */
+    #artist-stats-modal > .glass { height: auto !important; }
+    /* ручка-полоска сверху шторки: за неё тянем вниз, чтобы закрыть */
+    #modal:not(.hidden) > .glass::before, [id$="-modal"]:not(.hidden) > .glass::before {
+        content: ''; position: absolute; top: 7px; left: 50%; width: 44px; height: 5px; margin-left: -22px;
+        border-radius: 999px; background: rgba(255, 255, 255, 0.28); pointer-events: none; z-index: 9;
+    }
+    /* ряд кнопок «Поделиться / Изменить / Удалить / ‹ › ✕» на странице релиза и игры: если не влезает — переносится, а не уезжает за край экрана */
+    :is(#md-body, #gd-body) div:has(> .gd-tool[data-act="edit"]) { flex-wrap: wrap; max-width: 100%; align-self: stretch; }
+    :is(#md-body, #gd-body) div:has(> .gd-tool[data-act="edit"]) > .gd-tool { min-height: 44px; }
+    /* крестики крупнее — минимум 44px под палец */
+    [id$="-modal"] button[aria-label="Закрыть"], #artist-stats-modal .ax-close { min-width: 44px; min-height: 44px; }
+    #artist-stats-modal .ax-close { width: 44px; height: 44px; right: -6px; top: -4px; }
+    /* шторка во время свайпа */
+    .mh-sheet-drag { transition: none !important; animation: none !important; }
+    .mh-sheet-snap { transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) !important; animation: none !important; }
+}
+@keyframes mhSheetIn { from { transform: translateY(36px); opacity: 0.35; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { @media (max-width: 640px) { [id$="-modal"] > .glass, #modal > .glass { animation: none !important; } } }
+
+/* очень узкие экраны — в окне артиста по 2 колонки */
+@media (max-width: 340px) {
+    #artist-releases-list { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
