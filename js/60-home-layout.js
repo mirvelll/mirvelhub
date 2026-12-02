@@ -14,6 +14,7 @@
         { k: 'fav',     t: '⭐ Любимое',               get: () => $('mh-fav-row') },
         { k: 'goal',    t: '🎯 Цели',                  get: () => $('home-goal') },
         { k: 'ach',     t: '🏆 Достижения',            get: () => $('home-ach') },
+        { k: 'release', t: '🎁 Ближайший релиз',        get: () => $('home-release') },
         { k: 'spot',    t: '✨ Избранное',             get: () => $('spot-section') },
         { k: 'month',   t: '📅 Артист и альбом месяца', get: () => $('fav-artist-img-wrapper')?.closest('.grid') },
         { k: 'artists', t: '🎤 Статистика по артистам', get: () => $('artist-stats-grid')?.closest('.glass') },

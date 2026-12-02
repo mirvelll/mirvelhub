@@ -20,7 +20,7 @@
 
     async function loadList() {
         const r = await fetch(`${FILE}?t=${Date.now()}`, { cache: 'no-store' });
-        if (!r.ok) throw new Error(r.status === 404 ? 'нет файла' : `HTTP ${r.status}`);
+        if (!r.ok) { const e = new Error(r.status === 404 ? 'нет файла' : `HTTP ${r.status}`); e.notFound = r.status === 404; throw e; }
         const j = await r.json();
         if (!j || !Array.isArray(j.games)) throw new Error('неверный формат файла');
         return j;
@@ -37,7 +37,7 @@
         });
 
         const base = Date.now();
-        let added = 0, linked = 0, hoursUp = 0;
+        let added = 0, linked = 0, hoursUp = 0, covered = 0;
         for (const sg of list.games) {
             const app = Number(sg.appid);
             if (!app) continue;
@@ -45,7 +45,10 @@
             let g = byApp.get(app);
             if (!g) {
                 const m = byTitle.get(norm(sg.name));
-                if (m) { m.steamAppId = app; byTitle.delete(norm(sg.name)); byApp.set(app, m); g = m; linked++; }
+                if (m) {
+                    m.steamAppId = app; byTitle.delete(norm(sg.name)); byApp.set(app, m); g = m; linked++;
+                    if (!String(m.img || '').trim()) { m.img = cover(app); covered++; }     // у ручной игры нет обложки — ставим Steam-обложку (стоящую не трогаем)
+                }
             }
             if (g) {
                 if (hours > (Number(g.hours) || 0)) { g.hours = hours; hoursUp++; }
@@ -69,7 +72,7 @@
         }
         data.steamSeen = [...seen];
         data.steamSync = { at: list.updated || '', count: list.games.length };
-        return { added, linked, hoursUp };
+        return { added, linked, hoursUp, covered };
     }
 
     async function sync({ manual = false } = {}) {
@@ -79,11 +82,13 @@
             const list = await loadList();
             if (!manual && data.steamSync && data.steamSync.at && data.steamSync.at === list.updated) return;   // ничего нового
             const r = merge(list);
-            if (r.added || r.linked || r.hoursUp || manual) save();
+            if (r.added || r.linked || r.hoursUp || r.covered || manual) save();
             if (r.added) toast(`Steam: добавлено игр — ${r.added} 🎮`, 'success');
             else if (manual) toast(r.hoursUp || r.linked ? 'Steam: данные обновлены' : 'Steam: новых игр нет', 'info');
+            if (manual) setTimeout(() => { try { window.MirvelCovers && window.MirvelCovers.offer(); } catch (_) {} }, 400);   // есть игры без обложек — предложить подтянуть
         } catch (e) {
-            if (manual) toast(`Steam: не удалось получить список (${e.message}). Проверьте, что GitHub Action уже запускался.`, 'error');
+            if (manual && e.notFound) toast('Steam: файла data/steam-games.json ещё нет. Запусти GitHub Action: репозиторий → Actions → Steam sync → Run workflow, подожди минуту и нажми «♨ Steam» снова.', 'error');
+            else if (manual) toast(`Steam: не удалось получить список (${e.message}). Проверьте, что GitHub Action уже запускался.`, 'error');
             else console.info('[MIRVEL] Steam-синхронизация пропущена:', e.message);
         } finally {
             running = false;
