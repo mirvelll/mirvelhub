@@ -184,6 +184,16 @@
     .gcv-pk:hover .gcv-th{border-color:#22d3ee}
     .gcv-pk span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px}
     #gcv-btn{background:rgba(34,211,238,.14);color:#a5f3fc;border:1px solid rgba(34,211,238,.4)}
+    #gcv-pick{position:fixed;inset:0;z-index:320;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.7);backdrop-filter:blur(6px)}
+    #gcv-pick.hidden{display:none}
+    #gcv-pick .gcv-st{font-size:12px;color:#9ca3af}
+    #gcv-pick .gcv-man{display:flex;gap:6px}
+    #gcv-pick .gcv-man input{flex:1;min-width:0;background:#0d0d14;color:#e5e7eb;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:9px 11px;font-size:13px}
+    #gcv-pick .gcv-pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+    #gcv-pick .gcv-pk{width:84px;cursor:pointer;text-align:center;font-size:10px;color:#9ca3af}
+    #gcv-pick .gcv-pk .gcv-th{width:84px;height:112px;border:2px solid transparent}
+    #gcv-pick .gcv-pk:hover .gcv-th{border-color:#22d3ee}
+    #gcv-pick .gcv-pk span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px}
     #gcov-card input[type=text]{width:100%}
     #gcov-card .gcv-sw{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid rgba(255,255,255,.08);cursor:pointer}
     #gcov-card .gcv-sw > span{font-size:14px;font-weight:700;color:#fff}
@@ -341,6 +351,99 @@
         }, 2500);
     }
 
+    /* ---------- «🔎 Найти обложку» прямо в окне редактирования (карандаш): игры, CD, винил ---------- */
+    async function srcItunes(q) {
+        const j = await (await timed(`https://itunes.apple.com/search?limit=10&media=music&entity=album&term=${encodeURIComponent(q)}`)).json();
+        return ((j && j.results) || []).filter(r => r.artworkUrl100).map(r => ({
+            source: 'iTunes', name: `${r.artistName} — ${r.collectionName}`,
+            src: r.artworkUrl100.replace(/\d+x\d+bb/, '600x600bb'), score: 1
+        }));
+    }
+    let pickCtx = null;
+    function pickerEl() {
+        let m = $('gcv-pick'); if (m) return m;
+        m = document.createElement('div'); m.id = 'gcv-pick'; m.className = 'hidden';
+        m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
+        m.innerHTML = `<div class="gcv-pbox" style="width:100%;max-width:640px;max-height:90vh;overflow:auto;background:#0f0f19;border:1px solid rgba(255,255,255,.12);border-radius:24px;padding:20px;color:#e5e7eb">
+            <h3 style="font-size:1.2rem;font-weight:900;color:#fff;display:flex;justify-content:space-between;align-items:center;margin:0 0 4px"><span>🔎 Найти обложку</span><button type="button" data-gp="close" style="color:#9ca3af;font-size:16px;padding:4px 8px;cursor:pointer" aria-label="Закрыть">✕</button></h3>
+            <p class="gcv-s" style="font-size:12px;color:#6b7280;margin:0 0 10px">Выбери картинку — она подставится в форму, а поставится после «Сохранить».</p>
+            <div class="gcv-man" style="margin:0"><input type="text" id="gcv-pq" placeholder="Название для поиска"><button type="button" class="gcv-b go" data-gp="find">Найти</button></div>
+            <div class="gcv-st" id="gcv-pst" style="margin-top:8px"></div>
+            <div class="gcv-pick" id="gcv-pgrid"></div>
+        </div>`;
+        document.body.appendChild(m);
+        m.addEventListener('mousedown', e => { if (e.target === m) m.classList.add('hidden'); });
+        m.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'gcv-pq') pickSearch(); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape' && !m.classList.contains('hidden')) m.classList.add('hidden'); });
+        m.addEventListener('click', async e => {
+            const t = e.target.closest('[data-gp],[data-pk]'); if (!t) return;
+            if (t.dataset.gp === 'close') return void m.classList.add('hidden');
+            if (t.dataset.gp === 'find') return void pickSearch();
+            if (t.dataset.pk != null) {
+                const c = pickCtx.res[+t.dataset.pk]; t.style.opacity = '.5';
+                $('gcv-pst').textContent = 'Скачиваю…';
+                const ok = await pickCtx.onPick(c);
+                t.style.opacity = '';
+                if (ok) m.classList.add('hidden'); else $('gcv-pst').textContent = 'Не удалось скачать эту картинку — выбери другую';
+            }
+        });
+        return m;
+    }
+    async function pickSearch() {
+        const q = $('gcv-pq').value.trim(); if (!q) return;
+        $('gcv-pst').textContent = 'Ищу…'; $('gcv-pgrid').innerHTML = '';
+        let res = []; try { res = await pickCtx.search(q); } catch (_) {}
+        pickCtx.res = res;
+        $('gcv-pst').textContent = res.length ? `Найдено: ${res.length}. Нажми на подходящую обложку.` : 'Ничего не нашлось. Попробуй другое название (лучше английское).';
+        $('gcv-pgrid').innerHTML = res.map((c, k) => `<div class="gcv-pk" data-pk="${k}" title="${E(c.name)} · ${E(c.source)}"><div class="gcv-th">${thumb(c)}</div><span>${E(c.name)}</span><span>${E(c.source)}</span></div>`).join('');
+    }
+    function openPicker(ctx) {
+        pickCtx = ctx; const m = pickerEl();
+        m.classList.remove('hidden'); $('gcv-pq').value = ctx.query; pickSearch();
+    }
+    async function pickToUrl(c) {
+        if (c.keep) { if (await imgOk(c.src)) return c.src; if (c.alt && await imgOk(c.alt)) return c.alt; return ''; }
+        try { return await toDataUrl(c.src); } catch (_) { return ''; }
+    }
+    function status(id, text) { const s = $(id); if (s) { s.innerText = text; s.classList.remove('hidden'); } }
+    function gameFind() {
+        openPicker({
+            query: ($('game-title') && $('game-title').value.trim()) || '',
+            search: q => findManual({ title: q, platform: ($('game-platform') && $('game-platform').value) || '' }, q),
+            onPick: async c => {
+                const u = await pickToUrl(c); if (!u) return false;
+                window.tempGameImg = u; status('game-img-status', 'Обложка найдена ✨ — нажми «Сохранить»');
+                const th = $('gxm-thumb'); if (th) th.innerHTML = `<img src="${E(u)}" alt="">`;
+                return true;
+            }
+        });
+    }
+    function itemFind() {
+        const a = ($('item-artist') && $('item-artist').value.trim()) || '', t = ($('item-title') && $('item-title').value.trim()) || '';
+        openPicker({
+            query: (a + ' ' + t).trim(),
+            search: q => srcItunes(q),
+            onPick: async c => {
+                const u = await pickToUrl(c); if (!u) return false;
+                window.tempImg = u; status('item-img-status', 'Обложка найдена ✨ — нажми «Сохранить»');
+                return true;
+            }
+        });
+    }
+    const MUSIC = new Set(['cds', 'vinyls', 'wishlists']);
+    function mountFindBtns(kind) {
+        const mk = (id, label, fn, near) => {
+            if (!near || $(id)) return;
+            const b = document.createElement('button');
+            b.id = id; b.type = 'button'; b.textContent = label; b.className = near.className; b.style.marginTop = '8px';
+            b.onclick = fn; near.insertAdjacentElement('afterend', b);
+        };
+        mk('gcv-find-game', '🔎 Найти обложку', gameFind, document.querySelector('#game-modal button[onclick*="game-img"]'));
+        const nearItem = document.querySelector('#item-modal button[onclick*="item-img"]') || document.querySelector('button[onclick*="\'item-img\'"]');
+        mk('gcv-find-item', '🔎 Найти обложку', itemFind, nearItem);
+        const bi = $('gcv-find-item'); if (bi) bi.style.display = (kind && !MUSIC.has(kind)) ? 'none' : '';
+    }
+
     /* ---------- кнопка в «Играх» и карточка настроек ---------- */
     function addBtn() {
         if ($('gcv-btn')) return;
@@ -372,6 +475,10 @@
 
     function init() {
         prefs(); snapshot(); addBtn();
+        ['openGameModal', 'openModal'].forEach(fn => {
+            const base = window[fn]; if (typeof base !== 'function') return;
+            window[fn] = function () { const r = base.apply(this, arguments); try { mountFindBtns(fn === 'openModal' ? arguments[0] : 'games'); } catch (_) {} return r; };
+        });
         if (typeof renderAll === 'function') {
             const base = renderAll;
             renderAll = function () { const r = base.apply(this, arguments); try { addBtn(); watchNew(); } catch (_) {} return r; };
