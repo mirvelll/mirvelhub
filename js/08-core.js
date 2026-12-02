@@ -642,6 +642,7 @@ document.getElementById('item-year').value = item.year || '';
         document.getElementById('item-gift').checked = !!item.isGift;
         document.getElementById('item-custom-cd').checked = !!item.isCustom;
         setRatingValue(item.rating || 0);
+        { const rs = document.getElementById('item-read-status'); if (rs) rs.value = item.readStatus || ''; }
         tempTags = item.tags || [];
         if (item.img) {
             document.getElementById('item-img-status').innerText = 'Установлена кастомная обложка';
@@ -654,6 +655,7 @@ document.getElementById('item-year').value = item.year || '';
             document.getElementById('item-category').value = type === 'wishlists' ? 'cd' : 'music';
         }
 
+        { const rs = document.getElementById('item-read-status'); if (rs) rs.value = ''; }
         document.getElementById('item-title').value = '';
         document.getElementById('item-artist').value = '';
         document.getElementById('item-price').value = '';
@@ -704,6 +706,7 @@ const year = parseInt(document.getElementById('item-year').value) || '';
     const isGift = document.getElementById('item-gift').checked;
     const isCustom = document.getElementById('item-custom-cd').checked;
     const rating = parseInt(document.getElementById('item-rating').value) || 0;
+    const readStatus = category === 'book' ? ((document.getElementById('item-read-status') || {}).value || '') : undefined;
 
     if (!title) {
         showToast("Название обязательно к заполнению!");
@@ -719,7 +722,7 @@ const year = parseInt(document.getElementById('item-year').value) || '';
         Object.assign(item, {
             category, title, artist, price, whereBought,
 year, label, condition, formatDetails, discs, editionName,
-            size, style, brand, priority, url, isGift, isCustom, rating,
+            size, style, brand, priority, url, isGift, isCustom, rating, readStatus,
             tags: [...tempTags], img: window.tempImg || item.img
         });
         save(); closeModal('modal');
@@ -727,7 +730,7 @@ year, label, condition, formatDetails, discs, editionName,
         data[type].push({
             id: Date.now(), category, title, artist, price, whereBought,
 year, label, condition, formatDetails, discs, editionName,
-            size, style, brand, priority, url, isGift, isCustom, rating,
+            size, style, brand, priority, url, isGift, isCustom, rating, readStatus,
             playCount: 0, lastPlayed: '',
             tags: [...tempTags], img: window.tempImg, imgPos: 'center', note: ''
         });

@@ -14,7 +14,7 @@
     if (typeof origOpen !== 'function' || typeof origToggle !== 'function') return;
 
     // подписи пунктов в списке: для вещей и общие (для желаемого)
-    const STUFF = { clothing: '👕 Одежда', music: '🎵 Мерч (музыкальный)', gear: '🎧 Техника / Аудио', other: '📦 Другое' };
+    const STUFF = { clothing: '👕 Одежда', music: '🎵 Мерч (музыкальный)', gear: '🎧 Техника / Аудио', book: '📚 Книги', other: '📦 Другое' };
     const WISHL = { cd: '💿 CD', vinyl: '💽 Винил', burn: '📀 Записать на CD (свои файлы)', music: '💿 Музыка (CD / Винил)', merch: '🎤 Мерч (постеры, значки, сумки…)', clothing: '👕 Одежда', gear: '🔌 Техника / Аудио', collectible: '🗿 Коллекционки (стилбуки, фигурки, артбуки)', event: '🎟 Концерты и билеты', book: '📚 Книги', other: '🎁 Другое' };
     const NEWC = ['merch', 'collectible', 'event', 'book', 'cd', 'vinyl', 'burn'];   // эти категории только для «Желаемого»
     const ARTIST_CATS = ['music', 'cd', 'vinyl', 'merch', 'event', 'burn'];
@@ -31,11 +31,24 @@
             if (!o.dataset.orig) o.dataset.orig = o.textContent;
             const lab = mode === 'stuff' ? STUFF : mode === 'wishlists' ? WISHL : null;
             o.textContent = (lab && lab[o.value]) || o.dataset.orig;
-            if (NEWC.includes(o.value)) { o.hidden = mode !== 'wishlists'; o.disabled = o.hidden; }
+            if (NEWC.includes(o.value)) { o.hidden = o.value === 'book' ? !(mode === 'wishlists' || mode === 'stuff') : mode !== 'wishlists'; o.disabled = o.hidden; }
             if (o.value === 'music') { o.hidden = mode === 'wishlists'; o.disabled = o.hidden; }
         });
         const h = document.querySelector('#modal h2');
         if (h) { if (!h.dataset.orig) h.dataset.orig = h.textContent; h.textContent = mode === 'stuff' ? 'Редактор вещи' : h.dataset.orig; }
+    }
+
+    // книга в «Вещах»: показываем год / издательство / переплёт / состояние / статус чтения, прячем диски и версию
+    function bookUI(on) {
+        const mc = $('music-fields-container'); if (!mc) return;
+        const q = id => $(id), disc = q('item-discs') && q('item-discs').parentElement, rs = q('book-status-row');
+        if (on) mc.classList.remove('hidden');
+        if (disc) disc.classList.toggle('hidden', on);
+        if (rs) rs.classList.toggle('hidden', !on);
+        const sets = [['item-label', on ? 'Издательство (напр. АСТ)' : 'Лейбл (напр. Warp)'], ['item-format-details', on ? 'Переплёт (твёрдый / мягкий)' : 'Цвет винила / Тип бокса']];
+        sets.forEach(([id, ph]) => { const el = q(id); if (el) el.placeholder = ph; });
+        const c0 = q('item-condition') && q('item-condition').options[0]; if (c0) c0.textContent = on ? 'Состояние книги' : 'Состояние носителя';
+        const rw = q('rating-stars-wrapper'); if (rw) { const l = rw.querySelector('label'); if (l && !l.dataset.orig) l.dataset.orig = l.textContent; if (on) rw.classList.remove('hidden'); if (l) l.textContent = on ? 'Оценка книги ⭐' : l.dataset.orig; }
     }
 
     function apply() {
@@ -51,6 +64,7 @@
             brand.placeholder = BRAND_PH[cat] || BRAND_PH.other;
         }
         const aa = $('aa-row'); if (aa) aa.style.display = (music || (keepArtist && !author)) ? '' : 'none';   // «Фото артиста» — только для музыки
+        bookUI(cat === 'book' && mode === 'stuff');
         const t = $('item-title');
         const TITLE_PH = { burn: 'Название альбома (который записать на CD)', merch: 'Название мерча', event: 'Название концерта / события', collectible: 'Название (стилбук, фигурка, артбук…)', book: 'Название книги' };
         if (t) t.placeholder = TITLE_PH[cat] || (['music', 'cd', 'vinyl'].includes(cat) ? (mode === 'stuff' || mode === 'wishlists' ? 'Название мерча / релиза' : 'Название альбома') : 'Название вещи');

@@ -34,7 +34,7 @@ window.confirmPurchaseMove = () => {
     const newItem = {
         id: Date.now(),
         // в «Вещах» музыкальный мерч хранится как 'music', коллекционки и билеты — в «Другом»
-        category: ({ merch: 'music', cd: 'music', vinyl: 'music', burn: 'music', collectible: 'other', event: 'other', book: 'other' })[wishItem.category] || wishItem.category || 'music',
+        category: ({ merch: 'music', cd: 'music', vinyl: 'music', burn: 'music', collectible: 'other', event: 'other', book: 'book' })[wishItem.category] || wishItem.category || 'music',
         title: wishItem.title,
         artist: wishItem.artist || '',
         price: price,

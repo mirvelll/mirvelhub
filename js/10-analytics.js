@@ -7,6 +7,7 @@ function renderAnalyticsTab() {
         music: totalCdsPrice + totalVinylsPrice,
         clothing: (data.stuff || []).filter(i => i.category === 'clothing').reduce((s, i) => s + i.price, 0),
         gear: (data.stuff || []).filter(i => i.category === 'gear').reduce((s, i) => s + i.price, 0),
+        book: (data.stuff || []).filter(i => i.category === 'book').reduce((s, i) => s + i.price, 0),
         other: (data.stuff || []).filter(i => i.category === 'other').reduce((s, i) => s + i.price, 0),
     };
 
@@ -15,6 +16,7 @@ function renderAnalyticsTab() {
         { id: 'music', name: '💿 Музыкальная полка', cost: categoriesCost.music, barColor: 'from-purple-500 to-indigo-500' },
         { id: 'clothing', name: '👕 Коллекция Одежды & Мерча', cost: categoriesCost.clothing, barColor: 'from-teal-500 to-emerald-500' },
         { id: 'gear', name: '🔌 Аудиотехника & Девайсы', cost: categoriesCost.gear, barColor: 'from-amber-500 to-orange-500' },
+        { id: 'book', name: '📚 Книги', cost: categoriesCost.book, barColor: 'from-orange-400 to-amber-500' },
         { id: 'other', name: '🎁 Другие предметы коллекции', cost: categoriesCost.other, barColor: 'from-pink-500 to-rose-500' }
     ].map(cat => {
         const pct = Math.round((cat.cost / maxBudget) * 100);

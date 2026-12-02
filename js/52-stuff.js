@@ -12,7 +12,10 @@
     const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const num = v => Number(v) || 0;
     const CATS = { music: { ico: '🎵', name: 'Мерч', bg: 'rgba(168,85,247,.22)', fg: '#d8b4fe' }, clothing: { ico: '👕', name: 'Одежда', bg: 'rgba(20,184,166,.22)', fg: '#5eead4' },
-        gear: { ico: '🎧', name: 'Техника', bg: 'rgba(245,158,11,.22)', fg: '#fcd34d' }, other: { ico: '📦', name: 'Другое', bg: 'rgba(148,163,184,.22)', fg: '#cbd5e1' } };
+        gear: { ico: '🎧', name: 'Техника', bg: 'rgba(245,158,11,.22)', fg: '#fcd34d' }, book: { ico: '📚', name: 'Книги', bg: 'rgba(251,146,60,.24)', fg: '#fdba74' },
+        other: { ico: '📦', name: 'Другое', bg: 'rgba(148,163,184,.22)', fg: '#cbd5e1' } };
+    const RS = { unread: ['📖', 'Не читал', 'rs-unread'], reading: ['📗', 'Читаю', 'rs-reading'], done: ['✓', 'Прочитано', 'rs-done'] };
+    let rsF = 'all';   // фильтр по статусу чтения (только на чипе «Книги»)
     const catOf = i => { const c = i.category || 'music'; return CATS[c] ? c : 'other'; };
     const SORTS = [['title', 'По названию'], ['price_desc', 'Сначала дорогие'], ['price_asc', 'Сначала дешёвые'], ['recent', 'Недавно добавленные'], ['rating', 'По оценке']];
     const LS = 'mirvel_stuff_cat';
@@ -47,6 +50,23 @@
     .mh-st-img{position:relative;aspect-ratio:4/3;background:linear-gradient(135deg,rgba(139,92,246,.25),rgba(6,182,212,.18));display:flex;align-items:center;justify-content:center;font-size:44px;overflow:hidden}
     .is-covers .mh-st-img{aspect-ratio:1/1;font-size:34px}
     .mh-st-img img{width:100%;height:100%;object-fit:cover}
+    .mh-st-img.is-book{background:#0d0d14}
+    .mh-st-img .bgb{position:absolute;inset:-14px;width:calc(100% + 28px);height:calc(100% + 28px);object-fit:cover;filter:blur(18px) saturate(1.3) brightness(.55);transform:scale(1.05)}
+    .mh-st-img.is-book .fgb{position:relative;width:auto;max-width:78%;height:88%;object-fit:contain;border-radius:4px 8px 8px 4px;box-shadow:-3px 0 0 rgba(255,255,255,.14) inset,0 10px 26px rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.5)}
+    .mh-st-img.is-book.no-cover{background:linear-gradient(135deg,rgba(251,146,60,.32),rgba(236,72,153,.2))}
+    .is-books .mh-st-img{aspect-ratio:3/4}
+    .mh-st-rs{position:absolute;right:10px;top:10px;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:800;backdrop-filter:blur(6px);background:rgba(0,0,0,.55);color:#e5e7eb;border:1px solid rgba(255,255,255,.14)}
+    .mh-st-rs.rs-reading{background:rgba(59,130,246,.35);color:#bfdbfe;border-color:rgba(96,165,250,.5)}
+    .mh-st-rs.rs-done{background:rgba(34,197,94,.3);color:#bbf7d0;border-color:rgba(74,222,128,.5)}
+    .mh-st-rsbar{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:-4px 0 2px}
+    .mh-st-rsbar button{min-height:32px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:700;color:#cbd5e1;background:rgba(251,146,60,.08);border:1px solid rgba(251,146,60,.25);cursor:pointer;transition:all .2s}
+    .mh-st-rsbar button:hover{background:rgba(251,146,60,.18);color:#fff}
+    .mh-st-rsbar button.is-on{color:#fff;background:rgba(251,146,60,.3);border-color:#fb923c}
+    .mh-st-rsbar small{opacity:.65;font-weight:800;margin-left:4px}
+    .mh-st-rsw{display:flex;gap:6px;flex-wrap:wrap}
+    .mh-st-rsw button{flex:1;min-width:92px;padding:9px 10px;border-radius:12px;font-size:12px;font-weight:800;color:#cbd5e1;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);cursor:pointer;transition:all .2s}
+    .mh-st-rsw button:hover{background:rgba(255,255,255,.1)}
+    .mh-st-rsw button.on{color:#fff;background:rgba(251,146,60,.28);border-color:#fb923c}
     .mh-st-cat{position:absolute;left:10px;bottom:10px;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.03em;backdrop-filter:blur(6px)}
     .mh-st-body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:4px;min-width:0}
     .mh-st-sub{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#c4b5fd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -113,6 +133,7 @@
     function chipsOf(i) {
         const c = catOf(i), out = [];
         if (c === 'clothing') { if (i.size) out.push('Размер ' + i.size); if (i.style) out.push(i.style); }
+        if (c === 'book') { if (i.year) out.push(String(i.year)); if (i.label) out.push(i.label); if (i.formatDetails) out.push(i.formatDetails); }
         if (c === 'music') { if (i.year) out.push(String(i.year)); if (i.formatDetails) out.push(i.formatDetails); }
         if (i.condition) out.push(i.condition);
         if (i.whereBought) out.push('🛒 ' + i.whereBought);
@@ -125,7 +146,7 @@
         const info = chipsOf(i).map(t => `<span>${E(t)}</span>`).join('');
         const np = noPrice(i);
         return `<div class="mh-st-card" data-mid="${i.id}" data-mkey="stuff" data-t="${E(i.title || '')}" role="button" tabindex="0">
-            <div class="mh-st-img">${src ? `<img src="${E(src)}" alt="" loading="lazy" decoding="async">` : m.ico}<span class="mh-st-cat" style="background:${m.bg};color:${m.fg}">${m.ico} ${m.name}</span></div>
+            <div class="mh-st-img${c === 'book' ? ' is-book' + (src ? '' : ' no-cover') : ''}">${src ? (c === 'book' ? `<img class="bgb" src="${E(src)}" alt="" loading="lazy" decoding="async"><img class="fgb" src="${E(src)}" alt="" loading="lazy" decoding="async">` : `<img src="${E(src)}" alt="" loading="lazy" decoding="async">`) : m.ico}<span class="mh-st-cat" style="background:${m.bg};color:${m.fg}">${m.ico} ${m.name}</span>${c === 'book' && RS[i.readStatus] ? `<span class="mh-st-rs ${RS[i.readStatus][2]}">${RS[i.readStatus][0]} ${RS[i.readStatus][1]}</span>` : ''}</div>
             <div class="mh-st-body">
                 ${sub ? `<p class="mh-st-sub">${E(sub)}</p>` : ''}
                 <h3 class="mh-st-title" title="${E(i.title || '')}">${E(i.title || 'Без названия')}${i.isGift ? ' 🎁' : ''}${i.isCustom ? ' 💿' : ''}</h3>
@@ -148,14 +169,22 @@
         const sel = $('mh-st-sort'); const mode = (data.sortMode && data.sortMode.stuff) || 'title'; if (sel.value !== mode && SORTS.some(s => s[0] === mode)) sel.value = mode;
         $('mh-st-view').textContent = VLABEL[viewOf()];
         let items = all.filter(i => (cat === 'all' || catOf(i) === cat) && (!q || [i.title, i.artist, i.brand, i.whereBought, i.size, i.style, i.condition, i.formatDetails, i.editionName, i.label, i.note, String(i.year || '')].concat((i.tags || []).map(t => t.text)).some(v => String(v || '').toLowerCase().includes(q))));
+        let rsBar = '';
+        if (cat === 'book') {
+            const bk = all.filter(i => catOf(i) === 'book'), cn = k => bk.filter(i => (i.readStatus || '') === k).length;
+            if (rsF !== 'all' && rsF !== 'none' && !RS[rsF]) rsF = 'all';
+            rsBar = `<div class="mh-st-rsbar"><button type="button" data-rsf="all" class="${rsF === 'all' ? 'is-on' : ''}">Все<small>${bk.length}</small></button>`
+                + Object.keys(RS).map(k => `<button type="button" data-rsf="${k}" class="${rsF === k ? 'is-on' : ''}">${RS[k][0]} ${RS[k][1]}<small>${cn(k)}</small></button>`).join('') + '</div>';
+            if (rsF !== 'all') items = items.filter(i => (i.readStatus || '') === rsF);
+        } else rsF = 'all';
         items = sorted(items.slice());
-        grid.className = 'mh-st-grid' + (viewOf() === 'covers' ? ' is-covers' : '') + (listOn() ? ' mh-listed' : '');
+        grid.className = 'mh-st-grid' + (cat === 'book' ? ' is-books' : '') + (viewOf() === 'covers' ? ' is-covers' : '') + (listOn() ? ' mh-listed' : '');
         if (!items.length) {
-            grid.innerHTML = all.length ? `<div class="mh-st-empty"><div style="font-size:36px">🔍</div><b>Ничего не найдено</b>Попробуй другой тип или поиск</div>`
+            grid.innerHTML = all.length ? `${rsBar}<div class="mh-st-empty"><div style="font-size:36px">🔍</div><b>Ничего не найдено</b>Попробуй другой тип или поиск</div>`
                 : `<div class="mh-st-empty"><div style="font-size:40px">🧥</div><b>Пока нет вещей</b>Одежда, мерч, техника — всё, что не диск и не игра<br><button type="button" data-add="1">+ Новый предмет</button></div>`;
             return;
         }
-        grid.innerHTML = items.map(cardHTML).join('');
+        grid.innerHTML = rsBar + items.map(cardHTML).join('');
     }
 
     /* ---------- Меню «⋯» ---------- */
@@ -198,6 +227,8 @@
         dm.addEventListener('click', e => {
             if (e.target.closest('[data-x]')) return closeDetail();
             const a = e.target.closest('[data-a]'); if (a) return act(a.dataset.a, curId);
+            const rb2 = e.target.closest('[data-rs]');
+            if (rb2) { const it = find(curId); if (!it) return; it.readStatus = it.readStatus === rb2.dataset.rs ? '' : rb2.dataset.rs; save(); paint(); return; }
             const s = e.target.closest('[data-star]');
             if (s) { const it = find(curId); if (!it) return; const v = Number(s.dataset.star); it.rating = num(it.rating) === v ? 0 : v; save(); paint(); }
         });
@@ -206,8 +237,8 @@
     function paint() {
         const i = find(curId); if (!i) return closeDetail();
         const c = catOf(i), m = CATS[c], src = safeImg(i.img);
-        const rows = [['Цена', price(i)], ['Где куплено', i.whereBought], ['Тип', `${m.ico} ${m.name}`], ['Артист', i.artist], ['Бренд', i.brand], ['Размер', i.size], ['Стиль / цвет', i.style],
-            ['Год', i.year], ['Лейбл', i.label], ['Версия', i.editionName], ['Дисков', i.discs], ['Формат', i.formatDetails], ['Состояние', i.condition], ['Подарок', i.isGift ? 'Да 🎁' : ''], ['Добавлено', idDate(i.id)]]
+        const rows = [['Цена', price(i)], ['Где куплено', i.whereBought], ['Тип', `${m.ico} ${m.name}`], [c === 'book' ? 'Автор' : 'Артист', i.artist], ['Бренд', i.brand], ['Размер', i.size], ['Стиль / цвет', i.style],
+            ['Год', i.year], [c === 'book' ? 'Издательство' : 'Лейбл', i.label], ['Версия', i.editionName], ['Дисков', i.discs], [c === 'book' ? 'Переплёт' : 'Формат', i.formatDetails], ['Состояние', i.condition], ['Подарок', i.isGift ? 'Да 🎁' : ''], ['Добавлено', idDate(i.id)]]
             .filter(r => r[1] !== undefined && r[1] !== null && String(r[1]).trim() !== '');
         const url = i.url ? safeUrl(i.url) : '';
         const tags = (i.tags || []).map(t => `<span class="px-2.5 py-1 rounded-full text-xs font-bold text-white" style="background:${E(t.color || 'rgba(255,255,255,.1)')}">${E(t.text)}</span>`).join('');
@@ -220,6 +251,7 @@
                 <div class="rounded-2xl overflow-hidden border border-white/10 flex items-center justify-center" style="background:#05050a;min-height:200px;max-height:46vh">${src ? `<img src="${E(src)}" alt="" class="w-full h-full object-contain" style="max-height:46vh">` : `<span style="font-size:72px">${m.ico}</span>`}</div>
                 <div class="space-y-4 min-w-0">
                     <div><p class="text-[10px] uppercase font-black tracking-widest text-gray-500 mb-1">Оценка</p><div class="mh-st-stars-in">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-star="${n}" class="${n <= num(i.rating) ? 'on' : ''}" aria-label="Оценка ${n}">★</button>`).join('')}</div></div>
+                    ${c === 'book' ? `<div><p class="text-[10px] uppercase font-black tracking-widest text-gray-500 mb-1">Статус чтения</p><div class="mh-st-rsw">${Object.keys(RS).map(k => `<button type="button" data-rs="${k}" class="${i.readStatus === k ? 'on' : ''}">${RS[k][0]} ${RS[k][1]}</button>`).join('')}</div></div>` : ''}
                     <dl>${rows.map(r => `<dt>${r[0]}</dt><dd>${E(r[1])}</dd>`).join('')}</dl>
                     ${url ? `<a href="${E(url)}" target="_blank" rel="noopener noreferrer" class="inline-block text-sm font-bold text-blue-400 hover:underline">🔗 Ссылка на вещь</a>` : ''}
                     ${tags ? `<div class="flex flex-wrap gap-2">${tags}</div>` : ''}
@@ -239,6 +271,7 @@
         if (menu && !e.target.closest('.mh-st-menu')) closeMenu();
         const grid = $('stuff-grid'); if (!grid || !grid.contains(e.target)) return;
         if (e.target.closest('[data-add]')) { openModal('stuff'); return; }
+        const rf = e.target.closest('[data-rsf]'); if (rf) { rsF = rf.dataset.rsf; render(); return; }
         const more = e.target.closest('[data-more]');
         if (more) { e.stopPropagation(); openMenu(more, more.dataset.more); return; }
         if (e.target.closest('.mh-fav') || e.target.closest('[data-custom-price]')) return;
