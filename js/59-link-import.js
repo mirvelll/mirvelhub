@@ -180,18 +180,19 @@
     /* ---- интерфейс ---- */
     function box(kind) {
         const d = document.createElement('div'); d.className = 'li-box'; d.dataset.liBox = kind;
-        d.innerHTML = `<div class="li-row"><input id="li-url-${kind}" type="url" placeholder="🔗 Вставьте ссылку на товар — подтянем название, фото, цену" autocomplete="off"><button type="button" id="li-go-${kind}" class="ibtn ib-cy" title="Подтянуть название, фото и цену по ссылке" aria-label="Подтянуть по ссылке">📥</button></div><p id="li-st-${kind}" class="li-st"></p>`;
-        const inp = d.querySelector('input');
-        d.querySelector('button').onclick = () => run(kind);
+        d.innerHTML = `<button type="button" id="li-tg-${kind}" class="ibtn ib-cy li-tg" title="Вставить ссылку на товар — подтянем название, фото, цену" aria-label="Вставить ссылку на товар">🔗</button><div class="li-row hidden"><input id="li-url-${kind}" type="url" placeholder="Вставьте ссылку на товар" autocomplete="off"><button type="button" id="li-go-${kind}" class="ibtn ib-cy" title="Подтянуть название, фото и цену по ссылке" aria-label="Подтянуть по ссылке">📥</button></div><p id="li-st-${kind}" class="li-st"></p>`;
+        const inp = d.querySelector('input'), row = d.querySelector('.li-row'), tg = d.querySelector('.li-tg');
+        tg.onclick = () => { const open = row.classList.toggle('hidden') === false; tg.style.display = open ? 'none' : ''; if (open) inp.focus(); };
+        d.querySelector('#li-go-' + kind).onclick = () => run(kind);
         inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); run(kind); } });
         inp.addEventListener('paste', () => setTimeout(() => { if (/^https?:\/\//i.test(inp.value.trim())) run(kind); }, 50));
         return d;
     }
-    function reset(kind) { const i = $('li-url-' + kind), s = $('li-st-' + kind); if (i) i.value = ''; if (s) { s.textContent = ''; s.className = 'li-st'; } pendingDesc = ''; }
+    function reset(kind) { const i = $('li-url-' + kind), s = $('li-st-' + kind); if (i) { i.value = ''; const r = i.closest('.li-row'), t = $('li-tg-' + kind); if (r) r.classList.add('hidden'); if (t) t.style.display = ''; } if (s) { s.textContent = ''; s.className = 'li-st'; } pendingDesc = ''; }
 
     function mount() {
         const css = document.createElement('style');
-        css.textContent = '.li-box{margin:0 0 4px;padding:10px;border:1px dashed rgba(34,211,238,.35);border-radius:14px;background:rgba(34,211,238,.05)}.li-row{display:flex;gap:8px}.li-row input{flex:1;min-width:0;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:10px 12px;color:#fff;font-size:13px}.li-row input:focus{outline:none;border-color:rgba(34,211,238,.6)}.li-row{align-items:stretch}.li-st{font-size:11px;color:#9ca3af;margin-top:6px;min-height:0}.li-st:empty{display:none}.li-ok{color:#6ee7b7}.li-bad{color:#fca5a5}';
+        css.textContent = '.li-box{margin:0 0 4px}.li-box:has(.li-row:not(.hidden)){padding:10px;border:1px dashed rgba(34,211,238,.35);border-radius:14px;background:rgba(34,211,238,.05)}.li-row.hidden{display:none}.li-row{display:flex;gap:8px}.li-row input{flex:1;min-width:0;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:10px 12px;color:#fff;font-size:13px}.li-row input:focus{outline:none;border-color:rgba(34,211,238,.6)}.li-row{align-items:stretch}.li-st{font-size:11px;color:#9ca3af;margin-top:6px;min-height:0}.li-st:empty{display:none}.li-ok{color:#6ee7b7}.li-bad{color:#fca5a5}';
         document.head.appendChild(css);
         const h = $('modal') && $('modal').querySelector('h2'); if (h) h.after(box('i'));
         const gid = $('game-edit-id'); if (gid) gid.after(box('g'));
