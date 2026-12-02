@@ -670,7 +670,7 @@
             </div>
 
             <label class="flex items-center gap-2 text-sm text-gray-300"><input type="checkbox" id="game-digital" class="accent-purple-500"> Это не диск / цифровая версия</label>
-            <button type="button" onclick="document.getElementById('game-img').click()" class="ibtn ib-cy" title="Выбрать обложку" aria-label="Выбрать обложку">📷</button>
+            <button type="button" onclick="document.getElementById('game-img').click()" class="cover-big" title="Выбрать обложку" aria-label="Выбрать обложку">📷 Выбрать обложку</button>
             <input type="file" id="game-img" accept="image/*" class="hidden" onchange="processImage(event, 'game')">            <p id="game-img-status" class="text-center text-xs text-cyan-300 hidden">Обложка готова! ✨</p>
             <button onclick="saveGameItem()" class="w-full bg-purple-600 hover:bg-purple-500 py-3.5 rounded-xl font-bold">Сохранить игру</button>
             <button onclick="closeModal('game-modal')" class="w-full bg-white/10 hover:bg-white/15 py-3.5 rounded-xl">Отмена</button>
@@ -788,7 +788,7 @@
             <div id="tags-selector" class="hidden space-y-2"><div class="text-sm text-gray-400">Выберите теги:</div><div id="available-tags-list" class="flex flex-wrap gap-2"></div></div>
             
             <div class="space-y-1">
-                <button type="button" onclick="document.getElementById('item-img').click()" class="ibtn ib-cy" title="Выбрать обложку релиза" aria-label="Выбрать обложку релиза">📷</button>
+                <button type="button" onclick="document.getElementById('item-img').click()" class="cover-big" title="Выбрать обложку релиза" aria-label="Выбрать обложку релиза">📷 Выбрать обложку релиза</button>
                 <input type="file" id="item-img" accept="image/*" class="hidden" onchange="document.getElementById('item-img-status').innerText = 'Обработка...'; document.getElementById('item-img-status').classList.remove('hidden'); processImage(event, 'item')">
                 <p id="item-img-status" class="text-[11px] text-gray-400 text-center italic mt-1 hidden"></p>
             </div>
