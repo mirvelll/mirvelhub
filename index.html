@@ -733,6 +733,14 @@
                         </select>
                         <input id="item-format-details" placeholder="Цвет винила / Тип бокса" class="w-full bg-white/5 p-3.5 rounded-xl border border-white/10 text-white focus:outline-none focus:border-purple-500/50 text-sm">
                     </div>
+                    <div id="book-status-row" class="hidden">
+                        <select id="item-read-status" class="w-full bg-[#0d0d14] p-3.5 rounded-xl border border-white/10 text-gray-300 focus:outline-none focus:border-purple-500/50 text-sm">
+                            <option value="">Статус чтения</option>
+                            <option value="unread">📖 Не читал</option>
+                            <option value="reading">📗 Читаю</option>
+                            <option value="done">✓ Прочитано</option>
+                        </select>
+                    </div>
                 </div>
 
                 <div id="clothing-fields-container" class="grid grid-cols-2 gap-3 hidden">
@@ -1087,6 +1095,6 @@
 
     <!-- Скрипты подключаются по порядку (общая глобальная область видимости) -->
     <!-- 00-storage.js открывает IndexedDB, читает данные и сам подгружает остальные скрипты по порядку (список — в нём) -->
-    <script src="js/00-storage.js?v=20.67"></script>
+    <script src="js/00-storage.js?v=20.68"></script>
 </body>
 </html>
