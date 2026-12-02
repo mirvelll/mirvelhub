@@ -41,7 +41,13 @@
     /* ---------- сеть ---------- */
     const PROXIES = [
         u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u),
-        u => 'https://corsproxy.io/?' + encodeURIComponent(u)
+        u => 'https://corsproxy.io/?' + encodeURIComponent(u),
+        u => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u)
+    ];
+    /* прокси именно для КАРТИНОК (с CORS и сжатием на лету) — работают, когда сам сайт картинки не разрешает скачивание из браузера */
+    const IMG_PROXIES = [
+        u => 'https://wsrv.nl/?w=700&output=jpg&url=' + encodeURIComponent(u),
+        u => 'https://images.weserv.nl/?w=700&output=jpg&url=' + encodeURIComponent(u)
     ];
     async function timed(url, ms = 9000) {
         const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
@@ -148,9 +154,18 @@
 
     /* ---------- применение (ничего уже стоящее не перезаписывается) ---------- */
     async function toDataUrl(src) {
-        let blob;
-        try { blob = await (await timed(src, 12000)).blob(); } catch (_) { blob = await viaProxy(src, 'blob'); }
-        return await compressImage(blob, 'cover');
+        const tries = [() => timed(src, 12000).then(r => r.blob())]
+            .concat(IMG_PROXIES.map(p => () => timed(p(src), 15000).then(r => r.blob())))
+            .concat([() => viaProxy(src, 'blob')]);
+        for (const t of tries) {
+            try {
+                const blob = await t();
+                if (blob && blob.size > 500 && /^image\//.test(blob.type || 'image/')) return await compressImage(blob, 'cover');
+            } catch (_) { /* следующий способ */ }
+        }
+        // скачать для офлайна не вышло — оставляем ссылкой (как у Steam), если картинка вообще открывается
+        if (/^https:/.test(src) && await imgOk(src, 6000)) return src;
+        throw new Error('download');
     }
     async function apply(g, c) {
         if (!g || !noCover(g)) return false;                              // уже стоит обложка — выходим
