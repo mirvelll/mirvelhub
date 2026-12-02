@@ -164,3 +164,18 @@ input:disabled { opacity: 0.5; cursor: not-allowed; }
 /* самодельный диск без цены: можно нажать и указать */
 .custom-price-hint { cursor: pointer; font-style: italic; color: #9ca3af !important; border-bottom: 1px dashed rgba(156,163,175,.6); width: fit-content; }
 .custom-price-hint:hover { color: #fff !important; }
+
+/* ---------- Кнопки-иконки (эмодзи + подсказка при наведении через title) ---------- */
+.ibtn { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 42px; height: 42px; padding: 0; border-radius: 12px; font-size: 18px; line-height: 1; cursor: pointer; color: #fff;
+    background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .12); transition: background-color .2s, transform .15s; }
+.ibtn:hover { background: rgba(255, 255, 255, .16); }
+.ibtn:active { transform: scale(.93); }
+.ibtn:disabled { opacity: .5; cursor: wait; }
+.ibtn.ib-cy { background: rgba(6, 182, 212, .35); border-color: rgba(34, 211, 238, .45); }
+.ibtn.ib-cy:hover { background: rgba(6, 182, 212, .6); }
+.ibtn.ib-pu { background: rgba(168, 85, 247, .22); border-color: rgba(168, 85, 247, .5); }
+.ibtn.ib-pu:hover { background: rgba(168, 85, 247, .38); }
+.ibtn.ib-red { background: rgba(239, 68, 68, .12); border-color: rgba(239, 68, 68, .35); }
+.ibtn.ib-red:hover { background: rgba(239, 68, 68, .28); }
+.ibtn.hidden { display: none; }
+.ico-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
