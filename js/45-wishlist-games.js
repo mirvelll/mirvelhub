@@ -3,7 +3,7 @@
    Ничего в старых файлах не ломает — только достраивает поверх:
    • новая категория «🎮 Игры» в «Желаемом»: платформа (семейство → версия, как в играх),
      диск / цифра, дата выхода, «куплю при цене ≤», издание
-   • кнопка «🎮 + Игра» в шапке — сразу открывает форму игры
+   • (кнопку «🎮 + Игра» в шапке убрали — игра выбирается в форме «+ Добавить» или через фильтр «🎮 Игры»)
    • карточка игры: логотип платформы, плашки «выходит через N дн.» и «цена в цель!»,
      полоска «сколько осталось до целевой цены»
    • панель над списком: сводка, фильтр по платформам, сортировка (релиз / скидки / дешевле / приоритет)
@@ -439,7 +439,7 @@
     let busy = false;
     function refresh() { if (busy) return; busy = true; try { decorate(); paintPanel(); } finally { busy = false; } }
 
-    /* ---------- кнопки: «🎮 Игры» в фильтре и «🎮 + Игра» в шапке ---------- */
+    /* ---------- кнопка «🎮 Игры» в фильтре (mhWishAddGame используется кнопкой в пустом списке) ---------- */
     window.mhWishAddGame = () => { window.__wgPreset = true; if (typeof window.openModal === 'function') window.openModal('wishlists'); };
 
     function mount() {
@@ -452,16 +452,6 @@
             b.textContent = '🎮 Игры';
             b.onclick = () => window.setFilter('games');
             if (other) other.insertAdjacentElement('beforebegin', b); else fb.firstElementChild?.appendChild(b);
-        }
-        const add = document.querySelector('#wishlists button[onclick*="openModal(\'wishlists\')"]');
-        if (add && !$('wg-add-game')) {
-            const b = document.createElement('button');
-            b.id = 'wg-add-game'; b.type = 'button';
-            b.className = add.className;
-            b.textContent = '🎮 + Игра';
-            b.onclick = () => window.mhWishAddGame();
-            add.insertAdjacentElement('beforebegin', b);
-            b.style.cssText = 'background:rgba(139,92,246,.22);color:#e9d5ff;border:1px solid rgba(139,92,246,.5)';
         }
     }
 

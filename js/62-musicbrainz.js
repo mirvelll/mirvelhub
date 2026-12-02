@@ -221,7 +221,7 @@
         css.textContent = '.mb-box{padding:10px;border:1px dashed rgba(168,85,247,.4);border-radius:14px;background:rgba(168,85,247,.06)}'
             + '.mb-btn{width:100%;padding:9px 12px;border-radius:10px;background:rgba(168,85,247,.2);border:1px solid rgba(168,85,247,.5);color:#e9d5ff;font-weight:700;font-size:13px;cursor:pointer}'
             + '.mb-btn:hover{background:rgba(168,85,247,.32)}.mb-btn:disabled{opacity:.5;cursor:wait}'
-            + '.mb-bar{display:flex;gap:6px;margin-top:8px}.mb-bar input{flex:1;min-width:0;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:8px 10px;color:#fff;font-size:13px}.mb-sm{width:auto;padding:8px 12px}'
+            + '.mb-bar{display:flex;gap:6px;align-items:stretch}.mb-bar input{flex:1;min-width:0;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:8px 10px;color:#fff;font-size:13px}.mb-sm{width:auto;padding:8px 12px}'
             + '.mb-scan{position:fixed;inset:0;z-index:100000;background:#000;display:flex;align-items:center;justify-content:center}.mb-scan video{width:100%;height:100%;object-fit:cover}'
             + '.mb-frame{position:absolute;width:78%;max-width:420px;aspect-ratio:2/1;border:3px solid #a855f7;border-radius:16px;box-shadow:0 0 0 9999px rgba(0,0,0,.45)}'
             + '.mb-hint{position:absolute;bottom:90px;left:0;right:0;text-align:center;color:#fff;font-size:14px}.mb-close{position:absolute;top:16px;right:16px;padding:10px 16px;border-radius:12px;background:rgba(0,0,0,.6);color:#fff;border:1px solid rgba(255,255,255,.3);font-weight:700}'
@@ -231,7 +231,7 @@
             + '.mb-row:hover{border-color:rgba(168,85,247,.6);background:rgba(168,85,247,.12)}.mb-row span{color:#9ca3af;font-size:11px}';
         document.head.appendChild(css);
         const d = document.createElement('div'); d.id = 'mb-box'; d.className = 'mb-box';
-        d.innerHTML = '<button type="button" id="mb-go" class="mb-btn">🔎 Найти в MusicBrainz — подтянуть год, лейбл, треки, обложку</button><div class="mb-bar"><input id="mb-bar" inputmode="numeric" placeholder="Штрихкод (цифры)" autocomplete="off"><button type="button" id="mb-scanbtn" class="mb-btn mb-sm">📷 Скан</button><button type="button" id="mb-barbtn" class="mb-btn mb-sm">Найти</button></div><div id="mb-st" class="mb-st"></div><div id="mb-list" class="mb-list"></div>';
+        d.innerHTML = '<div class="mb-bar"><button type="button" id="mb-go" class="ibtn ib-pu" title="Найти в MusicBrainz — подтянуть год, лейбл, треки, обложку" aria-label="Найти в MusicBrainz">🎼</button><input id="mb-bar" inputmode="numeric" placeholder="Штрихкод (цифры)" autocomplete="off"><button type="button" id="mb-scanbtn" class="ibtn ib-pu" title="Сканировать штрихкод камерой" aria-label="Сканировать штрихкод">📷</button><button type="button" id="mb-barbtn" class="ibtn ib-pu" title="Найти по штрихкоду" aria-label="Найти по штрихкоду">🔍</button></div><div id="mb-st" class="mb-st"></div><div id="mb-list" class="mb-list"></div>';
         title.after(d);
         $('mb-go').onclick = run;
         $('mb-scanbtn').onclick = openScanner;

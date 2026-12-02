@@ -470,12 +470,15 @@
         const mk = (id, label, fn, near) => {
             if (!near || $(id)) return;
             const b = document.createElement('button');
-            b.id = id; b.type = 'button'; b.textContent = label; b.className = near.className; b.style.marginTop = '8px';
-            b.onclick = fn; near.insertAdjacentElement('afterend', b);
+            b.id = id; b.type = 'button'; b.textContent = '🔎'; b.className = 'ibtn ib-cy'; b.title = label; b.setAttribute('aria-label', label);
+            b.onclick = fn;
+            let row = near.parentElement && near.parentElement.classList.contains('ico-row') ? near.parentElement : null;
+            if (!row) { row = document.createElement('div'); row.className = 'ico-row'; near.insertAdjacentElement('beforebegin', row); row.appendChild(near); }
+            row.appendChild(b);
         };
-        mk('gcv-find-game', '🔎 Найти обложку', gameFind, document.querySelector('#game-modal button[onclick*="game-img"]'));
+        mk('gcv-find-game', 'Найти обложку', gameFind, document.querySelector('#game-modal button[onclick*="game-img"]'));
         const nearItem = document.querySelector('#item-modal button[onclick*="item-img"]') || document.querySelector('button[onclick*="\'item-img\'"]');
-        mk('gcv-find-item', '🔎 Найти обложку', itemFind, nearItem);
+        mk('gcv-find-item', 'Найти обложку', itemFind, nearItem);
         const bi = $('gcv-find-item'); if (bi) bi.style.display = (kind && !MUSIC.has(kind)) ? 'none' : '';
     }
 

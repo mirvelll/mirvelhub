@@ -505,7 +505,7 @@
         paintAva($('aa-prev'), name, src);
         $('aa-prev').style.setProperty('--h', [...String(name)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7));
         $('aa-clear').classList.toggle('hidden', !src);
-        $('aa-pick').textContent = src ? '📷 Сменить фото артиста' : '📷 Фото артиста';
+        { const t = src ? 'Сменить фото артиста' : 'Фото артиста'; $('aa-pick').title = t; $('aa-pick').setAttribute('aria-label', t); }
         $('aa-note').textContent = pendAva ? 'Сохранится вместе с релизом' : pendClear ? 'Фото будет удалено при сохранении' : '';
     }
 
@@ -516,8 +516,8 @@
         row.id = 'aa-row';
         row.className = 'aa-row';
         row.innerHTML = `<span id="aa-prev" class="hx-ava" aria-hidden="true"></span>
-            <button type="button" id="aa-pick" class="gd-tool">📷 Фото артиста</button>
-            <button type="button" id="aa-clear" class="gd-tool is-danger hidden">Убрать</button>
+            <button type="button" id="aa-pick" class="ibtn" title="Фото артиста" aria-label="Фото артиста">📷</button>
+            <button type="button" id="aa-clear" class="ibtn ib-red hidden" title="Убрать фото артиста" aria-label="Убрать фото артиста">🗑</button>
             <small id="aa-note"></small>`;
         input.insertAdjacentElement('afterend', row);
         input.addEventListener('input', paintFormAva);
