@@ -76,16 +76,36 @@
     const SURE = 0.9;
 
     /* ---------- источники: каждый возвращает массив кандидатов ---------- */
-    const libUrl = id => `https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/library_600x900.jpg`;
-    const hdrUrl = id => `https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/header.jpg`;
+    const HOSTS = ['https://shared.fastly.steamstatic.com', 'https://cdn.akamai.steamstatic.com', 'https://cdn.cloudflare.steamstatic.com'];
+    /** все возможные адреса обложки Steam по порядку предпочтения: вертикальная → шапка → маленькая капсула */
+    function steamList(id, tiny) {
+        const bases = [];
+        if (tiny) { const d = String(tiny).replace(/\/[^\/?]+(\?.*)?$/, ''); if (/^https?:/.test(d)) bases.push(d); }
+        HOSTS.forEach(h => bases.push(`${h}/steam/apps/${id}`, `${h}/store_item_assets/steam/apps/${id}`));
+        const out = [];
+        ['library_600x900_2x.jpg', 'library_600x900.jpg', 'header.jpg'].forEach(f => bases.forEach(b => out.push(`${b}/${f}`)));
+        if (tiny) out.push(tiny);
+        return Array.from(new Set(out));
+    }
+    function steamCand(id, name, score, tiny) { const l = steamList(id, tiny); return { source: 'Steam', name, appid: Number(id), src: l[0], alts: l.slice(1), score, keep: true }; }
+    /** первая реально загружающаяся картинка Steam; запасной путь — appdetails (там актуальный адрес шапки) */
+    async function resolveKeep(c) {
+        for (const u of [c.src].concat(c.alts || [])) { if (await imgOk(u, 4000)) return u; }
+        try {
+            const j = JSON.parse(await viaProxy(`https://store.steampowered.com/api/appdetails?appids=${c.appid}&filters=basic`));
+            const d = j && j[c.appid] && j[c.appid].data;
+            if (d && d.header_image && await imgOk(d.header_image, 6000)) return d.header_image;
+        } catch (_) {}
+        return '';
+    }
     const isPC = g => /steam|\bpc\b|windows|epic|gog/i.test(String(g.platform || ''));
 
     async function srcSteam(g, q) {
-        if (g.steamAppId && !q) return [{ source: 'Steam', name: g.title, appid: Number(g.steamAppId), src: libUrl(g.steamAppId), alt: hdrUrl(g.steamAppId), score: 1, keep: true }];
+        if (g.steamAppId && !q) return [steamCand(g.steamAppId, g.title, 1)];
         if (!q && !isPC(g)) return [];
         const term = q || g.title;
         const j = JSON.parse(await viaProxy(`https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(term)}&cc=us&l=english`));
-        return ((j && j.items) || []).slice(0, 6).map(it => ({ source: 'Steam', name: it.name, appid: it.id, src: libUrl(it.id), alt: hdrUrl(it.id), score: sim(term, it.name), keep: true }));
+        return ((j && j.items) || []).slice(0, 6).map(it => steamCand(it.id, it.name, sim(term, it.name), it.tiny_image));
     }
     async function srcWiki(g, q) {
         const term = q || g.title;
@@ -123,7 +143,7 @@
     async function findManual(g, q) {
         const out = [];
         for (const s of SOURCES) { try { out.push(...await s(g, q)); } catch (_) {} }
-        return out.sort((a, b) => b.score - a.score).slice(0, 12);
+        return out.filter(c => c.source === 'Steam' || c.source === 'iTunes' || c.score >= 0.4).sort((a, b) => b.score - a.score).slice(0, 12);
     }
 
     /* ---------- применение (ничего уже стоящее не перезаписывается) ---------- */
@@ -136,7 +156,7 @@
         if (!g || !noCover(g)) return false;                              // уже стоит обложка — выходим
         let url = '';
         if (c.keep) {                                                      // Steam: остаётся ссылкой
-            if (await imgOk(c.src)) url = c.src; else if (c.alt && await imgOk(c.alt)) url = c.alt;
+            url = await resolveKeep(c);
             if (!url) return false;
         } else {
             try { url = await toDataUrl(c.src); } catch (_) { return false; }
@@ -235,7 +255,7 @@
             : `<button type="button" class="gcv-b go" data-gcv="start"${todo().length ? '' : ' disabled'}>▶ Начать (<span>${todo().length}</span>)</button>`
               + (sure ? `<button type="button" class="gcv-b ok" data-gcv="all">✔ Применить уверенные (<span>${sure}</span>)</button>` : '');
     }
-    function thumb(c) { return c && c.src ? `<img src="${E(c.src)}" alt="" referrerpolicy="no-referrer" onerror="if(this.dataset.a||!this.dataset.alt){this.remove()}else{this.dataset.a=1;this.src=this.dataset.alt}" data-alt="${E(c.alt || '')}">` : '🎮'; }
+    function thumb(c) { return c && c.src ? `<img src="${E(c.src)}" alt="" referrerpolicy="no-referrer" data-alts="${E((c.alts || []).join('|'))}" onerror="var a=(this.dataset.alts||'').split('|').filter(Boolean),i=+(this.dataset.i||0);if(i<a.length){this.dataset.i=i+1;this.src=a[i]}else{this.parentNode.textContent='🎮'}">` : '🎮'; }
     function rowHtml(r) {
         const c = r.cand, g = r.g;
         const info = r.done ? `<small>${r.done === 'ok' ? '✅ Обложка поставлена' : '⏭ Пропущено'}</small>`
@@ -402,7 +422,7 @@
         m.classList.remove('hidden'); $('gcv-pq').value = ctx.query; pickSearch();
     }
     async function pickToUrl(c) {
-        if (c.keep) { if (await imgOk(c.src)) return c.src; if (c.alt && await imgOk(c.alt)) return c.alt; return ''; }
+        if (c.keep) return await resolveKeep(c);
         try { return await toDataUrl(c.src); } catch (_) { return ''; }
     }
     function status(id, text) { const s = $(id); if (s) { s.innerText = text; s.classList.remove('hidden'); } }
