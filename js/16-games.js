@@ -318,6 +318,104 @@
                 openGameDetail(e.target.dataset.gid);
             }
         });
+        initStatusMenu(grid);
+    }
+
+    /* ПКМ (или долгий тап) по кнопке статуса — всплывающее меню с выбором любого статуса */
+    function initStatusMenu(grid) {
+        let menu = null, curId = null, opener = null;
+
+        function close() {
+            if (!menu) return;
+            const m = menu;
+            menu = null;
+            m.classList.remove('is-open');
+            m.classList.add('is-closing');
+            const rm = () => m.remove();
+            m.addEventListener('transitionend', rm, { once: true });
+            setTimeout(rm, 260);
+            if (opener && document.contains(opener)) opener.classList.remove('is-ctx');
+            opener = null;
+        }
+
+        function pick(value) {
+            const item = gameById(curId);
+            close();
+            if (!item) return;
+            if (stOf(item) === value) return;
+            setStatus(item, value);
+            commit();
+            showToast(`<strong>${esc(item.title)}</strong>: ${stOf(item) ? STATUS[stOf(item)].icon + ' ' + STATUS[stOf(item)].label : 'статус снят'}`);
+        }
+
+        function open(btn, x, y) {
+            close();
+            const card = btn.closest('[data-gid]');
+            const item = card && gameById(Number(card.dataset.gid));
+            if (!item) return;
+            curId = item.id;
+            opener = btn;
+            btn.classList.add('is-ctx');
+            const cur = stOf(item);
+
+            const m = document.createElement('div');
+            m.className = 'st-menu';
+            m.setAttribute('role', 'menu');
+            m.setAttribute('aria-label', 'Статус игры');
+            m.innerHTML = `<div class="st-menu-h"><span class="st-menu-t">Статус игры</span><span class="st-menu-g">${esc(item.title)}</span></div><div class="st-menu-grid">` +
+                STATUS_KEYS.concat(['']).map((k, n) => {
+                    const S = k ? STATUS[k] : { icon: '⊘', label: 'Без статуса' };
+                    return `<button type="button" role="menuitem" data-v="${k}" class="st-menu-it st-${k || 'none'}${(cur || '') === k ? ' is-cur' : ''}" style="--i:${n}"><i>${S.icon}</i><span>${S.label}</span>${(cur || '') === k ? '<b>✓</b>' : ''}</button>`;
+                }).join('') + '</div>';
+            document.body.appendChild(m);
+            menu = m;
+
+            // позиция: у курсора, но не за краем экрана; анимация растёт из точки клика
+            const w = m.offsetWidth, h = m.offsetHeight, pad = 8;
+            const left = Math.max(pad, Math.min(x, innerWidth - w - pad));
+            const flipUp = y + h + pad > innerHeight;
+            const top = Math.max(pad, flipUp ? y - h : y);
+            m.style.left = left + 'px';
+            m.style.top = top + 'px';
+            m.style.transformOrigin = `${Math.min(Math.max(x - left, 0), w)}px ${flipUp ? '100%' : '0'}`;
+            void m.offsetWidth;
+            m.classList.add('is-open');
+            (m.querySelector('.is-cur') || m.querySelector('.st-menu-it')).focus({ preventScroll: true });
+        }
+
+        grid.addEventListener('contextmenu', e => {
+            const btn = e.target.closest('[data-act="cycle"]');
+            if (!btn) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const r = btn.getBoundingClientRect();
+            // при вызове с клавиатуры (Shift+F10) координат нет — открываем под кнопкой
+            open(btn, e.clientX || r.left, e.clientY || r.bottom + 4);
+        });
+        // долгое нажатие на телефоне открывает меню само (contextmenu); клик после него не должен менять статус
+        document.addEventListener('click', e => {
+            if (menu && !menu.contains(e.target)) { close(); if (e.target.closest?.('[data-act="cycle"]')) e.stopPropagation(); }
+        }, true);
+
+        document.addEventListener('click', e => {
+            const b = e.target.closest?.('.st-menu-it');
+            if (b && menu && menu.contains(b)) pick(b.dataset.v);
+        });
+        document.addEventListener('pointerdown', e => { if (menu && !menu.contains(e.target)) { if (!e.target.closest?.('[data-act="cycle"]')) close(); } }, true);
+        document.addEventListener('contextmenu', e => { if (menu && !menu.contains(e.target) && !e.target.closest?.('[data-act="cycle"]')) close(); }, true);
+        document.addEventListener('scroll', close, true);
+        addEventListener('resize', close);
+        document.addEventListener('keydown', e => {
+            if (!menu) return;
+            const items = [...menu.querySelectorAll('.st-menu-it')];
+            const i = items.indexOf(document.activeElement);
+            if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); const o = opener; close(); o?.focus?.(); }
+            else if (e.key === 'ArrowRight') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+            else if (e.key === 'ArrowLeft') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+            else if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 3) % items.length].focus(); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 3 + items.length) % items.length].focus(); }
+            else if (e.key === 'Tab') close();
+        }, true);
     }
 
     /* =====================================================
