@@ -92,7 +92,7 @@
     }
 
     /* ---------- отрисовка ---------- */
-    let box = null, addOpen = false, focusId = null, drag = null, noClick = false;
+    let box = null, addOpen = false, addFresh = false, focusId = null, drag = null, noClick = false;
 
     // блок стоит сразу под полосой бэклога (и «Прогрессом по платформам», если он есть)
     function ensureBox() {
@@ -138,11 +138,10 @@
     function candHTML(g) {
         const meta = G().platMeta ? G().platMeta(g.platform) : { code: '', color: '#9ca3af' };
         const src = imgOf(g);
-        return `<li class="mq-cand" data-id="${g.id}">
+        return `<li class="mq-cand" data-id="${g.id}" tabindex="0" role="listitem" aria-label="${E(g.title)}. ${STAT_LBL[g.status]}. Перетащите в колонку или нажмите 1, 2, 3 — Сначала, Потом, Когда-нибудь">
             <span class="mq-cov">${src ? `<img src="${E(src)}" alt="" loading="lazy" draggable="false">` : '🎮'}</span>
             <span class="mq-main"><span class="mq-title" title="${E(g.title)}">${E(g.title)}</span>
                 <span class="mq-meta"><span class="mq-plat" style="--pc:${meta.color}">${E(meta.code)}</span><span class="mq-stt" style="color:${STAT_COLOR[g.status]}">${STAT_ICO[g.status]} ${STAT_LBL[g.status]}</span></span></span>
-            <span class="mq-cand-b">${TIERS.map(t => `<button type="button" data-mq="add-to" data-tier="${t.k}" style="--tc:${t.color}" title="В «${t.label}»">${t.ico} ${t.label}</button>`).join('')}</span>
         </li>`;
     }
 
@@ -165,18 +164,23 @@
         const chip = (v, label, on) => `<button type="button" class="mq-chip${on ? ' is-on' : ''}" data-mq="plat" data-v="${v}" aria-pressed="${on}">${E(label)}</button>`;
 
         b.classList.toggle('is-closed', !p.open);
+        const pills = total
+            ? TIERS.map((t, i) => `<span class="mq-pill" style="--tc:${t.color}" title="${t.label}">${t.ico} ${counts[i]}</span>`).join('')
+            : '<span class="mq-empty">пока пусто</span>';
+        const fresh = addFresh; addFresh = false;
         b.innerHTML = `
             <div class="mq-head">
-                <button type="button" class="mq-toggle" data-mq="toggle" aria-expanded="${p.open}" aria-controls="mq-body">
-                    <span class="mq-chev" aria-hidden="true">▾</span>
-                    <b>🎯 Очередь прохождения</b>
-                    <span class="mq-sum">${total ? `${total} в очереди · ${TIERS.map((t, i) => `${t.ico} ${counts[i]}`).join(' · ')}` : 'пока пусто'}</span>
+                <button type="button" class="mq-toggle" data-mq="toggle" aria-expanded="${p.open}" aria-controls="mq-body" title="Свернуть / развернуть">
+                    <span class="mq-chev" aria-hidden="true"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l5 5 5-5"/></svg></span>
+                    <span class="mq-ico" aria-hidden="true">🎯</span>
+                    <span class="mq-ttl">Очередь прохождения</span>
+                    <span class="mq-sum">${pills}</span>
                 </button>
                 <button type="button" class="mq-add${addOpen ? ' is-on' : ''}" data-mq="add" aria-expanded="${addOpen}">${addOpen ? '✕ Закрыть' : '＋ Добавить'}</button>
             </div>
-            <div class="mq-body" id="mq-body">
+            <div class="mq-collapse"><div class="mq-clip"><div class="mq-body" id="mq-body">
                 ${fams.length > 1 || p.plat ? `<div class="mq-filters" role="group" aria-label="Платформа">${chip('', 'Все', !p.plat)}${fams.map(f => chip(f, famName(f), p.plat === f)).join('')}</div>` : ''}
-                ${addOpen ? `<div class="mq-addpanel"><p class="mq-hint">${cand.length ? 'Игры «В планах» и «В процессе», которых ещё нет в очереди — выберите, куда поставить:' : (all.some(g => eligible(g)) ? 'Все подходящие игры уже в очереди 👌' : 'Пока нет игр со статусом «В планах», «Недопройдено» или «В процессе».')}</p>
+                ${addOpen ? `<div class="mq-addpanel${fresh ? ' is-fresh' : ''}"><p class="mq-hint">${cand.length ? 'Тяните игру в нужную колонку ниже ↓' : (all.some(g => eligible(g)) ? 'Все подходящие игры уже в очереди 👌' : 'Пока нет игр со статусом «В планах», «Недопройдено» или «В процессе».')}</p>
                     ${cand.length ? `<ul class="mq-candlist" role="list">${cand.map(candHTML).join('')}</ul>` : ''}</div>` : ''}
                 <div class="mq-cols">
                     ${TIERS.map((t, ti) => {
@@ -187,7 +191,7 @@
                         </section>`;
                     }).join('')}
                 </div>
-            </div>`;
+            </div></div></div>`;
 
         if (focusId != null) {
             const r = b.querySelector(`.mq-row[data-id="${focusId}"]`);
@@ -205,10 +209,14 @@
             if (act) {
                 const id = row ? Number(row.dataset.id) : null;
                 switch (act.dataset.mq) {
-                    case 'toggle': prefs().open = !prefs().open; save(); render(); break;
-                    case 'add': addOpen = !addOpen; if (addOpen && !prefs().open) prefs().open = true; render(); break;
+                    case 'toggle': {            // без перерисовки — иначе анимация сворачивания не сыграет
+                        const p = prefs(); p.open = !p.open; save();
+                        box.classList.toggle('is-closed', !p.open);
+                        act.setAttribute('aria-expanded', p.open);
+                        break;
+                    }
+                    case 'add': addOpen = !addOpen; addFresh = addOpen; if (addOpen && !prefs().open) { prefs().open = true; save(); } render(); break;
                     case 'plat': prefs().plat = act.dataset.v || ''; save(); render(); break;
-                    case 'add-to': { const c = act.closest('.mq-cand'); if (c) move(Number(c.dataset.id), act.dataset.tier, null); break; }
                     case 'left': focusId = id; shiftTier(id, -1); break;
                     case 'right': focusId = id; shiftTier(id, 1); break;
                     case 'up': focusId = id; shift(id, -1); break;
@@ -217,11 +225,19 @@
                 }
                 return;
             }
-            if (row && typeof window.openGameDetail === 'function') window.openGameDetail(Number(row.dataset.id));
+            const hit = row || e.target.closest('.mq-cand');
+            if (hit && typeof window.openGameDetail === 'function') window.openGameDetail(Number(hit.dataset.id));
         });
 
         // с клавиатуры
         box.addEventListener('keydown', e => {
+            const cd = e.target.closest && e.target.closest('.mq-cand');
+            if (cd && e.target === cd) {
+                const t = TIER_KEYS[Number(e.key) - 1];
+                if (t) { e.preventDefault(); move(Number(cd.dataset.id), t, null); }
+                else if (e.key === 'Enter' && typeof window.openGameDetail === 'function') { e.preventDefault(); window.openGameDetail(Number(cd.dataset.id)); }
+                return;
+            }
             const row = e.target.closest && e.target.closest('.mq-row');
             if (!row || e.target !== row) return;
             const id = Number(row.dataset.id);
@@ -235,9 +251,9 @@
         // перетаскивание: мышью — за всю карточку, на телефоне — за ⠿
         box.addEventListener('pointerdown', e => {
             if (drag || e.button > 0) return;
-            const row = e.target.closest('.mq-row');
+            const row = e.target.closest('.mq-row, .mq-cand');
             if (!row || e.target.closest('button')) return;
-            const grip = e.target.closest('.mq-grip');
+            const grip = e.target.closest('.mq-grip, .mq-cand .mq-cov');   // на телефоне игру из списка тянем за обложку
             if (e.pointerType === 'touch' && !grip) return;
             const r = row.getBoundingClientRect();
             drag = { row, id: Number(row.dataset.id), pid: e.pointerId, sx: e.clientX, sy: e.clientY, offX: e.clientX - r.left, offY: e.clientY - r.top, w: r.width, h: r.height, on: false, ghost: null, ph: null, col: null };
@@ -253,16 +269,17 @@
         const d = drag, row = d.row;
         d.on = true;
         const col = row.closest('.mq-col');
+        d.cand = row.classList.contains('mq-cand');
         d.ghost = row.cloneNode(true);
         d.ghost.classList.add('mq-ghost');
         d.ghost.removeAttribute('tabindex');
-        d.ghost.style.cssText = `width:${d.w}px;--tc:${col ? getComputedStyle(col).getPropertyValue('--tc') : '#fff'}`;
+        d.ghost.style.cssText = `width:${d.w}px;--tc:${col ? getComputedStyle(col).getPropertyValue('--tc') : '#c4b5fd'}`;
         document.body.appendChild(d.ghost);
         d.ph = document.createElement('li');
         d.ph.className = 'mq-ph';
         d.ph.style.height = d.h + 'px';
-        row.after(d.ph);
-        row.classList.add('is-drag');
+        if (!d.cand) row.after(d.ph);                  // игра из списка «Добавить» остаётся на месте, метка появится в колонке
+        row.classList.add(d.cand ? 'is-lift' : 'is-drag');
         box.classList.add('is-dragging');
         document.body.classList.add('mq-grabbing');
     }
@@ -279,8 +296,9 @@
         const el = document.elementFromPoint(e.clientX, e.clientY);
         const col = el && el.closest ? el.closest('.mq-col') : null;
         box.querySelectorAll('.mq-col.is-over').forEach(c => { if (c !== col) c.classList.remove('is-over'); });
-        if (!col) return;
+        if (!col) { if (d.cand) d.ph.remove(); return; }   // мимо колонок: из списка «Добавить» — ничего не делаем
         col.classList.add('is-over');
+        d.ghost.style.setProperty('--tc', getComputedStyle(col).getPropertyValue('--tc'));
         const list = col.querySelector('.mq-list');
         const rows = [...list.querySelectorAll('.mq-row:not(.is-drag)')];
         const next = rows.find(r => { const b = r.getBoundingClientRect(); return e.clientY < b.top + b.height / 2; });
@@ -296,7 +314,7 @@
         document.body.classList.remove('mq-grabbing');
         if (d) {
             d.ghost && d.ghost.remove();
-            d.row && d.row.classList.remove('is-drag');
+            d.row && d.row.classList.remove('is-drag', 'is-lift');
             box && box.classList.remove('is-dragging');
             box && box.querySelectorAll('.mq-col.is-over').forEach(c => c.classList.remove('is-over'));
         }
@@ -307,7 +325,7 @@
         if (!d || e.pointerId !== d.pid) return;
         if (!d.on) { endDrag(); return; }
         const list = d.ph.parentElement;
-        const tier = list && list.dataset.tier;
+        const tier = list && list.dataset && list.dataset.tier;
         let n = d.ph.nextElementSibling;
         while (n && !(n.classList.contains('mq-row') && !n.classList.contains('is-drag'))) n = n.nextElementSibling;
         const beforeId = n ? Number(n.dataset.id) : null;
