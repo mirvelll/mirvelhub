@@ -25,9 +25,14 @@
     const ELIGIBLE = ['backlog', 'unfinished', 'playing'];
     const FAMS = ['ps', 'xbox', 'nin', 'pc', 'phone'];
     const FAM_LABEL = { pc: 'ПК' };
-    const STAT_ICO = { backlog: '🗓', unfinished: '⏸', playing: '▶' };
-    const STAT_LBL = { backlog: 'В планах', unfinished: 'Недопройдено', playing: 'В процессе' };
-    const STAT_COLOR = { backlog: '#60a5fa', unfinished: '#f472b6', playing: '#fbbf24' };
+    const STAT_ICO = { backlog: '🗓', unfinished: '⏸', playing: '▶', completed: '✔', online: '🌐', sandbox: '🏖', dropped: '⏸', skipped: '💤', app: '🧩' };
+    const STAT_LBL = { backlog: 'В планах', unfinished: 'Недопройдено', playing: 'В процессе', completed: 'Пройдено', online: 'Онлайн-игра', sandbox: 'Песочница', dropped: 'Заброшено', skipped: 'Не в планах', app: 'Приложение' };
+    const STAT_COLOR = { backlog: '#60a5fa', unfinished: '#f472b6', playing: '#fbbf24', completed: '#34d399', online: '#22d3ee', sandbox: '#a78bfa', dropped: '#9ca3af', skipped: '#9ca3af', app: '#9ca3af' };
+    const sIco = g => STAT_ICO[g.status] || '🎮';
+    const sLbl = g => STAT_LBL[g.status] || 'Без статуса';
+    const sCol = g => STAT_COLOR[g.status] || '#9ca3af';
+    // что показывать в списке «Добавить»: актуальные / пройденные (для перепрохождения) / все
+    const SCOPES = [{ k: 'actual', label: 'Актуальные' }, { k: 'done', label: '🔁 Пройденные' }, { k: 'all', label: 'Все' }];
 
     /* ---------- данные ---------- */
     const games = () => (Array.isArray(data.games) ? data.games : []);
@@ -39,7 +44,8 @@
         if (typeof p.plat !== 'string') p.plat = '';
         return p;
     };
-    const eligible = g => !!g && !g.hidden && ELIGIBLE.includes(g.status);
+    // в очередь попадают игры «В планах / Недопройдено / В процессе», а также любые, которые пользователь поставил сам (например, пройденные — на перепрохождение)
+    const eligible = g => !!g && !g.hidden && (ELIGIBLE.includes(g.status) || TIER_KEYS.includes(g.queueTier));
     // тир игры: выбранный вручную, а у «Недопройдено» без выбора — «Сначала»; '' = игры нет в очереди
     const tierOf = g => TIER_KEYS.includes(g.queueTier) ? g.queueTier : (g.status === 'unfinished' ? 'first' : '');
     const ordOf = g => Number.isFinite(g.queueOrder) ? g.queueOrder : -Infinity;
@@ -92,7 +98,7 @@
     }
 
     /* ---------- отрисовка ---------- */
-    let box = null, addOpen = false, addFresh = false, focusId = null, drag = null, noClick = false;
+    let box = null, addOpen = false, addFresh = false, addQ = '', addScope = 'actual', focusId = null, drag = null, noClick = false;
 
     // блок стоит сразу под полосой бэклога (и «Прогрессом по платформам», если он есть)
     function ensureBox() {
@@ -118,11 +124,11 @@
         const t = TIERS[tierIdx];
         const rm = removable(g);
         return `<li class="mq-row" data-id="${g.id}" tabindex="0" role="listitem" aria-label="${E(g.title)}. ${t.label}, ${pos + 1} из ${total}. Стрелки: вверх и вниз — порядок, влево и вправо — другой тир${rm ? ', Delete — убрать из очереди' : ''}">
-            <span class="mq-grip" aria-hidden="true" title="Тяните за ⠿">⠿</span>
+            <span class="mq-lead" aria-hidden="true"><b class="mq-rank">${pos + 1}</b><span class="mq-grip" title="Тяните за ⠿">⠿</span></span>
             <span class="mq-cov">${src ? `<img src="${E(src)}" alt="" loading="lazy" draggable="false">` : '🎮'}</span>
             <span class="mq-main">
                 <span class="mq-title" title="${E(g.title)}">${E(g.title)}</span>
-                <span class="mq-meta"><span class="mq-plat" style="--pc:${meta.color}">${E(meta.code)}</span><span class="mq-stt" style="color:${STAT_COLOR[st]}" title="${STAT_LBL[st]}">${STAT_ICO[st]}${st === 'unfinished' ? ' ' + STAT_LBL[st] : ''}</span></span>
+                <span class="mq-meta"><span class="mq-plat" style="--pc:${meta.color}">${E(meta.code)}</span><span class="mq-stt" style="color:${sCol(g)}" title="${sLbl(g)}">${st === 'completed' ? '🔁 Перепрохождение' : sIco(g) + (st === 'unfinished' ? ' ' + sLbl(g) : '')}</span></span>
                 ${resume ? `<span class="mq-resume" title="${E(resume)}">⏸ Остановился: ${E(resume)}</span>` : ''}
             </span>
             <span class="mq-btns">
@@ -138,11 +144,26 @@
     function candHTML(g) {
         const meta = G().platMeta ? G().platMeta(g.platform) : { code: '', color: '#9ca3af' };
         const src = imgOf(g);
-        return `<li class="mq-cand" data-id="${g.id}" tabindex="0" role="listitem" aria-label="${E(g.title)}. ${STAT_LBL[g.status]}. Перетащите в колонку или нажмите 1, 2, 3 — Сначала, Потом, Когда-нибудь">
+        return `<li class="mq-cand" data-id="${g.id}" tabindex="0" role="listitem" aria-label="${E(g.title)}. ${sLbl(g)}. Перетащите в колонку или нажмите 1, 2, 3 — Сначала, Потом, Когда-нибудь">
             <span class="mq-cov">${src ? `<img src="${E(src)}" alt="" loading="lazy" draggable="false">` : '🎮'}</span>
             <span class="mq-main"><span class="mq-title" title="${E(g.title)}">${E(g.title)}</span>
-                <span class="mq-meta"><span class="mq-plat" style="--pc:${meta.color}">${E(meta.code)}</span><span class="mq-stt" style="color:${STAT_COLOR[g.status]}">${STAT_ICO[g.status]} ${STAT_LBL[g.status]}</span></span></span>
+                <span class="mq-meta"><span class="mq-plat" style="--pc:${meta.color}">${E(meta.code)}</span><span class="mq-stt" style="color:${sCol(g)}">${sIco(g)} ${sLbl(g)}</span></span></span>
         </li>`;
+    }
+
+    // кандидаты для списка «Добавить»: фильтр по вкладке, платформе и поиску
+    function candidates() {
+        const q = addQ.trim().toLowerCase();
+        return games().filter(g => !g.hidden && !tierOf(g) && passPlat(g)
+            && (addScope === 'all' || (addScope === 'done' ? g.status === 'completed' : ELIGIBLE.includes(g.status)))
+            && (!q || String(g.title || '').toLowerCase().includes(q)))
+            .sort((a, c) => String(a.title || '').localeCompare(String(c.title || ''), 'ru'));
+    }
+    function candInner() {
+        const cand = candidates();
+        const hint = cand.length ? 'Тяните игру в нужную колонку ниже ↓'
+            : (addQ.trim() ? 'Ничего не нашлось 🤷' : addScope === 'done' ? 'Нет пройденных игр, которых ещё нет в очереди.' : addScope === 'all' ? 'Все игры уже в очереди 👌' : 'Все подходящие игры уже в очереди 👌 — загляните во вкладку «Пройденные» или «Все».');
+        return `<p class="mq-hint">${hint}</p>${cand.length ? `<ul class="mq-candlist" role="list">${cand.map(candHTML).join('')}</ul>` : ''}`;
     }
 
     function render() {
@@ -158,8 +179,7 @@
 
         const counts = TIERS.map(t => queueOf(t.k).length);
         const total = counts.reduce((a, c) => a + c, 0);
-        const cand = all.filter(g => eligible(g) && !tierOf(g) && passPlat(g)).sort((a, c) => String(a.title || '').localeCompare(String(c.title || ''), 'ru'));
-        const fams = FAMS.filter(f => all.some(g => eligible(g) && famOf(g) === f) || p.plat === f);
+        const fams = FAMS.filter(f => all.some(g => !g.hidden && famOf(g) === f) || p.plat === f);
         const famName = f => FAM_LABEL[f] || (G().FAMILIES && G().FAMILIES[f] ? G().FAMILIES[f].name : f);
         const chip = (v, label, on) => `<button type="button" class="mq-chip${on ? ' is-on' : ''}" data-mq="plat" data-v="${v}" aria-pressed="${on}">${E(label)}</button>`;
 
@@ -180,14 +200,19 @@
             </div>
             <div class="mq-collapse"><div class="mq-clip"><div class="mq-body" id="mq-body">
                 ${fams.length > 1 || p.plat ? `<div class="mq-filters" role="group" aria-label="Платформа">${chip('', 'Все', !p.plat)}${fams.map(f => chip(f, famName(f), p.plat === f)).join('')}</div>` : ''}
-                ${addOpen ? `<div class="mq-addpanel${fresh ? ' is-fresh' : ''}"><p class="mq-hint">${cand.length ? 'Тяните игру в нужную колонку ниже ↓' : (all.some(g => eligible(g)) ? 'Все подходящие игры уже в очереди 👌' : 'Пока нет игр со статусом «В планах», «Недопройдено» или «В процессе».')}</p>
-                    ${cand.length ? `<ul class="mq-candlist" role="list">${cand.map(candHTML).join('')}</ul>` : ''}</div>` : ''}
+                ${addOpen ? `<div class="mq-addpanel${fresh ? ' is-fresh' : ''}">
+                    <div class="mq-tools">
+                        <label class="mq-search"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M13.5 13.5L17 17"/></svg>
+                            <input type="search" id="mq-q" value="${E(addQ)}" placeholder="Найти игру…" autocomplete="off" spellcheck="false" aria-label="Поиск игры"></label>
+                        <div class="mq-scopes" role="group" aria-label="Какие игры показывать">${SCOPES.map(sc => `<button type="button" class="mq-chip${addScope === sc.k ? ' is-on' : ''}" data-mq="scope" data-v="${sc.k}" aria-pressed="${addScope === sc.k}">${sc.label}</button>`).join('')}</div>
+                    </div>
+                    <div class="mq-cands" id="mq-cands">${candInner()}</div></div>` : ''}
                 <div class="mq-cols">
                     ${TIERS.map((t, ti) => {
                         const list = shownOf(t.k);
                         return `<section class="mq-col" data-tier="${t.k}" style="--tc:${t.color}" aria-label="${t.label}">
-                            <h4 class="mq-ch"><span aria-hidden="true">${t.ico}</span> ${t.label}<em>${list.length}${list.length !== counts[ti] ? ' / ' + counts[ti] : ''}</em></h4>
-                            <ul class="mq-list" role="list" data-tier="${t.k}">${list.map((g, i) => rowHTML(g, i, list.length, ti)).join('')}</ul>
+                            <h4 class="mq-ch"><i class="mq-ci" aria-hidden="true">${t.ico}</i><span>${t.label}</span><em>${list.length}${list.length !== counts[ti] ? ' / ' + counts[ti] : ''}</em></h4>
+                            <ul class="mq-list" role="list" data-tier="${t.k}" data-ico="${t.ico}">${list.map((g, i) => rowHTML(g, i, list.length, ti)).join('')}</ul>
                         </section>`;
                     }).join('')}
                 </div>
@@ -216,6 +241,7 @@
                         break;
                     }
                     case 'add': addOpen = !addOpen; addFresh = addOpen; if (addOpen && !prefs().open) { prefs().open = true; save(); } render(); break;
+                    case 'scope': addScope = act.dataset.v || 'actual'; render(); break;
                     case 'plat': prefs().plat = act.dataset.v || ''; save(); render(); break;
                     case 'left': focusId = id; shiftTier(id, -1); break;
                     case 'right': focusId = id; shiftTier(id, 1); break;
@@ -229,8 +255,20 @@
             if (hit && typeof window.openGameDetail === 'function') window.openGameDetail(Number(hit.dataset.id));
         });
 
+        // поиск: обновляем только список, чтобы поле не теряло фокус
+        box.addEventListener('input', e => {
+            if (!e.target || e.target.id !== 'mq-q') return;
+            addQ = e.target.value;
+            const c = $('mq-cands');
+            if (c) c.innerHTML = candInner();
+        });
+
         // с клавиатуры
         box.addEventListener('keydown', e => {
+            if (e.target && e.target.id === 'mq-q') {
+                if (e.key === 'Escape' && addQ) { e.preventDefault(); addQ = ''; e.target.value = ''; const c = $('mq-cands'); if (c) c.innerHTML = candInner(); }
+                return;
+            }
             const cd = e.target.closest && e.target.closest('.mq-cand');
             if (cd && e.target === cd) {
                 const t = TIER_KEYS[Number(e.key) - 1];
@@ -252,7 +290,7 @@
         box.addEventListener('pointerdown', e => {
             if (drag || e.button > 0) return;
             const row = e.target.closest('.mq-row, .mq-cand');
-            if (!row || e.target.closest('button')) return;
+            if (!row || e.target.closest('button, input')) return;
             const grip = e.target.closest('.mq-grip, .mq-cand .mq-cov');   // на телефоне игру из списка тянем за обложку
             if (e.pointerType === 'touch' && !grip) return;
             const r = row.getBoundingClientRect();
