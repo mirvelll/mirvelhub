@@ -613,7 +613,7 @@
             <div class="mt-3 pt-3 border-t border-white/5 text-[10px] text-gray-400 space-y-2">
                 ${i.year || i.edition ? `<div>${i.year ? '📅 ' + esc(i.year) : '💿'}${i.edition ? ' • ' + esc(i.edition) : ''}${i.condition ? ` • <span class="text-cyan-400">${esc(i.condition)}</span>` : ''}</div>` : ''}
                 <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" data-act="cycle" class="st-pill st-${st || 'none'}" title="Нажмите, чтобы сменить статус">${st ? stInfo.icon + ' ' + stInfo.label : '＋ Статус'}</button>
+                    <button type="button" data-act="cycle" class="st-pill st-${st || 'none'}" title="ЛКМ — следующий статус · ПКМ — выбрать из списка">${st ? stInfo.icon + ' ' + stInfo.label : '＋ Статус'}</button>
                     <span class="text-yellow-400">${i.rating ? '⭐'.repeat(Math.max(0, Math.min(5, Number(i.rating) || 0))) : ''}</span>
                     ${meta ? `<span class="ml-auto text-gray-500">${meta}</span>` : ''}
                 </div>
