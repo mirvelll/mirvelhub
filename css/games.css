@@ -329,3 +329,58 @@ article.game-card > .flex > .min-w-0.flex-1 > .flex-wrap:first-child { padding-r
 .tr-collapse.is-open .tr-collapse-in { animation: tr-unclip 0s linear 0.26s forwards; }
 @keyframes tr-unclip { to { overflow: visible; } }
 @media (prefers-reduced-motion: reduce) { .tr-collapse, .tr-chev { transition: none; } }
+
+/* ---------- Меню статуса (ПКМ по кнопке статуса): сетка 3×3 ---------- */
+.st-pill.is-ctx { background: color-mix(in srgb, var(--sc) 30%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--sc) 22%, transparent); }
+.st-menu {
+    position: fixed; z-index: 10000; width: 312px; max-width: calc(100vw - 16px); padding: 12px;
+    border-radius: 24px; border: 1px solid rgba(255, 255, 255, 0.12);
+    background:
+        radial-gradient(120% 80% at 0% 0%, rgba(168, 85, 247, 0.20), transparent 55%),
+        radial-gradient(100% 70% at 100% 100%, rgba(34, 211, 238, 0.12), transparent 55%),
+        rgba(16, 14, 28, 0.92);
+    -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(168, 85, 247, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    opacity: 0; transform: scale(0.78) translateY(-8px); pointer-events: none;
+    transition: opacity 0.16s ease, transform 0.3s cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+.st-menu.is-open { opacity: 1; transform: none; pointer-events: auto; }
+.st-menu.is-closing { opacity: 0; transform: scale(0.92); pointer-events: none; transition: opacity 0.12s ease, transform 0.12s ease; }
+.st-menu-h { display: flex; flex-direction: column; gap: 2px; padding: 2px 6px 10px; min-width: 0; }
+.st-menu-t { font-size: 10px; font-weight: 900; letter-spacing: 0.14em; text-transform: uppercase; color: #a78bfa; }
+.st-menu-g { font-size: 14px; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-menu-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.st-menu-it {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
+    padding: 12px 4px 10px; min-height: 84px; border-radius: 16px; cursor: pointer; font: inherit;
+    color: #d1d5db; font-size: 11px; font-weight: 800; line-height: 1.15; text-align: center;
+    background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.07);
+    opacity: 0; transform: translateY(8px) scale(0.9);
+    transition: background-color 0.18s, border-color 0.18s, color 0.18s, box-shadow 0.18s, opacity 0.22s ease, transform 0.3s cubic-bezier(0.34, 1.5, 0.64, 1);
+}
+.st-menu.is-open .st-menu-it { opacity: 1; transform: none; transition-delay: 0s, 0s, 0s, 0s, calc(var(--i) * 28ms), calc(var(--i) * 28ms); }
+.st-menu-it i {
+    display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 13px;
+    font-style: normal; font-size: 18px; color: var(--sc);
+    background: color-mix(in srgb, var(--sc) 18%, transparent);
+    border: 1px solid color-mix(in srgb, var(--sc) 38%, transparent);
+    box-shadow: 0 4px 16px color-mix(in srgb, var(--sc) 22%, transparent);
+    transition: transform 0.25s cubic-bezier(0.34, 1.6, 0.64, 1);
+}
+.st-menu-it span { max-width: 100%; padding: 0 2px; overflow-wrap: anywhere; }
+.st-menu-it.st-none i, .st-menu-it.st-skipped i, .st-menu-it.st-app i { border-style: dashed; }
+.st-menu-it:hover, .st-menu-it:focus-visible {
+    outline: none; color: #fff; transform: translateY(-2px);
+    background: color-mix(in srgb, var(--sc) 15%, rgba(255, 255, 255, 0.04));
+    border-color: color-mix(in srgb, var(--sc) 55%, transparent);
+    box-shadow: 0 8px 22px color-mix(in srgb, var(--sc) 20%, transparent);
+    transition-delay: 0s;
+}
+.st-menu-it:hover i, .st-menu-it:focus-visible i { transform: scale(1.12) rotate(-4deg); }
+.st-menu-it:active { transform: scale(0.95); }
+.st-menu-it.is-cur { color: #fff; border-color: var(--sc); background: color-mix(in srgb, var(--sc) 20%, transparent); box-shadow: 0 0 0 1px var(--sc), 0 8px 24px color-mix(in srgb, var(--sc) 28%, transparent); }
+.st-menu-it b {
+    position: absolute; top: 5px; right: 5px; width: 17px; height: 17px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-size: 10px; color: #0b0b14; background: var(--sc);
+}
+@media (prefers-reduced-motion: reduce) { .st-menu, .st-menu-it, .st-menu-it i { transition: opacity 0.1s !important; transform: none !important; } }
