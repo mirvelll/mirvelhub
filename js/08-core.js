@@ -386,6 +386,8 @@ async function processImage(e, target) {
         window.tempGameImg = base64;
         const gameImgStatus = document.getElementById('game-img-status');
         if (gameImgStatus) { gameImgStatus.innerText = `Обложка готова! ✨ (${sizeNote})`; gameImgStatus.classList.remove('hidden'); }
+        const gxThumb = document.getElementById('gxm-thumb');   // превью в карточке «Обложка» редактора игры
+        if (gxThumb) { const im = document.createElement('img'); im.alt = ''; im.src = base64; gxThumb.replaceChildren(im); }
     }
     else {
         window.tempImg = base64;

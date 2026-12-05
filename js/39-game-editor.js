@@ -16,6 +16,10 @@
 
     /* ================= КАРАНДАШ: дополнительные поля ================= */
     let mTrophy = '', mParts = {};
+    // магазин / лаунчер — только для семейства «Телефон» (Google Play, App Store, Epic Games…)
+    let mStore = '';
+    const STORES = ['Google Play', 'App Store', 'Epic Games', 'Galaxy Store', 'Другое'];
+    const isPhonePlat = name => { const r = (window.mhGamePlat?.PLATFORMS || []).find(p => p[0] === name); return !!r && r[2] === 'phone'; };
 
     function setupEditor() {
         const modal = $('game-modal'), blk = $('gx-block');
@@ -54,6 +58,16 @@
             const b = e.target.closest('[data-t]'); if (!b) return;
             mTrophy = b.dataset.t; paintTrophy();
         });
+        const pk = $('gx-picker');
+        if (pk && !$('gx-store')) {
+            const sb = document.createElement('div'); sb.id = 'gx-store'; sb.className = 'hidden';
+            sb.innerHTML = `<label class="text-[10px] text-gray-400 font-bold block uppercase mb-1.5 mt-3">Магазин / лаунчер</label><div id="gx-store-btns" class="flex flex-wrap gap-2" role="group" aria-label="Магазин"></div>`;
+            pk.appendChild(sb);
+            sb.addEventListener('click', e => {
+                const b = e.target.closest('[data-store]'); if (!b) return;
+                mStore = mStore === b.dataset.store ? '' : b.dataset.store; paintStore();
+            });
+        }
         $('game-digital')?.addEventListener('change', syncDigital);
         $('gx-picker')?.addEventListener('click', () => setTimeout(syncDigital, 0));
         $('game-platform')?.addEventListener('change', syncDigital);
@@ -83,6 +97,14 @@
             const row = disc.parentElement; if (row) row.style.gridTemplateColumns = dig ? '1fr' : '';
         }
         paintParts();
+        paintStore();
+    }
+    function paintStore() {
+        const box = $('gx-store'); if (!box) return;
+        const on = isPhonePlat($('game-platform')?.value || '');
+        box.classList.toggle('hidden', !on);
+        if (!on) return;
+        $('gx-store-btns').innerHTML = STORES.map(n => `<button type="button" class="gd-part${mStore === n ? ' is-on' : ''}" data-store="${esc(n)}" aria-pressed="${mStore === n}">${n}${mStore === n ? ' ✓' : ''}</button>`).join('');
     }
     function layoutModal(modal, more) {
         const panel = modal.firstElementChild;
@@ -105,7 +127,8 @@
         const regionCell = g('game-region')?.parentElement;
         if (regionCell) { regionCell.id = 'gxm-region'; regionCell.querySelector('label').textContent = 'Регион диска'; }
         const digitalLabel = g('game-digital')?.closest('label');
-        const coverBtn = [...panel.querySelectorAll('button')].find(b => /Обложка/.test(b.textContent) && b.getAttribute('onclick')?.includes('game-img'));
+        const coverBtn = [...panel.querySelectorAll('button')].find(b => b.getAttribute('onclick')?.includes('game-img'));   // ищем по onclick: текст кнопки «Выбрать обложку» не совпадал с /Обложка/ и кнопка пропадала
+        const coverBtnBox = coverBtn && coverBtn.parentElement?.classList.contains('ico-row') ? coverBtn.parentElement : coverBtn;   // вместе с 🔎, если она уже подмонтирована
         const coverFile = g('game-img'), coverStatus = g('game-img-status');
         const saveBtn = [...panel.querySelectorAll('button')].find(b => b.getAttribute('onclick') === 'saveGameItem()');
         const cancelBtn = [...panel.querySelectorAll('button')].find(b => b.getAttribute('onclick') === "closeModal('game-modal')" && b.textContent.trim() === 'Отмена');
@@ -121,8 +144,8 @@
         digitalLabel?.classList.add('gxm-check');
 
         const cThumb = document.createElement('div'); cThumb.id = 'gxm-thumb'; cThumb.className = 'gxm-thumb';
-        const coverRow = document.createElement('div'); coverRow.className = 'flex items-center gap-3';
-        coverRow.append(cThumb); const cr = document.createElement('div'); cr.className = 'flex-1 space-y-2'; [coverBtn, coverStatus].forEach(n => n && cr.appendChild(n)); coverRow.append(cr);
+        const coverRow = document.createElement('div'); coverRow.className = 'gxm-cover';
+        coverRow.append(cThumb); const cr = document.createElement('div'); cr.className = 'gxm-cover-r'; [coverBtnBox, coverStatus].forEach(n => n && cr.appendChild(n)); coverRow.append(cr);
 
         const left = document.createElement('div'); left.className = 'gxm-col';
         const mid = document.createElement('div'); mid.className = 'gxm-col';
@@ -189,6 +212,7 @@
             setupEditor();
             const g = id ? gameById(id) : null;
             mTrophy = g?.trophy || '';
+            mStore = g?.store || '';
             mParts = { ...(g?.parts || {}) };
             if ($('gx-note')) {
                 $('gx-tdone').value = g?.trophyDone || '';
@@ -210,7 +234,8 @@
                 trophyTotal: Math.max(0, parseInt($('gx-ttotal').value) || 0),
                 note: $('gx-note').value,
                 coop: $('gx-coop').checked,
-                parts: { ...mParts }
+                parts: { ...mParts },
+                store: mStore
             } : null;
             await savePrev(...args);
             const item = editId ? gameById(editId) : (data.games || []).find(x => !before.has(x.id));
@@ -221,6 +246,7 @@
             item.note = ex.note;
             item.coop = !!ex.coop;
             item.parts = item.digital ? (item.parts || {}) : ex.parts;
+            item.store = isPhonePlat(item.platform) ? (ex.store || '') : '';
             try { checkAchievements(); } catch (_) {}
             persistData();
             try { updateUI(); } catch (_) {}
@@ -254,7 +280,11 @@
     .gxm-fields .grid{display:grid}
     .gxm-thumb{width:68px;height:68px;border-radius:16px;overflow:hidden;background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;font-size:30px;flex-shrink:0;border:1px solid rgba(255,255,255,.1)}
     .gxm-thumb img{width:100%;height:100%;object-fit:cover}
-    .gxm-btn{width:100%;padding:10px;border-radius:12px;font-weight:800;font-size:13px;color:#fff;background:rgba(6,182,212,.7);cursor:pointer}
+    .gxm-btn{flex:1;width:100%;min-width:0;padding:10px;border-radius:12px;font-weight:800;font-size:13px;color:#fff;background:rgba(6,182,212,.7);cursor:pointer}
+    .gxm-cover{display:flex;align-items:center;gap:12px}
+    .gxm-cover-r{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:6px}
+    .gxm-cover-r .ico-row{width:100%}
+    .gxm-cover-r p{margin:0;text-align:left}
     .gxm-check{display:flex;align-items:center;gap:8px;font-size:13px;color:#d1d5db;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04)}
     .gxm-panel{display:flex!important;flex-direction:column;overflow:hidden!important;padding:0!important;max-width:min(1360px,96vw)!important;max-height:calc(100dvh - 32px)!important}
     .gxm-panel>:first-child{flex:0 0 auto;margin:0!important;padding:20px 26px 6px}

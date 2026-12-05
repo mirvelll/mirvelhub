@@ -489,6 +489,7 @@
             i.hasOnline ? '<span class="gd-chip is-online">🌐 Онлайн</span>' : '',
             i.coop ? '<span class="gd-chip is-online">🤝 Кооператив</span>' : '',
             isCIB(i) ? '<span class="gd-chip is-ok">CIB</span>' : '',
+            i.store ? `<span class="gd-chip">🛍 ${esc(i.store)}</span>` : '',
             i.region ? `<span class="gd-chip">${esc(i.region)}</span>` : '',
             trophyChip(i)
         ].join('');
@@ -685,8 +686,21 @@
             if (!f) return;
             pickFam = f.dataset.fam;
             // у «Другое» одна версия — выбираем сразу
-            if (pickFam === 'other') setPickerValue('Другое', { fromClick: true });
-            else renderPicker();
+            if (pickFam === 'other') { setPickerValue('Другое', { fromClick: true }); return; }
+            // клик по семейству сразу ставит платформу из него (иначе «Выбрано» оставалось старым, и казалось, что «Телефон» не ставится);
+            // если текущая платформа уже из этого семейства — ничего не меняем
+            const curPlat = $('game-platform').value;
+            if (familyOf(curPlat) !== pickFam) {
+                const DEF = { ps: 'PlayStation 5', xbox: 'Xbox Series', nin: 'Nintendo Switch' };
+                const list = PLATFORMS.filter(p => p[2] === pickFam && !platHidden(p[0])).map(p => p[0]);
+                const first = list.includes(DEF[pickFam]) ? DEF[pickFam] : list[0];
+                if (first) {
+                    // уходим с цифрового магазина на физическую платформу — снимаем «цифровую» галочку, что поставилась сама
+                    if (DIGITAL_STORES.has(curPlat) && !DIGITAL_STORES.has(first) && $('game-digital')) $('game-digital').checked = false;
+                    setPickerValue(first, { fromClick: true }); return;
+                }
+            }
+            renderPicker();
         });
 
         // статус, код диска, часы — перед блоком оценки
@@ -832,6 +846,7 @@
                 <div class="flex flex-wrap items-center gap-2">
                     ${platBadge(i.platform, true)}
                     <span class="gd-chip">${i.digital ? '☁️ Цифровая копия' : '💿 Диск'}</span>
+                    ${i.store ? `<span class="gd-chip">🛍 ${esc(i.store)}</span>` : ''}
                     ${i.region ? `<span class="gd-chip">${esc(i.region)}</span>` : ''}
                     ${isCIB(i) ? '<span class="gd-chip is-ok">📦 CIB — полный комплект</span>' : ''}
                     ${i.hasOnline ? '<span class="gd-chip is-online">🌐 Есть онлайн</span>' : ''}
