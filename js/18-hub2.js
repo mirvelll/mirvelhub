@@ -1039,7 +1039,7 @@
 
     /* ---- «Игра дня» рядом с «Пластинкой дня» ---- */
     let gCur = null;
-    const GST = { backlog: '🗓 В планах', playing: '▶ В процессе', completed: '✔ Пройдено', online: '🌐 Онлайн', sandbox: '🏖 Песочница', dropped: '⏸ Заброшено', skipped: '💤 Не в планах', app: '🧩 Приложение' };
+    const GST = { backlog: '🗓 В планах', playing: '▶ В процессе', unfinished: '⏸ Недопройдено', completed: '✔ Пройдено', online: '🌐 Онлайн', sandbox: '🏖 Песочница', dropped: '⏸ Заброшено', skipped: '💤 Не в планах', app: '🧩 Приложение' };
 
     function dailyRow() {
         let row = $('daily-row');
@@ -1327,7 +1327,7 @@
     /* =====================================================
        4. РАСШИРЕННАЯ СТАТИСТИКА
        ===================================================== */
-    const SC = { backlog: ['#60a5fa', 'В планах'], playing: ['#fbbf24', 'В процессе'], completed: ['#34d399', 'Пройдено'], online: ['#a78bfa', 'Онлайн'], sandbox: ['#fb923c', 'Песочница'], dropped: ['#f87171', 'Заброшено'], skipped: ['#64748b', 'Не в планах'], app: ['#2dd4bf', 'Приложение'], '': ['#9ca3af', 'Без статуса'] };
+    const SC = { backlog: ['#60a5fa', 'В планах'], playing: ['#fbbf24', 'В процессе'], unfinished: ['#f472b6', 'Недопройдено'], completed: ['#34d399', 'Пройдено'], online: ['#a78bfa', 'Онлайн'], sandbox: ['#fb923c', 'Песочница'], dropped: ['#f87171', 'Заброшено'], skipped: ['#64748b', 'Не в планах'], app: ['#2dd4bf', 'Приложение'], '': ['#9ca3af', 'Без статуса'] };
     const bars = (rows, color = 'linear-gradient(90deg, rgb(var(--theme-rgb)), #06b6d4)') => {
         const mx = Math.max(1, ...rows.map(r => r[1]));
         return rows.map(([l, v, t]) => `<div class="hx-row"><span class="hx-l" title="${esc(l)}">${esc(l)}</span><div class="hx-bar"><i style="width:${Math.max(3, v / mx * 100)}%;background:${color}"></i></div><b>${esc(t ?? v)}</b></div>`).join('')

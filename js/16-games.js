@@ -69,6 +69,8 @@
         const m = platMeta(name);
         return `<span class="plat-badge${large ? ' is-lg' : ''}" style="--pc:${m.color}" title="${esc(name || 'Другое')}"><span class="plat-ico" aria-hidden="true">${window.mhPlatLogo ? window.mhPlatLogo.svg(name, 24) : m.glyph}</span><span>${esc(m.code)}</span></span>`;
     }
+    // доступ для очереди прохождения (72-play-queue.js)
+    Object.assign(window.mhGamePlat, { familyOf, platMeta, platBadge });
 
     /* =====================================================
        Статусы, комплектность, сортировка
@@ -76,6 +78,7 @@
     const STATUS = {
         backlog:   { label: 'В планах',   icon: '🗓', rank: 1 },
         playing:   { label: 'В процессе', icon: '▶',  rank: 0 },
+        unfinished:{ label: 'Недопройдено', icon: '⏸', rank: 0.5 },  // играли, но прервались (свет, дела…) — надо дойти до конца
         completed: { label: 'Пройдено',   icon: '✔',  rank: 2 },
         online:    { label: 'Онлайн-игра', icon: '🌐', rank: 2.5 },   // нет финала: Among Us, Crash Team Rumble…
         sandbox:   { label: 'Песочница',  icon: '🏖', rank: 2.6 },   // оффлайн-игры без финала: Playground, Minecraft, Teardown…
@@ -83,8 +86,8 @@
         skipped:   { label: 'Не в планах', icon: '💤', rank: 3.5 },
         app:       { label: 'Приложение', icon: '🧩', rank: 3.7 }    // Soundpad, Wallpaper Engine и другие программы из Steam
     };
-    const STATUS_KEYS = ['backlog', 'playing', 'completed', 'online', 'sandbox', 'dropped', 'skipped', 'app'];
-    const CORE_STATUS = ['backlog', 'playing', 'completed', 'dropped']; // всегда видны в фильтрах и полосе
+    const STATUS_KEYS = ['backlog', 'playing', 'unfinished', 'completed', 'online', 'sandbox', 'dropped', 'skipped', 'app'];
+    const CORE_STATUS = ['backlog', 'playing', 'unfinished', 'completed', 'dropped']; // всегда видны в фильтрах и полосе
     const CYCLE = ['', ...STATUS_KEYS];
     // не участвуют в «% пройдено»: пройти их нельзя / не собираюсь
     const NOT_COUNTED = ['online', 'sandbox', 'skipped', 'app'];
@@ -104,6 +107,11 @@
     };
     const stOf = i => (i && STATUS[i.status] ? i.status : '');
     const stRank = i => (stOf(i) ? STATUS[stOf(i)].rank : 4);
+    /* «Где остановился»: показываем только у «Недопройдено» и «В процессе» (у старых игр поля нет — это нормально) */
+    const RESUME_MAX = 120;
+    const RESUME_ST = ['unfinished', 'playing'];
+    const resumeOf = i => (i && RESUME_ST.includes(stOf(i)) && typeof i.resume === 'string') ? i.resume.trim().slice(0, RESUME_MAX) : '';
+    window.mhResumeOf = resumeOf;
 
     const PARTS = [
         ['box', '📦', 'Коробка'], ['disc', '💿', 'Диск'], ['manual', '📖', 'Мануал'],
@@ -412,8 +420,8 @@
             if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); const o = opener; close(); o?.focus?.(); }
             else if (e.key === 'ArrowRight') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
             else if (e.key === 'ArrowLeft') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
-            else if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 3) % items.length].focus(); }
-            else if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 3 + items.length) % items.length].focus(); }
+            else if (e.key === 'ArrowDown') { e.preventDefault(); items[Math.min(i + 3, items.length - 1)].focus(); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); items[Math.max(i - 3, 0)].focus(); }
             else if (e.key === 'Tab') close();
         }, true);
     }
@@ -433,7 +441,7 @@
             if (!q) return true;
             const st = stOf(i) ? STATUS[stOf(i)].label : '';
             return [i.title, i.platform, platMeta(i.platform).code, i.developer, i.publisher, i.edition, i.region,
-                i.year, i.discCode, i.note, st, i.digital ? 'цифровая цифра digital' : 'диск', hasOnlineMode(i) ? 'онлайн online' : '', i.coop ? 'кооператив коп coop' : '']
+                i.year, i.discCode, i.note, resumeOf(i), st, i.digital ? 'цифровая цифра digital' : 'диск', hasOnlineMode(i) ? 'онлайн online' : '', i.coop ? 'кооператив коп coop' : '']
                 .some(v => String(v ?? '').toLowerCase().includes(q));
         });
     }
@@ -461,7 +469,7 @@
                 <span class="uppercase font-black tracking-widest text-gray-500">Игровой бэклог</span>
                 <span class="font-mono text-cyan-400 font-bold">${cnt.completed} из ${countable} пройдено · ${pct}%</span>
             </div>
-            <div class="gs-bar" role="img" aria-label="Прогресс прохождения: ${pct}%">${['completed', 'playing', 'backlog', 'online', 'sandbox', 'dropped', 'skipped', 'app'].map(seg).join('')}</div>
+            <div class="gs-bar" role="img" aria-label="Прогресс прохождения: ${pct}%">${['completed', 'playing', 'unfinished', 'backlog', 'online', 'sandbox', 'dropped', 'skipped', 'app'].map(seg).join('')}</div>
             <div class="flex flex-wrap gap-x-5 gap-y-1.5 mt-3 text-xs text-gray-400">
                 ${STATUS_KEYS.filter(k => cnt[k] || CORE_STATUS.includes(k)).map(k => `<span class="st-${k}"><span style="color:var(--sc)">${STATUS[k].icon}</span> ${STATUS[k].label}: <b class="text-white">${cnt[k]}</b></span>`).join('')}
                 ${plat100 ? `<span>🏆 100% ачивок: <b class="text-white">${plat100}</b></span>` : ''}
@@ -576,7 +584,7 @@
                 ${(i.hasOnline || i.coop) ? `<span class="absolute right-1.5 bottom-1.5 text-sm drop-shadow" title="${i.coop ? 'Кооператив' : 'Есть онлайн-режим'}">${i.hasOnline ? '🌐' : ''}${i.coop ? '🤝' : ''}</span>` : ''}
                 ${window.mhDlcCount && window.mhDlcCount(i) ? `<span class="absolute left-1.5 bottom-1.5 text-[10px] font-black bg-black/70 rounded-full px-1.5 py-0.5" title="Куплено дополнений">🧩 ${window.mhDlcCount(i)}</span>` : ''}
                 <div class="game-ov absolute inset-0 bg-black/85 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity p-2 flex flex-col justify-between text-[10px]">
-                    <div><p class="font-black truncate">${esc(i.title)}</p><p class="text-gray-400">${fmtPrice(i)}</p>${st ? `<p class="st-${st}" style="color:var(--sc)">${stInfo.icon} ${stInfo.label}</p>` : ''}</div>
+                    <div><p class="font-black truncate">${esc(i.title)}</p><p class="text-gray-400">${fmtPrice(i)}</p>${st ? `<p class="st-${st}" style="color:var(--sc)">${stInfo.icon} ${stInfo.label}</p>` : ''}${resumeOf(i) ? `<p class="game-resume is-tile">⏸ ${esc(resumeOf(i))}</p>` : ''}</div>
                     <div class="flex gap-1 justify-end"><button type="button" data-act="hidegame" class="bg-white/10 rounded p-1" aria-label="${i.hidden ? 'Вернуть в список' : 'Скрыть игру'}" title="${i.hidden ? 'Вернуть в список' : 'Скрыть игру'}">${i.hidden ? '👁' : '🙈'}</button><button type="button" data-act="edit" class="bg-white/10 rounded p-1" aria-label="Изменить">✏️</button><button type="button" data-act="del" class="bg-red-500/20 text-red-300 rounded p-1" aria-label="Удалить">✕</button></div>
                 </div>
             </div>`;
@@ -608,6 +616,7 @@
                     <h3 class="font-black text-white text-base truncate mt-1.5" title="${esc(i.title)}">${esc(i.title)}</h3>
                     <p class="text-purple-300 text-xs mt-0.5">${fmtPrice(i)}</p>
                     <p class="text-[10px] text-gray-500 mt-1 truncate">${esc(i.developer || 'Разработчик не указан')}${i.publisher ? ' • ' + esc(i.publisher) : ''}</p>
+                    ${resumeOf(i) ? `<p class="game-resume" title="${esc(resumeOf(i))}">⏸ Остановился: ${esc(resumeOf(i))}</p>` : ''}
                 </div>
             </div>
             <div class="mt-3 pt-3 border-t border-white/5 text-[10px] text-gray-400 space-y-2">
@@ -752,6 +761,8 @@
         if (!box) return;
         box.innerHTML = STATUS_KEYS.map(k =>
             `<button type="button" class="gx-status st-${k}${mStatus === k ? ' is-on' : ''}" data-status="${k}" aria-pressed="${mStatus === k}">${STATUS[k].icon} ${STATUS[k].label}</button>`).join('');
+        // «Где остановился» — только у «Недопройдено» и «В процессе»
+        $('gx-resume-box')?.classList.toggle('hidden', !RESUME_ST.includes(mStatus));
     }
 
     function setupModal() {
@@ -810,6 +821,10 @@
             <div>
                 <label class="text-[10px] text-gray-400 font-bold block uppercase mb-1.5">Статус прохождения</label>
                 <div id="gx-status" class="flex flex-wrap gap-2" role="group" aria-label="Статус"></div>
+                <div id="gx-resume-box" class="hidden mt-2.5">
+                    <label for="gx-resume" class="text-[10px] text-gray-400 font-bold block uppercase mb-1.5">⏸ Где остановился <span class="normal-case font-semibold text-gray-600">· глава, миссия, чекпоинт</span></label>
+                    <input id="gx-resume" maxlength="120" placeholder="Например: Глава 5, после босса в шахте" class="w-full bg-white/5 p-3.5 rounded-xl border border-white/10 text-white text-sm">
+                </div>
             </div>
             <div class="grid grid-cols-2 gap-3">
                 <input id="gx-disc" maxlength="40" placeholder="Код диска (SLES-50382…)" class="w-full bg-white/5 p-3.5 rounded-xl border border-white/10 text-white text-sm">
@@ -844,6 +859,7 @@
         mStatus = item ? stOf(item) : '';
         renderModalStatus();
         $('gx-disc').value = item?.discCode || '';
+        $('gx-resume').value = (item && typeof item.resume === 'string') ? item.resume.slice(0, RESUME_MAX) : '';
         $('gx-hours').value = item?.hours || '';
         $('gx-online').checked = !!item?.hasOnline;
         reopenCur = pendingReopen;
@@ -858,7 +874,8 @@
             status: mStatus,
             discCode: $('gx-disc').value.trim(),
             hours: Math.max(0, parseFloat($('gx-hours').value) || 0),
-            hasOnline: $('gx-online').checked
+            hasOnline: $('gx-online').checked,
+            resume: RESUME_ST.includes(mStatus) ? $('gx-resume').value.trim().slice(0, RESUME_MAX) : ''
         };
         await saveBase(...args);
         const item = editId ? gameById(editId) : (data.games || []).find(x => !before.has(x.id));
@@ -867,6 +884,7 @@
         item.discCode = ex.discCode;
         item.hours = ex.hours;
         item.hasOnline = ex.hasOnline;
+        if (ex.resume) item.resume = ex.resume; else delete item.resume;
         setStatus(item, ex.status);
         if (!Array.isArray(item.photos)) item.photos = [];
         if (!item.parts || typeof item.parts !== 'object') item.parts = {};
@@ -972,6 +990,7 @@
             <div class="flex flex-wrap gap-2" role="group" aria-label="Статус">
                 ${STATUS_KEYS.map(k => `<button type="button" class="gx-status st-${k}${st === k ? ' is-on' : ''}" data-act="status" data-v="${k}" aria-pressed="${st === k}">${STATUS[k].icon} ${STATUS[k].label}</button>`).join('')}
             </div>
+            ${resumeOf(i) ? `<p class="game-resume is-page">⏸ Остановился: ${esc(resumeOf(i))}</p>` : ''}
             <div class="grid grid-cols-2 gap-3 mt-3">
                 <label class="text-xs text-gray-400">Наиграно, часов
                     <input id="gd-hours" data-field type="number" min="0" step="any" value="${Number(i.hours) || ''}" class="gd-input mt-1" placeholder="0"></label>

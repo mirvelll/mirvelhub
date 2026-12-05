@@ -102,10 +102,10 @@
         const f = F.games;
         let base = all.filter(x => !f.plat || x.i.platform === f.plat);
         if (f.st === 'backlog') base = base.filter(x => stOf(x.i) === 'backlog');
-        else if (f.st === 'playing') base = base.filter(x => ['playing', 'dropped'].includes(stOf(x.i)));
+        else if (f.st === 'playing') base = base.filter(x => ['playing', 'unfinished', 'dropped'].includes(stOf(x.i)));
         else if (f.st === 'any') { /* всё */ }
         else {      // «Авто»: сначала «В планах», потом игры без статуса, потом начатые, онлайн, песочницы
-            const tiers = [['backlog'], [''], ['playing', 'dropped'], ['online'], ['sandbox']];
+            const tiers = [['backlog'], [''], ['unfinished', 'playing', 'dropped'], ['online'], ['sandbox']];
             const t = tiers.map(ts => base.filter(x => ts.includes(stOf(x.i)))).find(a => a.length);
             base = t || [];
             return { list: base, label: base.length ? `${base.length} в пуле · сначала «В планах»` : '' };
@@ -133,7 +133,7 @@
         if (kind === 'music') {
             return [x.key === 'vinyls' ? '💽 Винил' : '💿 CD', i.year, i.label, i.playCount > 0 ? `слушал ${i.playCount} ${(() => { const n = i.playCount, m = n % 100, k = n % 10; return (m > 10 && m < 20) ? 'раз' : (k >= 2 && k <= 4) ? 'раза' : 'раз'; })()}` : 'ещё не слушал'].filter(Boolean).join(' · ');
         }
-        const ST = { backlog: 'В планах', playing: 'В процессе', completed: 'Пройдено', dropped: 'Заброшено', online: 'Онлайн-игра', sandbox: 'Песочница' };
+        const ST = { backlog: 'В планах', playing: 'В процессе', unfinished: 'Недопройдено', completed: 'Пройдено', dropped: 'Заброшено', online: 'Онлайн-игра', sandbox: 'Песочница' };
         return [ST[stOf(i)], i.year, i.developer, i.hours ? `${i.hours} ч` : ''].filter(Boolean).join(' · ');
     }
     function paintCard(x, anim) {

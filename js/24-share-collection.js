@@ -625,7 +625,7 @@
     }
 
     /* ---------- Данные для карточки ---------- */
-    const STATUS_LABEL = { backlog: 'В планах', playing: 'В процессе', completed: 'Пройдено', online: 'Онлайн-игра', sandbox: 'Песочница', dropped: 'Заброшено', skipped: 'Не в планах', app: 'Приложение' };
+    const STATUS_LABEL = { backlog: 'В планах', playing: 'В процессе', unfinished: 'Недопройдено', completed: 'Пройдено', online: 'Онлайн-игра', sandbox: 'Песочница', dropped: 'Заброшено', skipped: 'Не в планах', app: 'Приложение' };
 
     function filtered() {
         let list = (data[opt.key] || []).slice();
