@@ -1,0 +1,767 @@
+/* =========================================================
+   MIRVEL HUB — 73-compact-ui.js (подключается последним)
+   Экономия места: главным остаётся то, что листаешь.
+   1) «Игры»: статистика (карточки, бэклог, прогресс по платформам) — одной тонкой полоской «📊 Статистика ▾».
+      ПКМ по полоске (или ⋯) — выбрать, какие цифры показывать в строке. По умолчанию свёрнуто.
+   2) «Игры»: фильтры (платформа, статус, формат, режим, ачивки) и сортировка — под кнопкой «🎚 Фильтры ▾».
+      Включённые фильтры остаются видны чипами с ✕, сортировка — рядом в строке. По умолчанию свёрнуто.
+   3) «Желаемое»: планировщик бюджета и фильтры сворачиваются так же.
+   4) Главная: карточки статистики сворачиваются в одну строку (по умолчанию развёрнуто),
+      «Статистика по артистам», «Цитата дня», «Сайты» — по клику на заголовок.
+   5) Меню по ПКМ (долгое нажатие на телефоне) и кнопка ⋯ на карточках игр, CD, винила, вещей и желаемого.
+      Выключается в «Настройки → Интерфейс» — тогда всё как раньше (старые кнопки на карточках).
+   6) ПКМ по кнопке «Вид» — выбрать «карточки / обложки / список» сразу.
+   7) Сайдбар: разделы сворачиваются, чуть обновлён вид.
+   Данные: data.cmpUi (необязательное поле; старые данные не ломаются). Старые кнопки и функции не трогаем:
+   там, где можно, меню просто нажимает уже существующие кнопки.
+   ========================================================= */
+(() => {
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const E = s => (typeof esc === 'function' ? esc(s) : String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
+    const reduce = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const toast = (m, t) => { try { showToast(m, t); } catch (_) {} };
+    const commit = () => { try { persistData(); } catch (_) {} };
+    const txt = id => { const e = $(id); return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; };
+
+    /* ---------- настройки ---------- */
+    const DEF = { gsOpen: false, gfOpen: false, gsChips: ['cnt', 'done', 'avg', 'sum'], wbOpen: false, wfOpen: false, hsOpen: true, hc: {}, nvg: {}, cardMenu: true };
+    function S() {
+        let p = data.cmpUi;
+        if (!p || typeof p !== 'object' || Array.isArray(p)) p = data.cmpUi = {};
+        Object.keys(DEF).forEach(k => {
+            const d = DEF[k];
+            const bad = Array.isArray(d) ? !Array.isArray(p[k]) : (typeof p[k] !== typeof d || p[k] === null);
+            if (bad) p[k] = Array.isArray(d) ? d.slice() : (typeof d === 'object' ? {} : d);
+        });
+        return p;
+    }
+
+    /* ---------- стили ---------- */
+    const css = document.createElement('style');
+    css.textContent = `
+    /* --- полоска-переключатель --- */
+    .cu-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding:7px 8px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}
+    .cu-bar-t{display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:0 13px;border-radius:11px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:#fff;font-weight:800;font-size:13px;cursor:pointer;transition:background .2s,border-color .2s}
+    .cu-bar-t:hover,.cu-bar-t:focus-visible{background:rgba(255,255,255,.1);border-color:var(--theme-btn,#8b5cf6);outline:0}
+    .cu-bar-ar{display:inline-block;font-size:11px;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+    .cu-bar-t[aria-expanded="true"] .cu-bar-ar{transform:rotate(180deg)}
+    .mh-badge{min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--theme-btn,#8b5cf6);color:#fff;font-size:11px;line-height:18px;text-align:center;font-weight:900}
+    .mh-sum{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;min-width:0;flex:1}
+    .mh-sc{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:#d1d5db;white-space:nowrap}
+    .mh-sc i{font-style:normal;opacity:.85}
+    .mh-sc b{color:#fff;font-weight:800}
+    .mh-fc{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 10px;border-radius:999px;border:1px solid rgba(var(--theme-rgb,139,92,246),.5);background:rgba(var(--theme-rgb,139,92,246),.16);color:#fff;font-size:12px;font-weight:700;cursor:pointer;transition:background .2s}
+    .mh-fc:hover{background:rgba(var(--theme-rgb,139,92,246),.3)}
+    .mh-fc b{opacity:.7;font-size:11px}
+    .cu-bar-sp{flex:1}
+    .cu-bar-sort{display:flex;align-items:center;gap:6px;margin-left:auto}
+    .cu-bar-sort select{min-height:34px;border-radius:11px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:#fff;font-size:13px;padding:0 10px;font-weight:700}
+    .cu-bar-sort select option{background:#14141c;color:#fff}
+    .cu-bar-sort button{min-height:34px;min-width:34px;border-radius:11px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:#fff;font-weight:800;cursor:pointer}
+    .cu-bar-sort button:hover{border-color:var(--theme-btn,#8b5cf6)}
+    .cu-bar-cfg{min-height:34px;min-width:34px;border-radius:11px;border:1px solid rgba(255,255,255,.08);background:transparent;color:#9ca3af;font-size:18px;letter-spacing:1px;cursor:pointer;margin-left:auto}
+    .cu-bar-cfg:hover{color:#fff;background:rgba(255,255,255,.07)}
+    .cu-bar-sort + .cu-bar-cfg{margin-left:0}
+    #games.mh-gf-open .cu-bar-sort{display:none}
+
+    /* --- свёрнутые блоки --- */
+    #games.mh-gs-closed .mh-gs-grid,#games.mh-gs-closed #game-strip,#games.mh-gs-closed #mh-plat{display:none!important}
+    #games.mh-gf-closed #game-platform-filters,#games.mh-gf-closed #game-filter-ext,#games.mh-gf-closed #game-sort-bar{display:none!important}
+    #wishlists.mh-wb-closed .mh-wb-blk{display:none!important}
+    #wishlists.mh-wf-closed #filter-bar{display:none!important}
+    #wishlists > #mh-wb-bar,#wishlists > #mh-wf-bar{margin-bottom:10px}
+    #games > #mh-gs-bar,#games > #mh-gf-bar{margin-bottom:12px}
+    #games.mh-anim .mh-gs-grid,#games.mh-anim #game-strip,#games.mh-anim #mh-plat,#games.mh-anim #game-platform-filters,#games.mh-anim #game-filter-ext,#games.mh-anim #game-sort-bar,
+    #wishlists.mh-anim .mh-wb-blk,#wishlists.mh-anim #filter-bar{animation:mh-cu-in .32s cubic-bezier(.2,.8,.2,1) both}
+    @keyframes mh-cu-in{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+
+    /* --- главная: карточки статистики --- */
+    #home .mh-hs-grid{position:relative}
+    #home .mh-hs-grid > .cu-bar{grid-column:1/-1;margin:0}
+    #home .mh-hs-grid:not(.is-closed) > .cu-bar{position:absolute;right:2px;top:-35px;z-index:3;padding:0;background:none;border:0;min-height:0}
+    #home .mh-hs-grid:not(.is-closed) > .cu-bar .cu-bar-t{min-height:26px;padding:0 10px;font-size:11px;opacity:.55;background:transparent}
+    #home .mh-hs-grid:not(.is-closed) > .cu-bar .cu-bar-t:hover,#home .mh-hs-grid:not(.is-closed) > .cu-bar .cu-bar-t:focus-visible{opacity:1}
+    #home .mh-hs-grid:not(.is-closed) > .cu-bar .mh-sum{display:none}
+    #home .mh-hs-grid.is-closed > :not(.cu-bar){display:none!important}
+    #home .mh-hs-grid.is-anim > :not(.cu-bar){animation:mh-cu-in .32s cubic-bezier(.2,.8,.2,1) both}
+
+    /* --- главная: сворачиваемые блоки --- */
+    .mh-hc-h{cursor:pointer;display:flex;align-items:center;gap:8px;user-select:none}
+    .mh-hc-ar{display:inline-block;font-size:11px;opacity:.7;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+    .mh-hc-closed .mh-hc-ar{transform:rotate(-90deg)}
+    .mh-hc-closed > :not(.mh-hc-head){display:none!important}
+    .mh-hc-closed .mh-hc-head > :not(:first-child){display:none!important}
+    .mh-hc-closed.glass{padding-top:1rem!important;padding-bottom:1rem!important}
+    .mh-hc-closed .mh-hc-head{margin-bottom:0!important}
+    .mh-hc-open-anim > :not(.mh-hc-head){animation:mh-cu-in .32s cubic-bezier(.2,.8,.2,1) both}
+
+    /* --- меню (карточки, «Вид», выбор цифр) --- */
+    .mh-cm{position:fixed;z-index:10000;min-width:210px;max-width:min(290px,calc(100vw - 16px));padding:6px;border-radius:16px;background:rgba(20,20,30,.97);border:1px solid rgba(255,255,255,.12);box-shadow:0 18px 50px rgba(0,0,0,.6);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);opacity:0;transform:scale(.94);transition:opacity .14s ease,transform .16s cubic-bezier(.2,.8,.2,1)}
+    .mh-cm.is-open{opacity:1;transform:none}
+    .mh-cm.is-closing{opacity:0;transform:scale(.96);pointer-events:none}
+    .mh-cm-h{padding:7px 10px 8px;border-bottom:1px solid rgba(255,255,255,.07);margin-bottom:4px}
+    .mh-cm-h span{display:block;font-size:13px;font-weight:900;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .mh-cm-h small{display:block;font-size:11px;color:#9ca3af;margin-top:1px}
+    .mh-cm-it{display:flex;align-items:center;gap:10px;width:100%;min-height:38px;padding:0 10px;border-radius:10px;border:0;background:transparent;color:#e5e7eb;font-size:13px;font-weight:700;text-align:left;cursor:pointer;transition:background .12s}
+    .mh-cm-it:hover,.mh-cm-it:focus-visible{background:rgba(255,255,255,.09);outline:0;color:#fff}
+    .mh-cm-it i{font-style:normal;width:20px;text-align:center;flex:0 0 auto}
+    .mh-cm-it span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .mh-cm-it b{color:var(--theme-btn,#a78bfa);font-size:13px}
+    .mh-cm-it.is-on{color:#fff}
+    .mh-cm-it.is-danger{color:#fca5a5}
+    .mh-cm-it.is-danger:hover,.mh-cm-it.is-danger:focus-visible{background:rgba(239,68,68,.16)}
+    .mh-cm-sep{height:1px;margin:4px 6px;background:rgba(255,255,255,.07)}
+    .mh-cm-stars{display:flex;gap:2px;padding:4px 8px}
+    .mh-cm-stars button{flex:1;height:34px;border:0;border-radius:9px;background:transparent;color:#4b5563;font-size:20px;cursor:pointer;transition:color .12s,transform .12s,background .12s}
+    .mh-cm-stars button.is-on{color:#facc15}
+    .mh-cm-stars button:hover,.mh-cm-stars button:focus-visible{background:rgba(255,255,255,.08);transform:scale(1.12);outline:0}
+    .mh-cm-src{outline:2px solid rgba(var(--theme-rgb,139,92,246),.55);outline-offset:2px}
+    @media(prefers-reduced-motion:reduce){.mh-cm{transition:none}.cu-bar-ar,.mh-hc-ar{transition:none}#games.mh-anim *,#wishlists.mh-anim *,.mh-hs-grid.is-anim > *,.mh-hc-open-anim > *{animation:none!important}}
+
+    /* --- кнопка ⋯ на карточках; старые кнопки прячутся, пока меню включено --- */
+    .mh-cm-dots{background:rgba(0,0,0,.8);border:1px solid rgba(255,255,255,.1);color:#fff;border-radius:12px;padding:3px 9px;font-size:15px;font-weight:900;letter-spacing:1px;line-height:1.35;cursor:pointer;transition:background .15s,border-color .15s}
+    .mh-cm-dots:hover,.mh-cm-dots:focus-visible{background:rgba(var(--theme-rgb,139,92,246),.5);border-color:var(--theme-btn,#8b5cf6);outline:0}
+    body:not(.mh-cm-on) .mh-cm-dots{display:none!important}
+    body.mh-cm-on #games-grid .game-act > :not(.mh-cm-dots),
+    body.mh-cm-on #games-grid .game-ov [data-act="edit"],
+    body.mh-cm-on #games-grid .game-ov [data-act="del"],
+    body.mh-cm-on #games-grid .game-ov [data-act="hidegame"],
+    body.mh-cm-on .release-card > div.absolute.right-3.top-3 > :not(.mh-cm-dots),
+    body.mh-cm-on .release-card > .wl-acts > .wl-edit,
+    body.mh-cm-on .release-card > .wl-acts > .wl-del{display:none!important}
+    @media(hover:none){.release-card > div.absolute.right-3.top-3{opacity:1!important}}
+
+    /* --- переключатель в настройках --- */
+    #ui-custom-card .uc-sw.mh-cm-sw{border-top:1px solid rgba(255,255,255,.06);margin-top:4px;padding-top:12px}
+
+    /* --- сайдбар --- */
+    @media(min-width:768px){
+        .sidebar .nav-list{gap:2px}
+        .sidebar .nav-btn{border-radius:14px;min-height:42px}
+        .sidebar .nav-btn.is-active{box-shadow:inset 0 0 0 1px rgba(var(--theme-rgb,139,92,246),.28),0 6px 22px rgba(var(--theme-rgb,139,92,246),.14)}
+        .mh-nvg-h{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin:14px 0 4px;padding:4px 10px 4px 12px;border:0;border-radius:8px;background:transparent;color:#6b7280;font-size:10.5px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;transition:color .2s,background .2s}
+        .mh-nvg-h:hover,.mh-nvg-h:focus-visible{color:#d1d5db;background:rgba(255,255,255,.04);outline:0}
+        .mh-nvg-h i{font-style:normal;font-size:10px;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+        .mh-nvg-h[aria-expanded="false"] i{transform:rotate(-90deg)}
+        .mh-nvg-h::before{content:"";flex:0 0 14px;height:1px;background:rgba(255,255,255,.12);margin-right:-2px}
+        .mh-nvg-h span{flex:1;text-align:left}
+        .nav-list.mh-nvg-c-col .nav-btn[data-nvg="col"]:not(.is-active),
+        .nav-list.mh-nvg-c-plan .nav-btn[data-nvg="plan"]:not(.is-active),
+        .nav-list.mh-nvg-c-view .nav-btn[data-nvg="view"]:not(.is-active){display:none!important}
+        .nav-btn[data-nvg]{animation:mh-nv-in .22s ease-out both}
+    }
+    @keyframes mh-nv-in{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
+    @media(max-width:767px){.mh-nvg-h{display:none!important}}
+    @media(prefers-reduced-motion:reduce){.nav-btn[data-nvg]{animation:none}}
+    `;
+    document.head.appendChild(css);
+
+    /* =========================================================
+       Общее меню
+       ========================================================= */
+    let M = null, opener = null;
+    function closeMenu() {
+        if (!M) return;
+        const m = M; M = null;
+        m.classList.remove('is-open'); m.classList.add('is-closing');
+        setTimeout(() => m.remove(), 170);
+        if (opener && document.contains(opener)) opener.classList.remove('mh-cm-src');
+        opener = null;
+    }
+    function showMenu(x, y, o) {
+        closeMenu();
+        const m = document.createElement('div');
+        m.className = 'mh-cm';
+        m.setAttribute('role', 'menu');
+        let h = '';
+        if (o.title) h += `<div class="mh-cm-h"><span>${E(o.title)}</span>${o.sub ? `<small>${E(o.sub)}</small>` : ''}</div>`;
+        o.rows.forEach((r, i) => {
+            if (r.sep) h += '<div class="mh-cm-sep"></div>';
+            else if (r.stars) h += `<div class="mh-cm-stars" role="group" aria-label="Оценка">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-star="${n}" class="${(r.val || 0) >= n ? 'is-on' : ''}" aria-label="Оценка ${n}">★</button>`).join('')}</div>`;
+            else h += `<button type="button" role="menuitem" data-i="${i}" class="mh-cm-it${r.danger ? ' is-danger' : ''}${r.on ? ' is-on' : ''}"><i aria-hidden="true">${r.ico || ''}</i><span>${E(r.t)}</span>${r.on ? '<b>✓</b>' : ''}</button>`;
+        });
+        m.innerHTML = h;
+        m._rows = o.rows;
+        document.body.appendChild(m);
+        M = m;
+        if (o.src) { opener = o.src; o.src.classList.add('mh-cm-src'); }
+        const w = m.offsetWidth, hh = m.offsetHeight, pad = 8;
+        const left = Math.max(pad, Math.min(x, innerWidth - w - pad));
+        const flip = y + hh + pad > innerHeight;
+        const top = Math.max(pad, flip ? Math.max(pad, y - hh) : y);
+        m.style.left = left + 'px'; m.style.top = top + 'px';
+        m.style.transformOrigin = `${Math.min(Math.max(x - left, 0), w)}px ${flip ? '100%' : '0'}`;
+        void m.offsetWidth;
+        m.classList.add('is-open');
+        (m.querySelector('.mh-cm-it') || m.querySelector('[data-star]'))?.focus({ preventScroll: true });
+    }
+    document.addEventListener('click', e => {
+        if (!M) return;
+        if (!M.contains(e.target)) { closeMenu(); return; }
+        const star = e.target.closest('[data-star]');
+        if (star) {
+            const r = M._rows.find(x => x.stars);
+            closeMenu();
+            r && r.fn(Number(star.dataset.star));
+            return;
+        }
+        const b = e.target.closest('[data-i]');
+        if (!b) return;
+        const r = M._rows[Number(b.dataset.i)];
+        if (!r || !r.fn) return;
+        if (r.keep) {
+            r.fn();
+            b.classList.toggle('is-on', !!r.on);
+            const mark = b.querySelector('b');
+            if (r.on && !mark) b.insertAdjacentHTML('beforeend', '<b>✓</b>'); else if (!r.on && mark) mark.remove();
+            return;
+        }
+        closeMenu();
+        setTimeout(() => r.fn(), 0);
+    });
+    document.addEventListener('pointerdown', e => { if (M && !M.contains(e.target)) closeMenu(); }, true);
+    document.addEventListener('scroll', e => { if (M && !(e.target.closest && e.target.closest('.mh-cm'))) closeMenu(); }, true);
+    addEventListener('resize', closeMenu);
+    document.addEventListener('keydown', e => {
+        if (!M) return;
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); const o = opener; closeMenu(); o && o.focus && o.focus({ preventScroll: true }); return; }
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            const it = [...M.querySelectorAll('.mh-cm-it,[data-star]')];
+            if (!it.length) return;
+            const i = it.indexOf(document.activeElement);
+            it[(i + (e.key === 'ArrowDown' ? 1 : -1) + it.length) % it.length].focus({ preventScroll: true });
+        }
+    }, true);
+
+    /* =========================================================
+       Полоски и сворачивание
+       ========================================================= */
+    function mkBar(id, html) {
+        const b = document.createElement('div');
+        b.id = id; b.className = 'cu-bar';
+        b.innerHTML = html;
+        return b;
+    }
+    const arrow = '<span class="cu-bar-ar" aria-hidden="true">▾</span>';
+    let animT = {};
+    function animate(sec, cls) {
+        if (!sec || reduce()) return;
+        sec.classList.add(cls);
+        clearTimeout(animT[sec.id + cls]);
+        animT[sec.id + cls] = setTimeout(() => sec.classList.remove(cls), 420);
+    }
+
+    /* ----- Игры ----- */
+    const GCHIPS = {
+        cnt:  { ico: '🎮', name: 'Игр всего',        get: () => txt('count-games') },
+        sum:  { ico: '💰', name: 'Сумма',            get: () => txt('total-games') + ' ₴' },
+        plat: { ico: '🕹', name: 'Платформ',          get: () => txt('games-platform-count') + ' платф.' },
+        done: { ico: '✔', name: 'Пройдено',          get: () => txt('games-owned-count') },
+        avg:  { ico: '⭐', name: 'Средняя оценка',    get: () => txt('games-avg-rating') },
+        fav:  { ico: '❤️', name: 'Любимая платформа', get: () => txt('games-latest-platform') }
+    };
+    const GFGROUPS = [
+        ['#game-platform-filters', 'data-plat'], ['#game-status-chips', 'data-status'], ['#game-format-chips', 'data-format'],
+        ['#game-mode-chips', 'data-mode'], ['#game-trophy-chips', 'data-trophy']
+    ];
+    function activeGameFilters() {
+        const out = [];
+        GFGROUPS.forEach(([sel, attr]) => {
+            const root = document.querySelector(sel);
+            if (!root) return;
+            const on = root.querySelector(`.is-on[${attr}]`);
+            if (!on || !on.getAttribute(attr)) return;
+            let label = '';
+            const pb = on.querySelector('.plat-badge');
+            if (pb) label = pb.getAttribute('title') || pb.textContent;
+            else { const c = on.cloneNode(true); c.querySelectorAll('.gp-count').forEach(n => n.remove()); label = c.textContent; }
+            out.push({ label: label.replace(/\s+/g, ' ').trim(), clear: root.querySelector(`[${attr}=""]`) });
+        });
+        return out;
+    }
+
+    function refreshGames() {
+        const sec = $('games'), s = S();
+        if (!sec) return;
+        const grid = $('games-platform-count') && $('games-platform-count').closest('.grid');
+        if (grid) {
+            grid.classList.add('mh-gs-grid');
+            let bar = $('mh-gs-bar');
+            if (!bar) {
+                bar = mkBar('mh-gs-bar', `<button type="button" class="cu-bar-t" data-tg="gs" aria-expanded="false">${arrow}<span>📊 Статистика</span></button><div class="mh-sum"></div><button type="button" class="cu-bar-cfg" data-cfg="gs" title="Какие цифры показывать (или ПКМ по полоске)" aria-label="Какие цифры показывать">⋯</button>`);
+                bar.dataset.cm = 'gs';
+            }
+            if (bar.nextElementSibling !== grid) grid.insertAdjacentElement('beforebegin', bar);
+            bar.querySelector('.cu-bar-t').setAttribute('aria-expanded', String(!!s.gsOpen));
+            const sum = bar.querySelector('.mh-sum');
+            const html = s.gsChips.filter(k => GCHIPS[k]).map(k => `<span class="mh-sc"><i>${GCHIPS[k].ico}</i><b>${E(GCHIPS[k].get() || '—')}</b></span>`).join('');
+            if (sum.innerHTML !== html) sum.innerHTML = html;
+        }
+        sec.classList.toggle('mh-gs-closed', !s.gsOpen);
+
+        const plat = $('game-platform-filters');
+        if (plat) {
+            let bar = $('mh-gf-bar');
+            if (!bar) {
+                bar = mkBar('mh-gf-bar', `<button type="button" class="cu-bar-t" data-tg="gf" aria-expanded="false">${arrow}<span>🎚 Фильтры</span><span class="mh-badge" hidden></span></button><div class="mh-sum"></div><div class="cu-bar-sort" id="mh-gf-sort"><select aria-label="Сортировать по"></select><button type="button" id="mh-gf-dir" aria-label="Направление сортировки"></button></div>`);
+            }
+            if (bar.nextElementSibling !== plat) plat.insertAdjacentElement('beforebegin', bar);
+            bar.querySelector('.cu-bar-t').setAttribute('aria-expanded', String(!!s.gfOpen));
+            const act = activeGameFilters();
+            const badge = bar.querySelector('.mh-badge');
+            badge.hidden = !act.length; badge.textContent = act.length;
+            const sum = bar.querySelector('.mh-sum');
+            const html = act.map((a, i) => `<button type="button" class="mh-fc" data-fc="${i}" title="Убрать фильтр">${E(a.label)} <b>✕</b></button>`).join('')
+                + (act.length > 1 ? '<button type="button" class="mh-fc" data-fc="all" title="Сбросить все фильтры">Сбросить всё</button>' : '');
+            if (sum.dataset.h !== html) { sum.dataset.h = html; sum.innerHTML = html; }
+            bar._act = act;
+            // сортировка: копия настоящего списка, выбор передаётся ему
+            const orig = $('game-sort-sel'), mine = bar.querySelector('select');
+            if (orig && mine) {
+                if (mine.options.length !== orig.options.length) mine.innerHTML = orig.innerHTML;
+                if (mine.value !== orig.value) mine.value = orig.value;
+                const od = $('game-sort-dir'), md = $('mh-gf-dir');
+                if (od && md && md.textContent !== od.textContent) md.textContent = od.textContent || '↕';
+                if (md && od) md.title = od.title || 'Направление сортировки';
+            }
+        }
+        sec.classList.toggle('mh-gf-closed', !s.gfOpen);
+        sec.classList.toggle('mh-gf-open', !!s.gfOpen);
+    }
+
+    /* ----- Желаемое ----- */
+    function refreshWish() {
+        const sec = $('wishlists'), s = S();
+        if (!sec) return;
+        const blk = $('hobby-budget-slider') && $('hobby-budget-slider').closest('.glass');
+        if (blk) {
+            blk.classList.add('mh-wb-blk');
+            let bar = $('mh-wb-bar');
+            if (!bar) bar = mkBar('mh-wb-bar', `<button type="button" class="cu-bar-t" data-tg="wb" aria-expanded="false">${arrow}<span>💰 Бюджет</span></button><div class="mh-sum"></div>`);
+            if (bar.nextElementSibling !== blk) blk.insertAdjacentElement('beforebegin', bar);
+            bar.querySelector('.cu-bar-t').setAttribute('aria-expanded', String(!!s.wbOpen));
+            const html = `<span class="mh-sc"><i>🗓</i><b>${E(txt('hobby-budget-display') || '—')}</b>&nbsp;в месяц</span><span class="mh-sc"><i>⏳</i>весь список закроется за&nbsp;<b>${E(txt('wishlist-completion-time') || '—')}</b></span>`;
+            const sum = bar.querySelector('.mh-sum');
+            if (sum.innerHTML !== html) sum.innerHTML = html;
+        }
+        sec.classList.toggle('mh-wb-closed', !s.wbOpen);
+
+        const fb = $('filter-bar');
+        if (fb) {
+            let bar = $('mh-wf-bar');
+            if (!bar) bar = mkBar('mh-wf-bar', `<button type="button" class="cu-bar-t" data-tg="wf" aria-expanded="false">${arrow}<span>🎚 Фильтры</span><span class="mh-badge" hidden></span></button><div class="mh-sum"></div>`);
+            if (bar.nextElementSibling !== fb) fb.insertAdjacentElement('beforebegin', bar);
+            bar.querySelector('.cu-bar-t').setAttribute('aria-expanded', String(!!s.wfOpen));
+            const on = [...fb.querySelectorAll('button.ring-1')].filter(b => b.id !== 'filter-cat-all');
+            const badge = bar.querySelector('.mh-badge');
+            badge.hidden = !on.length; badge.textContent = on.length;
+            const html = on.map(b => `<button type="button" class="mh-fc" data-wfc title="Убрать фильтр">${E(b.textContent.replace(/\s+/g, ' ').trim())} <b>✕</b></button>`).join('');
+            const sum = bar.querySelector('.mh-sum');
+            if (sum.dataset.h !== html) { sum.dataset.h = html; sum.innerHTML = html; }
+        }
+        sec.classList.toggle('mh-wf-closed', !s.wfOpen);
+    }
+
+    /* ----- Главная ----- */
+    const HC = [
+        { k: 'artists', get: () => $('artist-stats-grid') && $('artist-stats-grid').closest('.glass') },
+        { k: 'quote',   get: () => $('quote-card-container') && $('quote-card-container').closest('.glass') },
+        { k: 'sites',   get: () => $('music-sites-grid') && $('music-sites-grid').closest('.glass') }
+    ];
+    function refreshHome() {
+        const s = S();
+        const grid = $('stat-music-col-val') && $('stat-music-col-val').closest('.grid');
+        if (grid) {
+            grid.classList.add('mh-hs-grid');
+            let bar = $('mh-hs-bar');
+            if (!bar) {
+                bar = mkBar('mh-hs-bar', `<button type="button" class="cu-bar-t" data-tg="hs" aria-expanded="true">${arrow}<span>📊 Статистика</span></button><div class="mh-sum"></div>`);
+                grid.insertBefore(bar, grid.firstChild);
+            }
+            const t = bar.querySelector('.cu-bar-t');
+            t.setAttribute('aria-expanded', String(!!s.hsOpen));
+            t.title = s.hsOpen ? 'Свернуть карточки статистики в одну строку' : 'Показать карточки статистики';
+            const sp = t.querySelector('span:not(.cu-bar-ar)');
+            const label = s.hsOpen ? 'Свернуть' : '📊 Статистика';
+            if (sp.textContent !== label) sp.textContent = label;
+            const html = [['📦', txt('stat-count-val') + ' предметов'], ['💰', txt('stat-total-value')], ['🆕', '+' + txt('stat-added-month') + ' за месяц']]
+                .map(([i, v]) => `<span class="mh-sc"><i>${i}</i><b>${E(v)}</b></span>`).join('');
+            const sum = bar.querySelector('.mh-sum');
+            if (sum.innerHTML !== html) sum.innerHTML = html;
+            grid.classList.toggle('is-closed', !s.hsOpen);
+        }
+        HC.forEach(b => {
+            const g = b.get();
+            if (!g) return;
+            const h3 = g.querySelector('h3');
+            if (!h3) return;
+            g.dataset.hcKey = b.k;
+            if (!h3.classList.contains('mh-hc-h')) {
+                h3.classList.add('mh-hc-h');
+                h3.setAttribute('role', 'button'); h3.setAttribute('tabindex', '0');
+                h3.insertAdjacentHTML('afterbegin', '<span class="mh-hc-ar" aria-hidden="true">▾</span>');
+                let head = h3;
+                while (head.parentElement && head.parentElement !== g) head = head.parentElement;
+                head.classList.add('mh-hc-head');
+            }
+            const closed = !!s.hc[b.k];
+            g.classList.toggle('mh-hc-closed', closed);
+            h3.setAttribute('aria-expanded', String(!closed));
+        });
+    }
+
+    /* ---------- действия ---------- */
+    function toggle(k) {
+        const s = S();
+        const f = k + 'Open';
+        s[f] = !s[f];
+        commit();
+        if (k === 'gs' || k === 'gf') animate($('games'), 'mh-anim');
+        if (k === 'wb' || k === 'wf') animate($('wishlists'), 'mh-anim');
+        if (k === 'hs') { const g = document.querySelector('.mh-hs-grid'); if (g && s.hsOpen && !reduce()) { g.classList.add('is-anim'); setTimeout(() => g.classList.remove('is-anim'), 420); } }
+        refreshAll();
+    }
+    function toggleHc(g) {
+        const s = S(), k = g.dataset.hcKey;
+        if (!k) return;
+        s.hc[k] = !s.hc[k];
+        commit();
+        if (!s.hc[k] && !reduce()) { g.classList.add('mh-hc-open-anim'); setTimeout(() => g.classList.remove('mh-hc-open-anim'), 420); }
+        refreshHome();
+    }
+    function chipMenu(x, y, src) {
+        const s = S();
+        showMenu(x, y, {
+            title: 'Цифры в строке', sub: 'Что показывать в свёрнутой статистике', src,
+            rows: Object.keys(GCHIPS).map(k => {
+                const r = { ico: GCHIPS[k].ico, t: GCHIPS[k].name, on: s.gsChips.includes(k), keep: true };
+                r.fn = () => {
+                    const p = S();
+                    if (p.gsChips.includes(k)) { if (p.gsChips.length <= 1) return; p.gsChips = p.gsChips.filter(z => z !== k); r.on = false; }
+                    else { p.gsChips = Object.keys(GCHIPS).filter(z => p.gsChips.includes(z) || z === k); r.on = true; }
+                    commit(); refreshGames();
+                };
+                return r;
+            })
+        });
+    }
+
+    document.addEventListener('click', e => {
+        const tg = e.target.closest('.cu-bar-t[data-tg]');
+        if (tg) { e.preventDefault(); toggle(tg.dataset.tg); return; }
+        const cfg = e.target.closest('.cu-bar-cfg[data-cfg]');
+        if (cfg) { e.preventDefault(); e.stopPropagation(); const r = cfg.getBoundingClientRect(); chipMenu(r.left, r.bottom + 4, cfg); return; }
+        const fc = e.target.closest('#mh-gf-bar .mh-fc');
+        if (fc) {
+            const bar = $('mh-gf-bar'), act = bar._act || [];
+            if (fc.dataset.fc === 'all') { const rb = $('game-reset-filters'); rb && rb.click(); }
+            else { const a = act[Number(fc.dataset.fc)]; a && a.clear && a.clear.click(); }
+            return;
+        }
+        if (e.target.closest('#mh-wf-bar .mh-fc')) { try { window.setFilter(null); } catch (_) {} return; }
+        if (e.target.closest('#mh-gf-dir')) { const od = $('game-sort-dir'); od && od.click(); setTimeout(refreshGames, 0); return; }
+        const hh = e.target.closest('.mh-hc-h');
+        if (hh && !e.target.closest('a')) { const g = hh.closest('[data-hc-key]'); g && toggleHc(g); }
+    });
+    document.addEventListener('change', e => {
+        if (e.target.closest && e.target.closest('#mh-gf-sort') && e.target.tagName === 'SELECT') {
+            const orig = $('game-sort-sel');
+            if (orig) { orig.value = e.target.value; orig.dispatchEvent(new Event('change', { bubbles: true })); }
+        }
+    });
+    document.addEventListener('keydown', e => {
+        if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('mh-hc-h')) {
+            e.preventDefault();
+            const g = e.target.closest('[data-hc-key]'); g && toggleHc(g);
+        }
+    });
+
+    /* =========================================================
+       ПКМ: полоска статистики, «Вид», карточки
+       ========================================================= */
+    function setMode(k, m) {
+        const listOn = () => !!(data.listMode && data.listMode[k]);
+        const setList = on => {
+            if (listOn() === on) return;
+            const b = document.querySelector(`[data-mh-list="${k}"]`);
+            if (b) { b.click(); return; }
+            if (!data.listMode) data.listMode = {};
+            data.listMode[k] = on; save();
+        };
+        const setBase = v => { if (k === 'games') data.gameViewMode = v; else { if (!data.viewMode) data.viewMode = {}; data.viewMode[k] = v; } };
+        const curMode = () => listOn() ? 'list' : ((k === 'games' ? data.gameViewMode : (data.viewMode || {})[k]) === 'covers' ? 'covers' : 'cards');
+        if (curMode() === m) return;
+        if (m === 'list') { setBase('grid'); save(); setList(true); }
+        else { setList(false); setBase(m === 'covers' ? 'covers' : 'grid'); save(); }
+    }
+    function viewMenu(x, y, k, src) {
+        const listOn = !!(data.listMode && data.listMode[k]);
+        const base = k === 'games' ? data.gameViewMode : (data.viewMode || {})[k];
+        const cur = listOn ? 'list' : (base === 'covers' ? 'covers' : 'cards');
+        showMenu(x, y, {
+            title: 'Вид', src,
+            rows: [['cards', '🗂', 'Карточки'], ['covers', '🖼', 'Обложки'], ['list', '☰', 'Список']]
+                .map(([m, ico, t]) => ({ ico, t, on: cur === m, fn: () => setMode(k, m) }))
+        });
+    }
+
+    function findItem(kind, key, id) {
+        const arr = data[kind === 'games' ? 'games' : key];
+        return Array.isArray(arr) ? arr.find(i => i.id === id) : null;
+    }
+    const clickIn = (el, sel) => { const b = el && el.querySelector(sel); if (b) { b.click(); return true; } return false; };
+    function btnByTitle(el, re) { return [...el.querySelectorAll('button')].find(b => re.test(b.title || b.getAttribute('aria-label') || '')); }
+
+    function cardRows(c) {
+        const { kind, key, id, el } = c;
+        const item = findItem(kind, key, id);
+        if (!item) return null;
+        const rows = [];
+        const open = () => { const t = el.querySelector('.release-card') || el; t.click(); };
+        const rate = n => { item.rating = (Number(item.rating) === n ? 0 : n); save(); };
+        const favBtn = el.querySelector('.mh-fav');
+        const fav = () => { if (favBtn && favBtn.isConnected) favBtn.click(); else { item.fav = !item.fav; save(); } };
+        const favRow = { ico: item.fav ? '💔' : '⭐', t: item.fav ? 'Убрать из избранного' : 'В избранное', fn: fav };
+        const del = () => {
+            const b = kind === 'games' ? el.querySelector('[data-act="del"]') : (btnByTitle(el, /^Удалить/) || null);
+            if (b) { b.click(); return; }
+            if (confirm('Удалить «' + (item.title || '') + '»?')) { data[kind === 'games' ? 'games' : key] = data[kind === 'games' ? 'games' : key].filter(x => x.id !== id); save(); }
+        };
+        if (kind === 'games') {
+            rows.push({ stars: true, val: Number(item.rating) || 0, fn: rate });
+            rows.push({ ico: '📖', t: 'Открыть', fn: open });
+            const cyc = el.querySelector('[data-act="cycle"]');
+            if (cyc) rows.push({ ico: '🚦', t: 'Статус…', fn: () => { const r = cyc.getBoundingClientRect(); cyc.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left, clientY: r.bottom + 4 })); } });
+            rows.push(favRow);
+            const hb = el.querySelector('[data-act="hidegame"]');
+            if (hb) rows.push({ ico: item.hidden ? '👁' : '🙈', t: item.hidden ? 'Вернуть в список' : 'Скрыть игру', fn: () => hb.click() });
+            rows.push({ sep: true });
+            rows.push({ ico: '✏️', t: 'Изменить', fn: () => { if (!clickIn(el, '[data-act="edit"]') && window.openGameModal) window.openGameModal(id); } });
+            if (typeof window.shareCard === 'function') rows.push({ ico: '📤', t: 'Поделиться', fn: () => window.shareCard(item, 'games') });
+            rows.push({ ico: '🗑', t: 'Удалить', danger: true, fn: del });
+        } else if (key === 'cds' || key === 'vinyls') {
+            rows.push({ stars: true, val: Number(item.rating) || 0, fn: rate });
+            rows.push({ ico: '📖', t: 'Открыть', fn: open });
+            rows.push(favRow);
+            rows.push({ sep: true });
+            rows.push({ ico: '✏️', t: 'Изменить', fn: () => window.openModal(key, id) });
+            if (typeof window.shareCard === 'function') rows.push({ ico: '📤', t: 'Поделиться', fn: () => window.shareCard(item, key) });
+            rows.push({ ico: '🗑', t: 'Удалить', danger: true, fn: del });
+        } else if (key === 'stuff') {
+            if (favBtn) rows.push(favRow);
+            rows.push({ ico: '💬', t: 'Заметка', fn: () => window.openNote && window.openNote(key, id) });
+            rows.push({ sep: true });
+            rows.push({ ico: '✏️', t: 'Изменить', fn: () => window.openModal(key, id) });
+            rows.push({ ico: '🗑', t: 'Удалить', danger: true, fn: del });
+        } else {
+            const prio = el.querySelector('.wl-prio');
+            rows.push({ ico: '📥', t: 'В коллекцию (куплено)', fn: () => window.openPurchaseMoveModal && window.openPurchaseMoveModal(id) });
+            if (prio) rows.push({ ico: '🎯', t: 'Приоритет…', fn: () => prio.click() });
+            if (favBtn) rows.push(favRow);
+            rows.push({ sep: true });
+            rows.push({ ico: '✏️', t: 'Изменить', fn: () => window.openModal('wishlists', id) });
+            rows.push({ ico: '🗑', t: 'Удалить', danger: true, fn: del });
+        }
+        return { item, rows };
+    }
+
+    const GRIDS = '#cd-grid,#vinyl-grid,#stuff-grid,#wishlist-grid,#games-grid';
+    function cardOf(t) {
+        const grid = t.closest && t.closest(GRIDS);
+        if (!grid) return null;
+        const g = t.closest('[data-gid]');
+        if (g && grid.contains(g)) return { kind: 'games', key: 'games', id: Number(g.dataset.gid), el: g };
+        const r = t.closest('[data-mkey][data-mid]');
+        if (r && grid.contains(r)) return { kind: 'rel', key: r.dataset.mkey, id: Number(r.dataset.mid), el: r };
+        return null;
+    }
+    function openCardMenu(c, x, y, src) {
+        const d = cardRows(c);
+        if (!d) return false;
+        showMenu(x, y, { title: d.item.title || 'Без названия', sub: d.item.artist || d.item.platform || '', rows: d.rows, src: src || c.el });
+        return true;
+    }
+
+    document.addEventListener('contextmenu', e => {
+        const t = e.target;
+        if (!t.closest) return;
+        // полоска статистики игр → выбор цифр
+        const bar = t.closest('#mh-gs-bar');
+        if (bar) { e.preventDefault(); chipMenu(e.clientX, e.clientY, null); return; }
+        // «Вид»
+        const vb = t.closest('.mh-tb-view, #game-view-btn');
+        if (vb) {
+            const sec = vb.closest('section.page');
+            const k = sec && sec.id;
+            if (k === 'games' || k === 'cds' || k === 'vinyls') {
+                e.preventDefault(); e.stopPropagation();
+                const r = vb.getBoundingClientRect();
+                viewMenu(e.clientX || r.left, e.clientY || r.bottom + 4, k, vb);
+                return;
+            }
+        }
+        if (!S().cardMenu) return;
+        if (t.closest('[data-act="cycle"], .wl-prio, input, textarea, select, a[href], .mh-cm')) return;
+        const c = cardOf(t);
+        if (!c) return;
+        if (openCardMenu(c, e.clientX, e.clientY)) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
+
+    // кнопка ⋯ на карточке (вместо ✏️ ✕ 🙈 при наведении)
+    document.addEventListener('click', e => {
+        const d = e.target.closest && e.target.closest('.mh-cm-dots');
+        if (!d) return;
+        e.preventDefault(); e.stopPropagation();
+        const c = cardOf(d);
+        if (!c) return;
+        const r = d.getBoundingClientRect();
+        openCardMenu(c, r.right - 8, r.bottom + 4, d);
+    }, true);
+    document.addEventListener('keydown', e => {
+        if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
+            const a = document.activeElement;
+            if (!a || !S().cardMenu) return;
+            const c = cardOf(a);
+            if (!c) return;
+            const r = a.getBoundingClientRect();
+            if (openCardMenu(c, r.left + 12, r.top + 12)) e.preventDefault();
+        }
+    });
+
+    function addDots() {
+        document.querySelectorAll(
+            '#games-grid .game-act, #games-grid .game-ov .justify-end, .release-card > div.absolute.right-3.top-3, .release-card > .wl-acts'
+        ).forEach(box => {
+            if (box.querySelector(':scope > .mh-cm-dots')) return;
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'mh-cm-dots';
+            b.textContent = '⋯'; b.title = 'Действия (или ПКМ по карточке)'; b.setAttribute('aria-label', 'Действия с карточкой');
+            b.setAttribute('aria-haspopup', 'menu');
+            box.appendChild(b);
+        });
+    }
+    function applyCardMenu() { document.body.classList.toggle('mh-cm-on', !!S().cardMenu); }
+
+    /* =========================================================
+       Настройки: переключатель
+       ========================================================= */
+    function buildSetting() {
+        const card = $('ui-custom-card');
+        if (!card) return false;
+        if (card.querySelector('#mh-cm-sw')) return true;
+        const lab = document.createElement('label');
+        lab.className = 'uc-sw mh-cm-sw';
+        lab.innerHTML = '<span>Меню по ПКМ на карточках<small>ПКМ (на телефоне — долгое нажатие) или кнопка ⋯. Выключи, чтобы вернуть старые кнопки ✏️ ✕ на карточках</small></span><input type="checkbox" id="mh-cm-sw">';
+        const reset = card.querySelector('.uc-reset');
+        card.insertBefore(lab, reset || null);
+        const inp = lab.querySelector('input');
+        inp.checked = !!S().cardMenu;
+        inp.addEventListener('change', () => { S().cardMenu = inp.checked; commit(); applyCardMenu(); closeMenu(); });
+        return true;
+    }
+
+    /* =========================================================
+       Сайдбар
+       ========================================================= */
+    const NVG = [
+        { k: 'col', t: 'Коллекция', ids: ['cds', 'vinyls', 'games', 'stuff'] },
+        { k: 'plan', t: 'Планы', ids: ['wishlists', 'tiers'] },
+        { k: 'view', t: 'Обзор', ids: ['analytics', 'achievements'] }
+    ];
+    function setupNav() {
+        const list = document.querySelector('.sidebar .nav-list');
+        if (!list) return;
+        const s = S();
+        const btn = id => $('nav-' + id);
+        const sig = NVG.map(g => g.ids.map(i => btn(i) ? i : '').join(',')).join('|');
+        if (list.dataset.nvgSig !== sig) {
+            list.dataset.nvgSig = sig;
+            const used = new Set(['nav-home']);
+            const order = [];
+            if (btn('home')) order.push(btn('home'));
+            NVG.forEach(g => {
+                const bs = g.ids.map(btn).filter(Boolean);
+                if (!bs.length) return;
+                let h = list.querySelector(`.mh-nvg-h[data-nvg-h="${g.k}"]`);
+                if (!h) {
+                    h = document.createElement('button');
+                    h.type = 'button'; h.className = 'mh-nvg-h'; h.dataset.nvgH = g.k;
+                    h.innerHTML = `<span>${g.t}</span><i aria-hidden="true">▾</i>`;
+                }
+                order.push(h);
+                bs.forEach(b => { b.dataset.nvg = g.k; used.add(b.id); order.push(b); });
+            });
+            const rest = [...list.children].filter(c => !order.includes(c));
+            list.append(...order, ...rest);
+        }
+        NVG.forEach(g => {
+            const closed = !!s.nvg[g.k];
+            list.classList.toggle('mh-nvg-c-' + g.k, closed);
+            const h = list.querySelector(`.mh-nvg-h[data-nvg-h="${g.k}"]`);
+            if (h) { h.setAttribute('aria-expanded', String(!closed)); h.title = closed ? 'Развернуть раздел' : 'Свернуть раздел'; }
+        });
+    }
+    document.addEventListener('click', e => {
+        const h = e.target.closest && e.target.closest('.mh-nvg-h');
+        if (!h) return;
+        const s = S(), k = h.dataset.nvgH;
+        s.nvg[k] = !s.nvg[k];
+        commit(); setupNav();
+    });
+
+    /* =========================================================
+       Обновление
+       ========================================================= */
+    let pending = false;
+    function refreshAll() {
+        try { refreshGames(); } catch (err) { console.error('[73-compact-ui] games', err); }
+        try { refreshWish(); } catch (err) { console.error('[73-compact-ui] wish', err); }
+        try { refreshHome(); } catch (err) { console.error('[73-compact-ui] home', err); }
+        try { addDots(); } catch (_) {}
+        try { setupNav(); } catch (_) {}
+    }
+    function schedule() {
+        if (pending) return;
+        pending = true;
+        requestAnimationFrame(() => { pending = false; refreshAll(); });
+    }
+
+    function init() {
+        applyCardMenu();
+        refreshAll();
+        let tries = 0;
+        const t = setInterval(() => { if (buildSetting() || ++tries > 30) clearInterval(t); }, 400);
+        const wrap = name => {
+            const orig = window[name];
+            if (typeof orig !== 'function' || orig.__mhCu) return;
+            const w = function () { const r = orig.apply(this, arguments); schedule(); return r; };
+            w.__mhCu = true;
+            window[name] = w;
+        };
+        wrap('updateUI');
+        ['cd-grid', 'vinyl-grid', 'stuff-grid', 'wishlist-grid', 'games-grid'].forEach(id => {
+            const g = $(id);
+            if (g) new MutationObserver(schedule).observe(g, { childList: true });
+        });
+        // значения в карточках статистики меняются без перерисовки страницы
+        ['games-owned-count', 'games-avg-rating', 'games-platform-count', 'games-latest-platform', 'count-games', 'total-games',
+            'stat-count-val', 'stat-total-value', 'stat-added-month', 'hobby-budget-display', 'wishlist-completion-time'].forEach(id => {
+            const e = $(id);
+            if (e) new MutationObserver(schedule).observe(e, { childList: true, characterData: true, subtree: true });
+        });
+        const fb = $('filter-bar');
+        if (fb) new MutationObserver(schedule).observe(fb, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true });
+        ['game-platform-filters', 'game-filter-ext'].forEach(id => {
+            const e = $(id);
+            if (e) new MutationObserver(schedule).observe(e, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true });
+        });
+        const nav = document.querySelector('.sidebar .nav-list');
+        if (nav) new MutationObserver(schedule).observe(nav, { childList: true });
+        setTimeout(refreshAll, 600);
+        setTimeout(refreshAll, 2000);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+    document.addEventListener('mirvel-ready', () => setTimeout(() => { applyCardMenu(); refreshAll(); }, 0), { once: true });
+})();

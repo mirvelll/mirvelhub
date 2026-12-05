@@ -2,9 +2,11 @@
    MIRVEL HUB — 72-play-queue.js (подключается последним, после 71-game-covers.js)
    «🎯 Очередь прохождения» — тир-лист бэклога в разделе «Игры»: три колонки «Сначала / Потом / Когда-нибудь».
    • в очередь попадают игры со статусами «В планах», «Недопройдено», «В процессе» (скрытые игры — нет);
+     а также любые игры, которые пользователь поставил сам — например, пройденные, на перепрохождение;
    • «Недопройдено» по умолчанию стоят в «Сначала», пока пользователь не переместил их сам;
-   • остальные игры попадают в очередь только когда пользователь добавит их кнопкой «＋ Добавить»;
-   • перетаскивание: мышью — за всю карточку, на телефоне — за значок ⠿; с клавиатуры — стрелки (↑↓ порядок, ←→ тир);
+   • «＋ Добавить» открывает список игр (вкладки «Актуальные / Пройденные / Все» + поиск) — игру просто перетаскивают в колонку;
+   • перетаскивание: мышью — за всю карточку, на телефоне — за ⠿ (в списке «Добавить» — за обложку);
+     у краёв экрана и списков идёт автопрокрутка; с клавиатуры — стрелки (↑↓ порядок, ←→ тир), в списке «Добавить» — клавиши 1 2 3;
    • хранение в самих играх: item.queueTier ('first' | 'later' | 'someday') и item.queueOrder (число);
      настройки блока (свёрнут ли, фильтр платформы) — data.queuePrefs. Всё это попадает в бэкап и экспорт вместе с data;
    • отдельных копий данных нет, никакие существующие id / классы не меняются.
@@ -17,9 +19,9 @@
     const G = () => window.mhGamePlat || {};
 
     const TIERS = [
-        { k: 'first',   label: 'Сначала',      ico: '🔥', color: '#f472b6' },
-        { k: 'later',   label: 'Потом',        ico: '⏳', color: '#60a5fa' },
-        { k: 'someday', label: 'Когда-нибудь', ico: '💤', color: '#94a3b8' }
+        { k: 'first',   label: 'Сначала',      ico: '🔥', color: '#f472b6', sub: 'Играть в первую очередь' },
+        { k: 'later',   label: 'Потом',        ico: '⏳', color: '#60a5fa', sub: 'Следующие по плану' },
+        { k: 'someday', label: 'Когда-нибудь', ico: '💤', color: '#94a3b8', sub: 'Когда дойдут руки' }
     ];
     const TIER_KEYS = TIERS.map(t => t.k);
     const ELIGIBLE = ['backlog', 'unfinished', 'playing'];
@@ -34,6 +36,14 @@
     // что показывать в списке «Добавить»: актуальные / пройденные (для перепрохождения) / все
     const SCOPES = [{ k: 'actual', label: 'Актуальные' }, { k: 'done', label: '🔁 Пройденные' }, { k: 'all', label: 'Все' }];
 
+    const svg = d => `<svg viewBox="0 0 20 20" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+    const ICON = {
+        left: svg('<path d="M12.5 4.5L7 10l5.5 5.5"/>'), right: svg('<path d="M7.5 4.5L13 10l-5.5 5.5"/>'),
+        up: svg('<path d="M4.5 12.5L10 7l5.5 5.5"/>'), down: svg('<path d="M4.5 7.5L10 13l5.5-5.5"/>'),
+        x: svg('<path d="M5 5l10 10M15 5L5 15"/>')
+    };
+    const GRIP = '<svg viewBox="0 0 12 18" width="10" height="15" fill="currentColor" aria-hidden="true"><circle cx="3" cy="3" r="1.5"/><circle cx="9" cy="3" r="1.5"/><circle cx="3" cy="9" r="1.5"/><circle cx="9" cy="9" r="1.5"/><circle cx="3" cy="15" r="1.5"/><circle cx="9" cy="15" r="1.5"/></svg>';
+
     /* ---------- данные ---------- */
     const games = () => (Array.isArray(data.games) ? data.games : []);
     const byId = id => games().find(g => g.id === Number(id));
@@ -44,7 +54,7 @@
         if (typeof p.plat !== 'string') p.plat = '';
         return p;
     };
-    // в очередь попадают игры «В планах / Недопройдено / В процессе», а также любые, которые пользователь поставил сам (например, пройденные — на перепрохождение)
+    // в очередь попадают игры «В планах / Недопройдено / В процессе», а также любые, которые пользователь поставил сам
     const eligible = g => !!g && !g.hidden && (ELIGIBLE.includes(g.status) || TIER_KEYS.includes(g.queueTier));
     // тир игры: выбранный вручную, а у «Недопройдено» без выбора — «Сначала»; '' = игры нет в очереди
     const tierOf = g => TIER_KEYS.includes(g.queueTier) ? g.queueTier : (g.status === 'unfinished' ? 'first' : '');
@@ -61,8 +71,25 @@
     const removable = g => g.status !== 'unfinished';     // «Недопройдено» из очереди не убираются — меняйте статус игры
     const imgOf = g => { const v = String(g.img || ''); return /^data:image\//i.test(v) ? v : (typeof safeUrl === 'function' ? safeUrl(v) : ''); };
     const save = () => { try { persistData(); } catch (_) {} };
+    const tierLabel = k => (TIERS.find(t => t.k === k) || {}).label || '';
+
+    /* ---------- голос для скринридеров ---------- */
+    let live = null;
+    function say(text) {
+        if (!live || !live.isConnected) {
+            live = document.createElement('div');
+            live.className = 'mq-sr';
+            live.setAttribute('aria-live', 'polite');
+            live.setAttribute('role', 'status');
+            document.body.appendChild(live);
+        }
+        live.textContent = '';
+        setTimeout(() => { live.textContent = text; }, 30);
+    }
 
     /* ---------- действия ---------- */
+    let box = null, addOpen = false, addFresh = false, addQ = '', addScope = 'actual', focusId = null, landedId = null, drag = null, noClick = false;
+
     // перенос в тир `tier` перед игрой beforeId (null — в конец); порядок всего тира пересчитывается
     function move(id, tier, beforeId = null) {
         const g = byId(id);
@@ -74,6 +101,8 @@
         g.queueTier = tier;
         full.forEach((x, i) => { x.queueOrder = i + 1; });
         save();
+        landedId = g.id;
+        say(`«${g.title}» — ${tierLabel(tier)}, место ${idx + 1} из ${full.length}`);
         render();
     }
     function shift(id, dir) {            // ↑ ↓ внутри тира (по видимому списку)
@@ -94,12 +123,12 @@
         const g = byId(id);
         if (!g || !removable(g)) return;
         delete g.queueTier; delete g.queueOrder;
-        save(); render();
+        save();
+        say(`«${g.title}» убрана из очереди`);
+        render();
     }
 
     /* ---------- отрисовка ---------- */
-    let box = null, addOpen = false, addFresh = false, addQ = '', addScope = 'actual', focusId = null, drag = null, noClick = false;
-
     // блок стоит сразу под полосой бэклога (и «Прогрессом по платформам», если он есть)
     function ensureBox() {
         const anchor = $('mh-plat') || $('game-strip') || $('game-platform-filters') || $('games-grid');
@@ -116,36 +145,45 @@
         return box;
     }
 
-    function rowHTML(g, pos, total, tierIdx) {
-        const meta = G().platMeta ? G().platMeta(g.platform) : { code: '', color: '#9ca3af' };
+    // обложка; если картинки нет (или она не загрузилась) — цветная плашка с первой буквой
+    const hueOf = t => { let h = 0; for (const c of String(t || '')) h = (h * 31 + c.codePointAt(0)) % 360; return h; };
+    const initialOf = g => (String(g.title || '?').trim().match(/[\p{L}\p{N}]/u) || ['?'])[0].toUpperCase();
+    function coverHTML(g) {
         const src = imgOf(g);
+        return src
+            ? `<span class="mq-cov"><img src="${E(src)}" alt="" loading="lazy" draggable="false"></span>`
+            : `<span class="mq-cov is-ph" style="--h:${hueOf(g.title)}">${E(initialOf(g))}</span>`;
+    }
+    const metaOf = g => (G().platMeta ? G().platMeta(g.platform) : { code: '', color: '#9ca3af' });
+
+    function rowHTML(g, pos, total, tierIdx) {
+        const meta = metaOf(g);
         const resume = window.mhResumeOf ? window.mhResumeOf(g) : '';
         const st = g.status;
         const t = TIERS[tierIdx];
         const rm = removable(g);
         return `<li class="mq-row" data-id="${g.id}" tabindex="0" role="listitem" aria-label="${E(g.title)}. ${t.label}, ${pos + 1} из ${total}. Стрелки: вверх и вниз — порядок, влево и вправо — другой тир${rm ? ', Delete — убрать из очереди' : ''}">
-            <span class="mq-lead" aria-hidden="true"><b class="mq-rank">${pos + 1}</b><span class="mq-grip" title="Тяните за ⠿">⠿</span></span>
-            <span class="mq-cov">${src ? `<img src="${E(src)}" alt="" loading="lazy" draggable="false">` : '🎮'}</span>
+            <span class="mq-lead" aria-hidden="true"><b class="mq-rank">${pos + 1}</b><span class="mq-grip" title="Тяните за ручку">${GRIP}</span></span>
+            ${coverHTML(g)}
             <span class="mq-main">
                 <span class="mq-title" title="${E(g.title)}">${E(g.title)}</span>
                 <span class="mq-meta"><span class="mq-plat" style="--pc:${meta.color}">${E(meta.code)}</span><span class="mq-stt" style="color:${sCol(g)}" title="${sLbl(g)}">${st === 'completed' ? '🔁 Перепрохождение' : sIco(g) + (st === 'unfinished' ? ' ' + sLbl(g) : '')}</span></span>
                 ${resume ? `<span class="mq-resume" title="${E(resume)}">⏸ Остановился: ${E(resume)}</span>` : ''}
             </span>
             <span class="mq-btns">
-                <button type="button" data-mq="left" aria-label="В тир «${tierIdx > 0 ? TIERS[tierIdx - 1].label : ''}»" title="В предыдущий тир"${tierIdx === 0 ? ' disabled' : ''}>◀</button>
-                <button type="button" data-mq="up" aria-label="Выше" title="Выше"${pos === 0 ? ' disabled' : ''}>▲</button>
-                <button type="button" data-mq="down" aria-label="Ниже" title="Ниже"${pos === total - 1 ? ' disabled' : ''}>▼</button>
-                <button type="button" data-mq="right" aria-label="В тир «${tierIdx < 2 ? TIERS[tierIdx + 1].label : ''}»" title="В следующий тир"${tierIdx === 2 ? ' disabled' : ''}>▶</button>
-                ${rm ? '<button type="button" data-mq="remove" aria-label="Убрать из очереди" title="Убрать из очереди" class="is-x">✕</button>' : ''}
+                <button type="button" data-mq="left" aria-label="В тир «${tierIdx > 0 ? TIERS[tierIdx - 1].label : ''}»" title="В предыдущий тир"${tierIdx === 0 ? ' disabled' : ''}>${ICON.left}</button>
+                <button type="button" data-mq="up" class="mq-b-ord" aria-label="Выше" title="Выше"${pos === 0 ? ' disabled' : ''}>${ICON.up}</button>
+                <button type="button" data-mq="down" class="mq-b-ord" aria-label="Ниже" title="Ниже"${pos === total - 1 ? ' disabled' : ''}>${ICON.down}</button>
+                <button type="button" data-mq="right" aria-label="В тир «${tierIdx < 2 ? TIERS[tierIdx + 1].label : ''}»" title="В следующий тир"${tierIdx === 2 ? ' disabled' : ''}>${ICON.right}</button>
+                ${rm ? `<button type="button" data-mq="remove" aria-label="Убрать из очереди" title="Убрать из очереди" class="is-x">${ICON.x}</button>` : ''}
             </span>
         </li>`;
     }
 
     function candHTML(g) {
-        const meta = G().platMeta ? G().platMeta(g.platform) : { code: '', color: '#9ca3af' };
-        const src = imgOf(g);
+        const meta = metaOf(g);
         return `<li class="mq-cand" data-id="${g.id}" tabindex="0" role="listitem" aria-label="${E(g.title)}. ${sLbl(g)}. Перетащите в колонку или нажмите 1, 2, 3 — Сначала, Потом, Когда-нибудь">
-            <span class="mq-cov">${src ? `<img src="${E(src)}" alt="" loading="lazy" draggable="false">` : '🎮'}</span>
+            ${coverHTML(g)}
             <span class="mq-main"><span class="mq-title" title="${E(g.title)}">${E(g.title)}</span>
                 <span class="mq-meta"><span class="mq-plat" style="--pc:${meta.color}">${E(meta.code)}</span><span class="mq-stt" style="color:${sCol(g)}">${sIco(g)} ${sLbl(g)}</span></span></span>
         </li>`;
@@ -161,7 +199,7 @@
     }
     function candInner() {
         const cand = candidates();
-        const hint = cand.length ? 'Тяните игру в нужную колонку ниже ↓'
+        const hint = cand.length ? `Показано <b>${cand.length}</b> · тяните игру в нужную колонку ниже ↓`
             : (addQ.trim() ? 'Ничего не нашлось 🤷' : addScope === 'done' ? 'Нет пройденных игр, которых ещё нет в очереди.' : addScope === 'all' ? 'Все игры уже в очереди 👌' : 'Все подходящие игры уже в очереди 👌 — загляните во вкладку «Пройденные» или «Все».');
         return `<p class="mq-hint">${hint}</p>${cand.length ? `<ul class="mq-candlist" role="list">${cand.map(candHTML).join('')}</ul>` : ''}`;
     }
@@ -177,6 +215,13 @@
         if (!all.length) { b.classList.add('hidden'); return; }
         b.classList.remove('hidden');
 
+        // запоминаем прокрутку списков и поле поиска — после перерисовки всё остаётся на своих местах
+        const keep = {};
+        b.querySelectorAll('.mq-list').forEach(l => { keep[l.dataset.tier] = l.scrollTop; });
+        const cl = b.querySelector('.mq-candlist'); const candTop = cl ? cl.scrollTop : 0;
+        const act = document.activeElement;
+        const searchHad = act && act.id === 'mq-q' && b.contains(act) ? [act.selectionStart, act.selectionEnd] : null;
+
         const counts = TIERS.map(t => queueOf(t.k).length);
         const total = counts.reduce((a, c) => a + c, 0);
         const fams = FAMS.filter(f => all.some(g => !g.hidden && famOf(g) === f) || p.plat === f);
@@ -185,8 +230,8 @@
 
         b.classList.toggle('is-closed', !p.open);
         const pills = total
-            ? TIERS.map((t, i) => `<span class="mq-pill" style="--tc:${t.color}" title="${t.label}">${t.ico} ${counts[i]}</span>`).join('')
-            : '<span class="mq-empty">пока пусто</span>';
+            ? TIERS.map((t, i) => `<span class="mq-pill${counts[i] ? '' : ' is-zero'}" style="--tc:${t.color}" title="${t.label}">${t.ico} ${counts[i]}</span>`).join('')
+            : '<span class="mq-empty">пока пусто — нажмите «Добавить»</span>';
         const fresh = addFresh; addFresh = false;
         b.innerHTML = `
             <div class="mq-head">
@@ -199,25 +244,34 @@
                 <button type="button" class="mq-add${addOpen ? ' is-on' : ''}" data-mq="add" aria-expanded="${addOpen}">${addOpen ? '✕ Закрыть' : '＋ Добавить'}</button>
             </div>
             <div class="mq-collapse"><div class="mq-clip"><div class="mq-body" id="mq-body">
-                ${fams.length > 1 || p.plat ? `<div class="mq-filters" role="group" aria-label="Платформа">${chip('', 'Все', !p.plat)}${fams.map(f => chip(f, famName(f), p.plat === f)).join('')}</div>` : ''}
+                ${fams.length > 1 || p.plat ? `<div class="mq-filters mq-seg" role="group" aria-label="Платформа">${chip('', 'Все', !p.plat)}${fams.map(f => chip(f, famName(f), p.plat === f)).join('')}</div>` : ''}
                 ${addOpen ? `<div class="mq-addpanel${fresh ? ' is-fresh' : ''}">
                     <div class="mq-tools">
                         <label class="mq-search"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M13.5 13.5L17 17"/></svg>
                             <input type="search" id="mq-q" value="${E(addQ)}" placeholder="Найти игру…" autocomplete="off" spellcheck="false" aria-label="Поиск игры"></label>
-                        <div class="mq-scopes" role="group" aria-label="Какие игры показывать">${SCOPES.map(sc => `<button type="button" class="mq-chip${addScope === sc.k ? ' is-on' : ''}" data-mq="scope" data-v="${sc.k}" aria-pressed="${addScope === sc.k}">${sc.label}</button>`).join('')}</div>
+                        <div class="mq-scopes mq-seg" role="group" aria-label="Какие игры показывать">${SCOPES.map(sc => `<button type="button" class="mq-chip${addScope === sc.k ? ' is-on' : ''}" data-mq="scope" data-v="${sc.k}" aria-pressed="${addScope === sc.k}">${sc.label}</button>`).join('')}</div>
                     </div>
                     <div class="mq-cands" id="mq-cands">${candInner()}</div></div>` : ''}
                 <div class="mq-cols">
                     ${TIERS.map((t, ti) => {
                         const list = shownOf(t.k);
                         return `<section class="mq-col" data-tier="${t.k}" style="--tc:${t.color}" aria-label="${t.label}">
-                            <h4 class="mq-ch"><i class="mq-ci" aria-hidden="true">${t.ico}</i><span>${t.label}</span><em>${list.length}${list.length !== counts[ti] ? ' / ' + counts[ti] : ''}</em></h4>
+                            <h4 class="mq-ch"><i class="mq-ci" aria-hidden="true">${t.ico}</i><span class="mq-cn"><span>${t.label}</span><small>${t.sub}</small></span><em>${list.length}${list.length !== counts[ti] ? ' / ' + counts[ti] : ''}</em></h4>
                             <ul class="mq-list" role="list" data-tier="${t.k}" data-ico="${t.ico}">${list.map((g, i) => rowHTML(g, i, list.length, ti)).join('')}</ul>
                         </section>`;
                     }).join('')}
                 </div>
             </div></div></div>`;
 
+        b.querySelectorAll('.mq-list').forEach(l => { if (keep[l.dataset.tier]) l.scrollTop = keep[l.dataset.tier]; });
+        const nl = b.querySelector('.mq-candlist'); if (nl && candTop) nl.scrollTop = candTop;
+        if (searchHad) { const q = $('mq-q'); if (q) { q.focus({ preventScroll: true }); try { q.setSelectionRange(searchHad[0], searchHad[1]); } catch (_) {} } }
+
+        if (landedId != null) {                                 // «приземление» только что перенесённой игры
+            const r = b.querySelector(`.mq-row[data-id="${landedId}"]`);
+            landedId = null;
+            if (r) r.classList.add('is-landed');
+        }
         if (focusId != null) {
             const r = b.querySelector(`.mq-row[data-id="${focusId}"]`);
             focusId = null;
@@ -226,6 +280,8 @@
     }
 
     /* ---------- события ---------- */
+    function refreshCands() { const c = $('mq-cands'); if (c) c.innerHTML = candInner(); }
+
     function bind() {
         box.addEventListener('click', e => {
             if (noClick) return;
@@ -259,14 +315,24 @@
         box.addEventListener('input', e => {
             if (!e.target || e.target.id !== 'mq-q') return;
             addQ = e.target.value;
-            const c = $('mq-cands');
-            if (c) c.innerHTML = candInner();
+            refreshCands();
         });
+
+        // обложка не загрузилась — показываем цветную плашку с буквой
+        box.addEventListener('error', e => {
+            const im = e.target;
+            if (!im || im.tagName !== 'IMG') return;
+            const cov = im.closest('.mq-cov'), r = im.closest('.mq-row, .mq-cand'), g = r && byId(r.dataset.id);
+            if (!cov || !g) return;
+            cov.classList.add('is-ph');
+            cov.style.setProperty('--h', hueOf(g.title));
+            cov.textContent = initialOf(g);
+        }, true);
 
         // с клавиатуры
         box.addEventListener('keydown', e => {
             if (e.target && e.target.id === 'mq-q') {
-                if (e.key === 'Escape' && addQ) { e.preventDefault(); addQ = ''; e.target.value = ''; const c = $('mq-cands'); if (c) c.innerHTML = candInner(); }
+                if (e.key === 'Escape' && addQ) { e.preventDefault(); addQ = ''; e.target.value = ''; refreshCands(); }
                 return;
             }
             const cd = e.target.closest && e.target.closest('.mq-cand');
@@ -286,15 +352,15 @@
             else if (k === 'Delete' || k === 'Backspace') { const g = byId(id); if (g && removable(g)) { e.preventDefault(); remove(id); } }
         });
 
-        // перетаскивание: мышью — за всю карточку, на телефоне — за ⠿
+        // перетаскивание: мышью — за всю карточку, на телефоне — за ручку (в «Добавить» — за обложку)
         box.addEventListener('pointerdown', e => {
             if (drag || e.button > 0) return;
             const row = e.target.closest('.mq-row, .mq-cand');
             if (!row || e.target.closest('button, input')) return;
-            const grip = e.target.closest('.mq-grip, .mq-cand .mq-cov');   // на телефоне игру из списка тянем за обложку
+            const grip = e.target.closest('.mq-lead, .mq-cand .mq-cov');
             if (e.pointerType === 'touch' && !grip) return;
             const r = row.getBoundingClientRect();
-            drag = { row, id: Number(row.dataset.id), pid: e.pointerId, sx: e.clientX, sy: e.clientY, offX: e.clientX - r.left, offY: e.clientY - r.top, w: r.width, h: r.height, on: false, ghost: null, ph: null, col: null };
+            drag = { row, id: Number(row.dataset.id), pid: e.pointerId, sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, offX: e.clientX - r.left, offY: e.clientY - r.top, w: r.width, h: r.height, on: false, ghost: null, ph: null, raf: 0, cand: row.classList.contains('mq-cand') };
             try { (grip || row).setPointerCapture(e.pointerId); } catch (_) {}
             document.addEventListener('pointermove', onMove);
             document.addEventListener('pointerup', onUp);
@@ -303,13 +369,25 @@
         });
     }
 
-    function startDrag(e) {
+    // плавное «расступание» карточек: запоминаем положение, меняем DOM, проигрываем сдвиг
+    function flip(change) {
+        const els = [...box.querySelectorAll('.mq-row:not(.is-drag)')];
+        const before = els.map(el => el.getBoundingClientRect().top);
+        change();
+        if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        els.forEach((el, i) => {
+            const dy = before[i] - el.getBoundingClientRect().top;
+            if (Math.abs(dy) > 1 && el.animate) el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
+        });
+    }
+
+    function startDrag() {
         const d = drag, row = d.row;
         d.on = true;
         const col = row.closest('.mq-col');
-        d.cand = row.classList.contains('mq-cand');
         d.ghost = row.cloneNode(true);
         d.ghost.classList.add('mq-ghost');
+        d.ghost.classList.remove('is-landed');
         d.ghost.removeAttribute('tabindex');
         d.ghost.style.cssText = `width:${d.w}px;--tc:${col ? getComputedStyle(col).getPropertyValue('--tc') : '#c4b5fd'}`;
         document.body.appendChild(d.ghost);
@@ -320,28 +398,61 @@
         row.classList.add(d.cand ? 'is-lift' : 'is-drag');
         box.classList.add('is-dragging');
         document.body.classList.add('mq-grabbing');
+        d.raf = requestAnimationFrame(tick);
     }
-    function onMove(e) {
+
+    // положение призрака, подсветка колонки и метки вставки
+    function place() {
         const d = drag;
-        if (!d || e.pointerId !== d.pid) return;
-        if (!d.on) {
-            if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 6) return;
-            startDrag(e);
-        }
-        e.preventDefault();
-        d.ghost.style.left = (e.clientX - d.offX) + 'px';
-        d.ghost.style.top = (e.clientY - d.offY) + 'px';
-        const el = document.elementFromPoint(e.clientX, e.clientY);
+        if (!d || !d.on) return;
+        d.ghost.style.left = (d.x - d.offX) + 'px';
+        d.ghost.style.top = (d.y - d.offY) + 'px';
+        const el = document.elementFromPoint(d.x, d.y);
         const col = el && el.closest ? el.closest('.mq-col') : null;
         box.querySelectorAll('.mq-col.is-over').forEach(c => { if (c !== col) c.classList.remove('is-over'); });
-        if (!col) { if (d.cand) d.ph.remove(); return; }   // мимо колонок: из списка «Добавить» — ничего не делаем
+        if (!col) { if (d.cand && d.ph.parentElement) flip(() => d.ph.remove()); return; }   // мимо колонок: из «Добавить» — ничего не делаем
         col.classList.add('is-over');
         d.ghost.style.setProperty('--tc', getComputedStyle(col).getPropertyValue('--tc'));
         const list = col.querySelector('.mq-list');
         const rows = [...list.querySelectorAll('.mq-row:not(.is-drag)')];
-        const next = rows.find(r => { const b = r.getBoundingClientRect(); return e.clientY < b.top + b.height / 2; });
-        if (next) { if (d.ph.nextElementSibling !== next || d.ph.parentElement !== list) list.insertBefore(d.ph, next); }
-        else if (d.ph.parentElement !== list || d.ph.nextElementSibling) list.appendChild(d.ph);
+        const next = rows.find(r => { const b = r.getBoundingClientRect(); return d.y < b.top + b.height / 2; });
+        if (next) { if (d.ph.nextElementSibling !== next || d.ph.parentElement !== list) flip(() => list.insertBefore(d.ph, next)); }
+        else if (d.ph.parentElement !== list || d.ph.nextElementSibling) flip(() => list.appendChild(d.ph));
+    }
+
+    // автопрокрутка у краёв экрана и у краёв списков
+    function tick() {
+        const d = drag;
+        if (!d || !d.on) return;
+        let moved = false;
+        const edge = 70, vh = window.innerHeight;
+        let dy = 0;
+        if (d.y < edge) dy = -Math.ceil((edge - d.y) / 5);
+        else if (d.y > vh - edge) dy = Math.ceil((d.y - (vh - edge)) / 5);
+        if (dy) { const y0 = window.scrollY; window.scrollBy(0, dy); moved = window.scrollY !== y0; }
+        const el = document.elementFromPoint(d.x, d.y);
+        const sc = el && el.closest ? el.closest('.mq-list, .mq-candlist') : null;
+        if (sc && sc.scrollHeight > sc.clientHeight + 1) {
+            const r = sc.getBoundingClientRect(), e2 = 38;
+            let ly = 0;
+            if (d.y < r.top + e2) ly = -Math.ceil((r.top + e2 - d.y) / 3);
+            else if (d.y > r.bottom - e2) ly = Math.ceil((d.y - (r.bottom - e2)) / 3);
+            if (ly) { const t0 = sc.scrollTop; sc.scrollTop += ly; if (sc.scrollTop !== t0) moved = true; }
+        }
+        if (moved) place();
+        d.raf = requestAnimationFrame(tick);
+    }
+
+    function onMove(e) {
+        const d = drag;
+        if (!d || e.pointerId !== d.pid) return;
+        d.x = e.clientX; d.y = e.clientY;
+        if (!d.on) {
+            if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 6) return;
+            startDrag();
+        }
+        e.preventDefault();
+        place();
     }
     function endDrag() {
         const d = drag;
@@ -351,6 +462,7 @@
         document.removeEventListener('keydown', onKey, true);
         document.body.classList.remove('mq-grabbing');
         if (d) {
+            cancelAnimationFrame(d.raf);
             d.ghost && d.ghost.remove();
             d.row && d.row.classList.remove('is-drag', 'is-lift');
             box && box.classList.remove('is-dragging');
@@ -371,7 +483,7 @@
         d.ph.remove();
         endDrag();
         noClick = true; setTimeout(() => { noClick = false; }, 0);   // клик, который браузер шлёт после отпускания, не должен открывать игру
-        focusId = id;
+        focusId = null;
         if (tier) move(id, tier, beforeId); else render();
     }
     function onCancel() {
