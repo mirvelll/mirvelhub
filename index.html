@@ -21,7 +21,8 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&family=Unbounded:wght@700;800&display=swap&subset=cyrillic" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&family=Unbounded:wght@700;800&display=swap&subset=cyrillic" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&family=Unbounded:wght@700;800&display=swap&subset=cyrillic" rel="stylesheet"></noscript>
 
     <link rel="stylesheet" href="css/style.css?v=20.49">
     <link rel="stylesheet" href="css/polish.css?v=20.66">
@@ -1095,6 +1096,6 @@
 
     <!-- Скрипты подключаются по порядку (общая глобальная область видимости) -->
     <!-- 00-storage.js открывает IndexedDB, читает данные и сам подгружает остальные скрипты по порядку (список — в нём) -->
-    <script src="js/00-storage.js?v=20.82"></script>
+    <script src="js/00-storage.js?v=20.83"></script>
 </body>
 </html>
