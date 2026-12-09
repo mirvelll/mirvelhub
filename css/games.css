@@ -564,3 +564,8 @@ body.mq-grabbing { user-select: none; -webkit-user-select: none; }
     .mq-cn small { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .mq, .mq *, .mq-collapse { transition: none !important; animation: none !important; } }
+
+/* заметка и бейдж коопа в очереди */
+.mq-note { font-size: 10.5px; font-weight: 600; color: #fde68a; background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.22); border-radius: 7px; padding: 1px 6px; max-width: 100%; width: fit-content; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.mq-note:hover { background: rgba(251, 191, 36, 0.2); }
+.mq-coop { font-size: 11px; line-height: 1; margin-left: 2px; }
