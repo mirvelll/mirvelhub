@@ -569,3 +569,33 @@ body.mq-grabbing { user-select: none; -webkit-user-select: none; }
 .mq-note { font-size: 10.5px; font-weight: 600; color: #fde68a; background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.22); border-radius: 7px; padding: 1px 6px; max-width: 100%; width: fit-content; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 .mq-note:hover { background: rgba(251, 191, 36, 0.2); }
 .mq-coop { font-size: 11px; line-height: 1; margin-left: 2px; }
+
+/* часы, дубли, кубик */
+.mq-hrs { font-size: 10px; font-weight: 700; color: #9ca3af; margin-left: 2px; white-space: nowrap; }
+.mq-dup { font-size: 10px; font-weight: 700; color: #fdba74; background: rgba(251, 146, 60, 0.12); border-radius: 6px; padding: 0 5px; margin-left: 2px; white-space: nowrap; }
+.mq-dice { margin-right: 6px; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.16); box-shadow: none; color: #e5e7eb; }
+
+/* оценка времени и предупреждение о перегрузе */
+.mq-eta { font-size: 10px; font-weight: 800; color: #93c5fd; background: rgba(96, 165, 250, 0.12); border-radius: 6px; padding: 0 5px; margin-left: 2px; white-space: nowrap; }
+.mq-over { color: #fdba74; font-weight: 800; }
+.mq-xtra { display: block; color: #93c5fd; font-weight: 700; }
+
+/* срок и полоса «Сейчас играю» */
+.mq-due { font-size: 10px; font-weight: 800; color: #d1d5db; background: rgba(255, 255, 255, 0.08); border-radius: 6px; padding: 0 5px; margin-left: 2px; white-space: nowrap; }
+.mq-due.is-soon { color: #fde68a; background: rgba(251, 191, 36, 0.16); }
+.mq-due.is-late { color: #fecaca; background: rgba(239, 68, 68, 0.22); }
+.mq-now { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; padding: 8px 10px; border-radius: 14px; background: linear-gradient(90deg, rgba(251, 191, 36, 0.1), rgba(255, 255, 255, 0.02)); border: 1px solid rgba(251, 191, 36, 0.22); }
+.mq-now-t { font-size: 11px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; color: #fbbf24; }
+.mq-now-i { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 4px; border-radius: 11px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.1); cursor: pointer; max-width: 260px; }
+.mq-now-i:hover { background: rgba(255, 255, 255, 0.11); }
+.mq-now-i .mq-cov { width: 26px; height: 34px; flex: none; }
+.mq-now-n { display: flex; flex-direction: column; min-width: 0; font-size: 12px; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mq-now-n small { font-size: 10px; font-weight: 600; color: #9ca3af; }
+.mq-now-ok { display: grid; place-items: center; width: 24px; height: 24px; flex: none; padding: 0; border: 0; border-radius: 8px; color: #86efac; background: rgba(34, 197, 94, 0.18); cursor: pointer; }
+.mq-now-ok:hover { background: rgba(34, 197, 94, 0.35); }
+
+/* производительность: у карточек в больших сетках размытие фона (backdrop-filter) убрано — на 200+ играх оно заново
+   считалось для каждой карточки в каждом кадре (под ними движется фон). Вид почти тот же: фон карточки чуть плотнее. */
+:is(#games-grid, #cd-grid, #vinyl-grid, #stuff-grid, #wishlist-grid) > .glass {
+    -webkit-backdrop-filter: none; backdrop-filter: none; background-color: rgba(255, 255, 255, 0.05);
+}
