@@ -22,6 +22,10 @@
         [W('ps ?1|psx|playstation ?1'), 'PlayStation 1', 1], [W('ps ?2|playstation ?2'), 'PlayStation 2', 1],
         [W('ps ?3|playstation ?3'), 'PlayStation 3', 1], [W('ps ?4|playstation ?4'), 'PlayStation 4', 1],
         [W('ps ?5|playstation ?5'), 'PlayStation 5', 1], [W('psp'), 'PSP', 1], [W('ps ?vita|vita'), 'PS Vita', 1],
+        [W('android|андроид|apk'), 'Android', 1], [W('ios|iphone|ipad|айфон|app ?store'), 'iOS', 1],
+        [W('battle\\.?net|бнет|blizzard'), 'Battle.net', 1], [W('ea ?app|origin'), 'EA App', 1],
+        [W('ubisoft(?: connect)?|uplay'), 'Ubisoft Connect', 1], [W('rockstar(?: launcher)?'), 'Rockstar Launcher', 1],
+        [W('itch\\.?io'), 'itch.io', 1], [W('xbox ?app|xbox ?pc|microsoft ?store|game ?pass ?pc'), 'Xbox App', 1],
         [W('xbox ?360'), 'Xbox 360', 1], [W('xbox ?one'), 'Xbox One', 1], [W('xbox ?series'), 'Xbox Series', 1], [W('xbox'), 'Xbox', 1],
         [W('gc|gamecube'), 'Nintendo GameCube', 1], [W('wii ?u'), 'Nintendo Wii U', 1], [W('wii'), 'Nintendo Wii', 1],
         [W('switch ?2'), 'Nintendo Switch 2', 1], [W('switch'), 'Nintendo Switch', 1],
@@ -47,8 +51,23 @@
         bundle: 'в\\s+наборе|в\\s+бандле|bundle',
         psplus: 'ps\\s*plus|psplus'
     };
+    /* Статус и «кооператив» — тоже можно написать в конце строки (только в режиме «Игра») */
+    const STATUS_WORDS = {
+        skipped: 'не\\s+в\\s+планах',
+        completed: 'пройден\\p{L}*|прошёл|прошел|completed|beaten',
+        playing: 'играю|в\\s+процессе|playing',
+        backlog: 'в\\s+планах|бэклог|backlog',
+        unfinished: 'недопройден\\p{L}*|не\\s+доигра\\p{L}*|unfinished',
+        dropped: 'заброшен\\p{L}*|бросил\\p{L}*|dropped',
+        online: 'онлайн(?:[\\s-]игра)?|online',
+        sandbox: 'песочниц\\p{L}*|sandbox',
+        app: 'приложение'
+    };
+    const COOP_WORD = 'коп|коопер\\p{L}*|co-?op';
     const SEP = '(?:\\s*[,;|]\\s*|\\s+)';
     const KIND_END = Object.fromEntries(Object.entries(KIND_WORDS).map(([k, src]) => [k, new RegExp(`${SEP}(?:${src})\\s*$`, 'iu')]));
+    const STATUS_END = Object.fromEntries(Object.entries(STATUS_WORDS).map(([k, src]) => [k, new RegExp(`${SEP}(?:${src})\\s*$`, 'iu')]));
+    const COOP_END = new RegExp(`${SEP}(?:${COOP_WORD})\\s*$`, 'iu');
     /* часы: «2.1 часа», «10 ч», «5h», «сыграно 3.5», «2 часа сыграно» — любые дроби, не только .5 */
     const HOURS_END = new RegExp(`${SEP}(?:(?:сыграно|наиграно)\\s*)?(\\d+(?:[.,]\\d+)?)\\s*(?:ч(?![\\p{L}\\d])|час\\p{L}*|h(?![\\p{L}\\d])|hrs?(?![\\p{L}\\d])|hours?(?![\\p{L}\\d]))(?:\\s*(?:сыграно|наиграно))?\\s*$`, 'iu');
     const HOURS_WORD_END = new RegExp(`${SEP}(?:сыграно|наиграно)\\s*(\\d+(?:[.,]\\d+)?)\\s*$`, 'iu');
@@ -74,6 +93,47 @@
         games: 'Одна строка — одна игра: «Название платформа (год), цена». Платформа, регион и «digital» читаются из текста: «Silent Hill 2 ps2 PAL (2001), 900». Что не указано в строке — берётся из полей выше. Цена: «900», «~900» (примерная). Вместо цены можно написать «бесплатно», «подарок», «семья», «активировано кодом», «не помню» или «в наборе». Часы: «2.1 часа», «10 ч». Ачивки: «16/17» (получено/всего) или «платина». Набор: строка «Набор: Сталкер Трилогия steam, 95», под ней игры набора по одной в строке, пустая строка — конец набора. Цена набора считается один раз; если цены не помнишь — просто не пиши её.',
         other: 'Одна строка — одна позиция: «Исполнитель - Название, цена». Год — в скобках: (1991). Цена: «650», «~650» (примерная), «бесплатно», «подарок», «не помню», «в наборе».'
     };
+    /* Памятка для режима «Игра»: показывается в окне (её удобно скринить и отправлять ИИ) и копируется текстом одной кнопкой */
+    const CHEAT = {
+        title: 'Формат списка игр',
+        intro: 'Одна строка — одна игра. Всё, что не указано в строке, берётся из полей выше.',
+        pattern: 'Название платформа регион (год), цена, часы, ачивки, статус, коп',
+        plats: [
+            ['PlayStation', 'ps1 (psx), ps2, ps3, ps4, ps5, psp, vita'],
+            ['Xbox', 'xbox, xbox 360, xbox one, xbox series, xbox app (xbox pc, microsoft store)'],
+            ['Nintendo', 'switch, switch 2, wii, wii u, gc, ds, 3ds, n64, snes, gb, gba'],
+            ['Sega', 'dreamcast, mega drive, saturn'],
+            ['ПК', 'pc (диск), steam, epic, gog, battle.net, ea app, ubisoft, rockstar, itch.io'],
+            ['Телефон', 'android (андроид), ios (iphone, айфон)']
+        ],
+        rows: [
+            ['Регион', 'PAL, NTSC-U, NTSC-J, NTSC, region free (у Steam и телефона региона нет)'],
+            ['Год', 'в скобках: (2001)'],
+            ['Цена', '900 или ~900 (примерная). Вместо цены: бесплатно, подарок, семья, активировано кодом, не помню, в наборе, ps plus'],
+            ['Часы', '2.1 часа, 10 ч, 5h'],
+            ['Ачивки', '16/17 (получено/всего) или платина'],
+            ['Статус', 'в конце строки: пройдено, играю, в планах, недопройдено, заброшено, онлайн, песочница, не в планах, приложение'],
+            ['Кооператив', 'в конце строки: коп (или coop)'],
+            ['Digital', 'слово digital / цифровая (для Steam, Epic, GOG, телефона и т.п. ставится само)']
+        ],
+        set: 'Набор: строка «Набор: Сталкер Трилогия steam, 95», под ней игры набора по одной в строке, пустая строка — конец набора. Цена набора считается один раз; если цену не помнишь — не пиши её.',
+        examples: 'Silent Hill 2 ps2 PAL (2001), 900\nHades steam, бесплатно, 2.1 ч, 16/17, пройдено\nGenshin Impact android, бесплатно, онлайн\nIt Takes Two ps5, ~1200, коп, в планах\n\nНабор: Сталкер Трилогия steam, 95\nS.T.A.L.K.E.R.: Shadow of Chernobyl\nS.T.A.L.K.E.R.: Call of Pripyat'
+    };
+    const cheatText = () => [
+        'Преврати мой список игр в строки такого формата. Ответь только строками, без нумерации, markdown и пояснений.',
+        CHEAT.intro, 'Шаблон: ' + CHEAT.pattern,
+        'Платформы (пиши одним из этих слов): ' + CHEAT.plats.map(([n, v]) => n + ': ' + v).join('; ') + '.',
+        ...CHEAT.rows.map(([n, v]) => n + ': ' + v + '.'),
+        CHEAT.set, 'Примеры:\n' + CHEAT.examples
+    ].join('\n');
+    const cheatHTML = () => `<div class="qa-cheat">
+        <div class="qa-cheat-h"><b>📋 ${esc(CHEAT.title)}</b><button type="button" id="qa-copy-help" class="qa-copy">Скопировать для ИИ</button></div>
+        <p>${esc(CHEAT.intro)}</p>
+        <p class="qa-pattern">${esc(CHEAT.pattern)}</p>
+        <dl><dt>Платформа</dt><dd>${CHEAT.plats.map(([n, v]) => `<span class="qa-pl"><i>${esc(n)}</i> ${esc(v)}</span>`).join('')}<span class="qa-pl">не нашлось → «Другое» (или то, что выбрано в поле выше)</span></dd>
+        ${CHEAT.rows.map(([n, v]) => `<dt>${esc(n)}</dt><dd>${esc(v)}</dd>`).join('')}
+        <dt>Набор</dt><dd>${esc(CHEAT.set)}</dd></dl>
+        <pre class="qa-ex">${esc(CHEAT.examples)}</pre></div>`;
     const HOLDER = {
         auto: 'Nirvana - Nevermind, 650\nKendrick Lamar - GNX LP, 1800\nSilent Hill 2 ps2, 900',
         games: 'Silent Hill 2 ps2 PAL (2001), 900, 12/48\nZelda: Tears of the Kingdom switch, ~1800\nHades steam, бесплатно, 2.1 ч, 16/17\nPortal 2 steam, семья, 51/51\n\nНабор: Сталкер Трилогия steam, 95\nS.T.A.L.K.E.R.: Shadow of Chernobyl\nS.T.A.L.K.E.R.: Clear Sky\nS.T.A.L.K.E.R.: Call of Pripyat',
@@ -91,7 +151,7 @@
     function parseLine(raw, mode, isSetName) {
         let s = raw.trim();
         if (!s) return null;
-        let url = '', price = 0, year = '', approx = false, kind = '', region = '', digital = false, hours = 0, hadPrice = false;
+        let url = '', price = 0, year = '', approx = false, kind = '', region = '', digital = false, hours = 0, hadPrice = false, status = '', coop = false;
         s = s.replace(/https?:\/\/\S+/i, m => { url = m; return ' '; });
 
         /* ачивки / трофеи: «16/17», «ачивки 16/17», «трофеи 3/50», «платина» — в любом месте строки (только для игр) */
@@ -127,6 +187,11 @@
                     const m = s.match(KIND_END[k]);
                     if (m) { kind = k; s = s.slice(0, m.index); hit = true; break; }
                 }
+            }
+            if (hit) continue;
+            if (mode === 'games') {
+                if (!status) for (const k in STATUS_END) { const m = s.match(STATUS_END[k]); if (m) { status = k; s = s.slice(0, m.index); hit = true; break; } }
+                if (!hit && !coop) { const m = s.match(COOP_END); if (m) { coop = true; s = s.slice(0, m.index); hit = true; } }
             }
             if (hit) continue;
             if (!hours && (mode === 'auto' || mode === 'games')) {
@@ -183,7 +248,7 @@
             category = /худи|футболк|свитшот|кепк|куртк|толстовк|шапк|hoodie|shirt/.test(low) ? 'clothing'
                 : /наушник|плеер|проигрыват|колонк|кабел|усилит|turntable|headphone|speaker/.test(low) ? 'gear' : 'other';
         }
-        return { type, title, artist, price, year, url, platform, category, vinylHint, approx, kind, hadPrice, hours, region, digital, trophy, trophyDone, trophyTotal };
+        return { type, title, artist, price, year, url, platform, category, vinylHint, approx, kind, hadPrice, hours, region, digital, trophy, trophyDone, trophyTotal, status, coop };
     }
 
     const isDuplicate = p => (data[p.type] || []).some(x =>
@@ -199,6 +264,7 @@
                 price: p.price, condition: '', edition: '', url: p.url || '', rating: 0, digital: !!p.digital, img: '',
                 priceApprox: !!p.approx, ...kindFlags(p) };
             if (p.hours) g.hours = p.hours;
+            if (p.coop) g.coop = true;
             if (p.trophy) { g.trophy = p.trophy; g.trophyDone = p.trophyDone || 0; g.trophyTotal = p.trophyTotal || 0; }
             if (p.status) {
                 g.status = p.status;
@@ -248,7 +314,7 @@
             if (p.type === 'games') {
                 if (!p.platform && p.bundle && p.bundle.platform) p.platform = p.bundle.platform;   // платформа набора
                 if (!p.platform) p.platform = (useOpts && qaOpts.platform) || 'Другое';
-                if (useOpts) { p.region = p.region || qaOpts.region; p.status = qaOpts.status; }
+                if (useOpts) { p.region = p.region || qaOpts.region; p.status = p.status || qaOpts.status; }
                 if (NO_REGION.includes(p.platform)) p.region = '';                       // Steam: региона нет
                 if (useOpts && qaOpts.kind && !p.kind && !p.hadPrice) p.kind = qaOpts.kind;   // «Цена / как получена» из полей выше
                 if (p.kind === 'psplus' && !PS_RE.test(p.platform)) p.kind = '';             // «PS Plus» — только для PlayStation
@@ -285,7 +351,8 @@
         box.classList.toggle('hidden', !html);
         document.getElementById('qa-shop').classList.toggle('hidden', qaMode === 'games');   // у игр нет поля «где куплено»
         const kind = qaMode === 'games' ? 'games' : qaMode === 'auto' ? 'auto' : 'other';
-        document.getElementById('qa-help').textContent = HELP[kind];
+        const helpEl = document.getElementById('qa-help');
+        if (kind === 'games') helpEl.innerHTML = cheatHTML(); else helpEl.textContent = HELP[kind];
         document.getElementById('qa-text').placeholder = HOLDER[kind];
     }
     function readOpts() {
@@ -317,7 +384,7 @@
             <div id="qa-opts" class="hidden grid grid-cols-2 gap-3"></div>
             <textarea id="qa-text" rows="5" class="w-full bg-white/5 p-3.5 rounded-xl border border-white/10 text-white text-sm focus:outline-none"
                 placeholder="Nirvana - Nevermind, 650&#10;Kendrick Lamar - GNX LP, 1800&#10;Silent Hill 2 ps2, 900"></textarea>
-            <p id="qa-help" class="text-xs text-gray-500">Одна строка — одна позиция: «Исполнитель - Название, цена». «Авто» — это не ИИ, а простой разбор текста прямо в браузере, поэтому работает без интернета и на GitHub Pages. В этом режиме слова LP, винил, PS2, Switch сами определяют тип. Год — в скобках: (1991).</p>
+            <div id="qa-help" class="text-xs text-gray-500">Одна строка — одна позиция: «Исполнитель - Название, цена». «Авто» — это не ИИ, а простой разбор текста прямо в браузере, поэтому работает без интернета и на GitHub Pages. В этом режиме слова LP, винил, PS2, Switch сами определяют тип. Год — в скобках: (1991).</div>
             <div id="qa-preview" class="space-y-1.5" aria-live="polite"></div>
             <input id="qa-shop" placeholder="Где куплено (необязательно)" class="w-full bg-white/5 p-3 rounded-xl border border-white/10 text-white text-sm focus:outline-none">
             <div class="flex gap-2">
@@ -335,6 +402,12 @@
         const text = m.querySelector('#qa-text');
         text.addEventListener('input', debounce(renderPreview, 80));
         text.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); submit(); } });
+        m.querySelector('#qa-help').addEventListener('click', e => {
+            if (!e.target.closest('#qa-copy-help')) return;
+            const done = () => showToast('Памятка скопирована — вставь её ИИ вместе со своим списком', 'success');
+            try { navigator.clipboard.writeText(cheatText()).then(done, () => showToast('Не удалось скопировать — сделай скриншот памятки', 'error')); }
+            catch (_) { showToast('Не удалось скопировать — сделай скриншот памятки', 'error'); }
+        });
         m.querySelector('#qa-submit').onclick = submit;
         m.querySelector('#qa-undo').onclick = undoLast;
         m.querySelector('#qa-opts').addEventListener('change', e => { readOpts(); if (e.target.id === 'qa-o-platform') renderOpts(); renderPreview(); });   // у Steam поле «Регион» пропадает
@@ -356,7 +429,7 @@
                     <span class="font-mono text-cyan-400 shrink-0">${esc(setPriceText(p))}</span></div>`;
             }
             if (p.error) return `<div class="qa-row is-error">⚠️ Не удалось разобрать: ${esc(p.raw)}</div>`;
-            const tags = [p.platform, p.region, p.digital ? '☁️' : '', p.status ? STATUS_LABEL[p.status] : '', p.year, p.hours ? p.hours + ' ч' : '', p.trophy ? (p.trophyTotal ? `🏆 ${p.trophyDone}/${p.trophyTotal}` : '🏆 100%') : ''].filter(Boolean).map(esc).join(' · ');
+            const tags = [p.platform, p.region, p.digital ? '☁️' : '', p.status ? STATUS_LABEL[p.status] : '', p.coop ? '🤝 коп' : '', p.year, p.hours ? p.hours + ' ч' : '', p.trophy ? (p.trophyTotal ? `🏆 ${p.trophyDone}/${p.trophyTotal}` : '🏆 100%') : ''].filter(Boolean).map(esc).join(' · ');
             return `<div class="qa-row"${p.bundle ? ' style="margin-left:14px"' : ''}><span aria-hidden="true">${ICON[p.type]}</span>
                  <span class="truncate flex-1">${esc(p.artist ? p.artist + ' — ' : '')}<b>${esc(p.title)}</b>${tags ? ' · ' + tags : ''}</span>
                  ${isDuplicate(p) ? '<span class="qa-dup">уже есть</span>' : ''}

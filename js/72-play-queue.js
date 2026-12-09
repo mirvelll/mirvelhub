@@ -40,7 +40,8 @@
     const ICON = {
         left: svg('<path d="M12.5 4.5L7 10l5.5 5.5"/>'), right: svg('<path d="M7.5 4.5L13 10l-5.5 5.5"/>'),
         up: svg('<path d="M4.5 12.5L10 7l5.5 5.5"/>'), down: svg('<path d="M4.5 7.5L10 13l5.5-5.5"/>'),
-        x: svg('<path d="M5 5l10 10M15 5L5 15"/>')
+        x: svg('<path d="M5 5l10 10M15 5L5 15"/>'),
+        note: svg('<path d="M13.5 3.5l3 3L7 16H4v-3z"/>')
     };
     const GRIP = '<svg viewBox="0 0 12 18" width="10" height="15" fill="currentColor" aria-hidden="true"><circle cx="3" cy="3" r="1.5"/><circle cx="9" cy="3" r="1.5"/><circle cx="3" cy="9" r="1.5"/><circle cx="9" cy="9" r="1.5"/><circle cx="3" cy="15" r="1.5"/><circle cx="9" cy="15" r="1.5"/></svg>';
 
@@ -71,6 +72,7 @@
     const removable = g => g.status !== 'unfinished';     // «Недопройдено» из очереди не убираются — меняйте статус игры
     const imgOf = g => { const v = String(g.img || ''); return /^data:image\//i.test(v) ? v : (typeof safeUrl === 'function' ? safeUrl(v) : ''); };
     const save = () => { try { persistData(); } catch (_) {} };
+    const noteOf = g => String(g.queueNote || '').trim();
     const tierLabel = k => (TIERS.find(t => t.k === k) || {}).label || '';
 
     /* ---------- голос для скринридеров ---------- */
@@ -119,10 +121,22 @@
         const t = TIER_KEYS[TIER_KEYS.indexOf(tierOf(g)) + dir];
         if (t) move(id, t, null);
     }
+    async function editNote(id) {
+        const g = byId(id); if (!g) return;
+        if (typeof window.mhPrompt !== 'function') return;
+        const v = await window.mhPrompt(`Заметка к «${g.title}» — почему она в очереди?`, { title: '💬 Заметка в очереди', value: noteOf(g), placeholder: 'ждём друга · после DLC · короткая на вечер · по скидке', maxLength: 120, okText: 'Сохранить' });
+        focusId = id;
+        if (v === null || v === undefined) { render(); return; }
+        const t = String(v).trim();
+        if (t) g.queueNote = t; else delete g.queueNote;
+        save();
+        say(t ? `Заметка к «${g.title}» сохранена` : `Заметка к «${g.title}» удалена`);
+        render();
+    }
     function remove(id) {
         const g = byId(id);
         if (!g || !removable(g)) return;
-        delete g.queueTier; delete g.queueOrder;
+        delete g.queueTier; delete g.queueOrder; delete g.queueNote;
         save();
         say(`«${g.title}» убрана из очереди`);
         render();
@@ -160,17 +174,20 @@
         const meta = metaOf(g);
         const resume = window.mhResumeOf ? window.mhResumeOf(g) : '';
         const st = g.status;
+        const note = noteOf(g);
         const t = TIERS[tierIdx];
         const rm = removable(g);
-        return `<li class="mq-row" data-id="${g.id}" tabindex="0" role="listitem" aria-label="${E(g.title)}. ${t.label}, ${pos + 1} из ${total}. Стрелки: вверх и вниз — порядок, влево и вправо — другой тир${rm ? ', Delete — убрать из очереди' : ''}">
+        return `<li class="mq-row" data-id="${g.id}" tabindex="0" role="listitem" aria-label="${E(g.title)}. ${t.label}, ${pos + 1} из ${total}. Стрелки: вверх и вниз — порядок, влево и вправо — другой тир${rm ? ', Delete — убрать из очереди' : ''}. N — заметка">
             <span class="mq-lead" aria-hidden="true"><b class="mq-rank">${pos + 1}</b><span class="mq-grip" title="Тяните за ручку">${GRIP}</span></span>
             ${coverHTML(g)}
             <span class="mq-main">
                 <span class="mq-title" title="${E(g.title)}">${E(g.title)}</span>
-                <span class="mq-meta"><span class="mq-plat" style="--pc:${meta.color}">${E(meta.code)}</span><span class="mq-stt" style="color:${sCol(g)}" title="${sLbl(g)}">${st === 'completed' ? '🔁 Перепрохождение' : sIco(g) + (st === 'unfinished' ? ' ' + sLbl(g) : '')}</span></span>
+                <span class="mq-meta"><span class="mq-plat" style="--pc:${meta.color}">${E(meta.code)}</span><span class="mq-stt" style="color:${sCol(g)}" title="${sLbl(g)}">${st === 'completed' ? '🔁 Перепрохождение' : sIco(g) + (st === 'unfinished' ? ' ' + sLbl(g) : '')}</span>${g.coop || st === 'online' ? '<span class="mq-coop" title="Можно играть с другом">🤝</span>' : ''}</span>
+                ${note ? `<span class="mq-note" data-mq="note" role="button" tabindex="-1" title="${E(note)} — нажмите, чтобы изменить">💬 ${E(note)}</span>` : ''}
                 ${resume ? `<span class="mq-resume" title="${E(resume)}">⏸ Остановился: ${E(resume)}</span>` : ''}
             </span>
             <span class="mq-btns">
+                <button type="button" data-mq="note" aria-label="${note ? 'Изменить заметку' : 'Добавить заметку'}" title="${note ? 'Изменить заметку' : 'Заметка: почему в очереди'}">${ICON.note}</button>
                 <button type="button" data-mq="left" aria-label="В тир «${tierIdx > 0 ? TIERS[tierIdx - 1].label : ''}»" title="В предыдущий тир"${tierIdx === 0 ? ' disabled' : ''}>${ICON.left}</button>
                 <button type="button" data-mq="up" class="mq-b-ord" aria-label="Выше" title="Выше"${pos === 0 ? ' disabled' : ''}>${ICON.up}</button>
                 <button type="button" data-mq="down" class="mq-b-ord" aria-label="Ниже" title="Ниже"${pos === total - 1 ? ' disabled' : ''}>${ICON.down}</button>
@@ -303,6 +320,7 @@
                     case 'right': focusId = id; shiftTier(id, 1); break;
                     case 'up': focusId = id; shift(id, -1); break;
                     case 'down': focusId = id; shift(id, 1); break;
+                    case 'note': editNote(id); break;
                     case 'remove': remove(id); break;
                 }
                 return;
@@ -348,6 +366,7 @@
             const k = e.key;
             if (k === 'ArrowUp' || k === 'ArrowDown') { e.preventDefault(); focusId = id; shift(id, k === 'ArrowUp' ? -1 : 1); }
             else if (k === 'ArrowLeft' || k === 'ArrowRight') { e.preventDefault(); focusId = id; shiftTier(id, k === 'ArrowLeft' ? -1 : 1); }
+            else if (k === 'n' || k === 'N' || k === 'т' || k === 'Т') { e.preventDefault(); editNote(id); }
             else if (k === 'Enter' && typeof window.openGameDetail === 'function') { e.preventDefault(); window.openGameDetail(id); }
             else if (k === 'Delete' || k === 'Backspace') { const g = byId(id); if (g && removable(g)) { e.preventDefault(); remove(id); } }
         });
