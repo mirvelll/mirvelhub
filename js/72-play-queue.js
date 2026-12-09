@@ -24,6 +24,7 @@
         { k: 'someday', label: 'Когда-нибудь', ico: '💤', color: '#94a3b8', sub: 'Когда дойдут руки' }
     ];
     const TIER_KEYS = TIERS.map(t => t.k);
+    const FIRST_LIMIT = 5;           // больше стольких игр в «Сначала» — мягко предупреждаем
     const ELIGIBLE = ['backlog', 'unfinished', 'playing'];
     const FAMS = ['ps', 'xbox', 'nin', 'pc', 'phone'];
     const FAM_LABEL = { pc: 'ПК' };
@@ -41,6 +42,7 @@
         left: svg('<path d="M12.5 4.5L7 10l5.5 5.5"/>'), right: svg('<path d="M7.5 4.5L13 10l-5.5 5.5"/>'),
         up: svg('<path d="M4.5 12.5L10 7l5.5 5.5"/>'), down: svg('<path d="M4.5 7.5L10 13l5.5-5.5"/>'),
         x: svg('<path d="M5 5l10 10M15 5L5 15"/>'),
+        play: svg('<path d="M7 4.5l8 5.5-8 5.5z"/>'), done: svg('<path d="M4.5 10.5l3.5 3.5 7.5-8"/>'),
         note: svg('<path d="M13.5 3.5l3 3L7 16H4v-3z"/>')
     };
     const GRIP = '<svg viewBox="0 0 12 18" width="10" height="15" fill="currentColor" aria-hidden="true"><circle cx="3" cy="3" r="1.5"/><circle cx="9" cy="3" r="1.5"/><circle cx="3" cy="9" r="1.5"/><circle cx="9" cy="9" r="1.5"/><circle cx="3" cy="15" r="1.5"/><circle cx="9" cy="15" r="1.5"/></svg>';
@@ -53,6 +55,7 @@
         if (!p || typeof p !== 'object' || Array.isArray(p)) p = data.queuePrefs = {};
         if (typeof p.open !== 'boolean') p.open = true;
         if (typeof p.plat !== 'string') p.plat = '';
+        if (p.who !== 'solo' && p.who !== 'coop') p.who = '';
         return p;
     };
     // в очередь попадают игры «В планах / Недопройдено / В процессе», а также любые, которые пользователь поставил сам
@@ -66,12 +69,53 @@
         return String(a.title || '').localeCompare(String(b.title || ''), 'ru');
     };
     const famOf = g => (G().familyOf ? G().familyOf(g.platform) : 'other');
-    const passPlat = g => !prefs().plat || famOf(g) === prefs().plat;
+    const isCoop = g => !!g.coop || g.status === 'online';
+    const passWho = g => !prefs().who || (prefs().who === 'coop' ? isCoop(g) : !isCoop(g));
+    const passPlat = g => (!prefs().plat || famOf(g) === prefs().plat) && passWho(g);
     const queueOf = tier => games().filter(g => eligible(g) && tierOf(g) === tier).sort(cmp);          // все, без фильтра платформы
     const shownOf = tier => queueOf(tier).filter(passPlat);
     const removable = g => g.status !== 'unfinished';     // «Недопройдено» из очереди не убираются — меняйте статус игры
     const imgOf = g => { const v = String(g.img || ''); return /^data:image\//i.test(v) ? v : (typeof safeUrl === 'function' ? safeUrl(v) : ''); };
     const save = () => { try { persistData(); } catch (_) {} };
+    // дубли: та же игра (по названию) уже стоит в очереди на другой платформе — подсказываем, не запрещаем
+    const normT = t => String(t || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+    let dupMap = {};
+    function buildDups() {
+        const by = {};
+        TIER_KEYS.forEach(k => queueOf(k).forEach(g => { (by[normT(g.title)] = by[normT(g.title)] || []).push(g); }));
+        dupMap = {};
+        Object.values(by).filter(a => a.length > 1).forEach(a => a.forEach(g => { dupMap[g.id] = a.filter(x => x.id !== g.id).map(x => metaOf(x).code || x.platform || '?'); }));
+    }
+    // оценка «сколько ещё играть» (часы): вводится в заметке как «~12ч», хранится в g.queueEta
+    const etaOf = g => { const n = Number(g.queueEta); return n > 0 ? n : 0; };
+    const fmtH = n => (Math.round(n * 10) / 10).toString().replace('.', ',');
+    const ETA_RE = /(?:^|\s)~\s*(\d+(?:[.,]\d+)?)\s*(?:ч|час\p{L}*|h)?\s*$/iu;
+    // срок: в заметке «до 20.01», «до 20.01.2027» или «до 2027-01-20» → g.queueDue (ISO)
+    const DUE_RE = /(?:^|\s)до\s+(\d{4}-\d{2}-\d{2}|\d{1,2}[./]\d{1,2}(?:[./]\d{2,4})?)\s*$/iu;
+    const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    function parseDue(raw) {
+        let y, m, d;
+        const a = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (a) { y = +a[1]; m = +a[2]; d = +a[3]; }
+        else {
+            const b = raw.split(/[./]/).map(Number); d = b[0]; m = b[1]; y = b[2];
+            const now = new Date();
+            if (!y) { y = now.getFullYear(); if (new Date(y, m - 1, d) < new Date(now.getFullYear(), now.getMonth(), now.getDate() - 180)) y++; }
+            else if (y < 100) y += 2000;
+        }
+        const dt = new Date(y, m - 1, d);
+        return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d ? iso(dt) : '';
+    }
+    const dueOf = g => /^\d{4}-\d{2}-\d{2}$/.test(g.queueDue || '') ? g.queueDue : '';
+    const dueDays = g => { const t = new Date(); return Math.round((new Date(dueOf(g) + 'T00:00:00') - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5); };
+    const MON = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+    const dueLabel = g => { const [y, m, d] = dueOf(g).split('-').map(Number); return `${d} ${MON[m - 1]}${y !== new Date().getFullYear() ? ' ' + y : ''}`; };
+    const dueHTML = g => {
+        if (!dueOf(g)) return '';
+        const n = dueDays(g), cls = n < 0 ? ' is-late' : n <= 3 ? ' is-soon' : '';
+        const t = n < 0 ? `просрочено на ${-n} дн.` : n === 0 ? 'сегодня' : `через ${n} дн.`;
+        return `<span class="mq-due${cls}" title="Срок: ${E(dueLabel(g))} — ${t}">📅 ${E(dueLabel(g))}</span>`;
+    };
     const noteOf = g => String(g.queueNote || '').trim();
     const tierLabel = k => (TIERS.find(t => t.k === k) || {}).label || '';
 
@@ -124,19 +168,58 @@
     async function editNote(id) {
         const g = byId(id); if (!g) return;
         if (typeof window.mhPrompt !== 'function') return;
-        const v = await window.mhPrompt(`Заметка к «${g.title}» — почему она в очереди?`, { title: '💬 Заметка в очереди', value: noteOf(g), placeholder: 'ждём друга · после DLC · короткая на вечер · по скидке', maxLength: 120, okText: 'Сохранить' });
+        const v = await window.mhPrompt(`Заметка к «${g.title}» — почему она в очереди?`, { title: '💬 Заметка в очереди', value: noteOf(g) + (etaOf(g) ? ' ~' + fmtH(etaOf(g)) + 'ч' : '') + (dueOf(g) ? ' до ' + dueOf(g) : ''), placeholder: 'ждём друга ~12ч до 20.01  (~ — часов играть, «до» — срок)', maxLength: 120, okText: 'Сохранить' });
         focusId = id;
         if (v === null || v === undefined) { render(); return; }
-        const t = String(v).trim();
+        let t = String(v).trim();
+        let eta = 0, due = '';
+        for (let i = 0; i < 2; i++) {                                  // «~12ч» и «до 20.01» — в любом порядке в конце
+            let m;
+            if (!due && (m = t.match(DUE_RE))) { due = parseDue(m[1]); t = t.slice(0, m.index).trim(); if (due) continue; }
+            if (!eta && (m = t.match(ETA_RE))) { eta = parseFloat(m[1].replace(',', '.')) || 0; t = t.slice(0, m.index).trim(); }
+        }
+        if (eta) g.queueEta = eta; else delete g.queueEta;
+        if (due) g.queueDue = due; else delete g.queueDue;
         if (t) g.queueNote = t; else delete g.queueNote;
         save();
         say(t ? `Заметка к «${g.title}» сохранена` : `Заметка к «${g.title}» удалена`);
         render();
     }
+    function setSt(id, v) {
+        if (typeof window.mhSetGameStatus === 'function') return window.mhSetGameStatus(id, v);
+        const g = byId(id); if (!g) return false; g.status = v; save(); return true;
+    }
+    function start(id) {
+        const g = byId(id); if (!g || !setSt(id, 'playing')) return;
+        focusId = id; say(`«${g.title}» — начал играть`);
+        if (typeof showToast === 'function') showToast(`Приятной игры: <strong>${E(g.title)}</strong> 🎮`);
+        render();
+    }
+    function finish(id) {
+        const g = byId(id); if (!g || !setSt(id, 'completed')) return;
+        delete g.queueTier; delete g.queueOrder; delete g.queueNote; delete g.queueEta; delete g.queueDue;      // прошёл — из очереди уходит (на перепрохождение можно добавить снова)
+        save(); say(`«${g.title}» пройдена и убрана из очереди`);
+        if (typeof showToast === 'function') showToast(`Пройдено: <strong>${E(g.title)}</strong> 🎉`, 'success');
+        render();
+    }
+    // «Что играть?» — случайная игра из самой приоритетной непустой колонки (с учётом фильтров)
+    function dice() {
+        const k = TIER_KEYS.find(t => shownOf(t).some(g => g.status !== 'completed'));
+        const pool = k ? shownOf(k).filter(g => g.status !== 'completed') : [];
+        if (!pool.length) { if (typeof showToast === 'function') showToast('В очереди пока нечего выбирать', 'info'); return; }
+        const g = pool[Math.floor(Math.random() * pool.length)];
+        if (!prefs().open) { prefs().open = true; save(); }
+        landedId = g.id; focusId = g.id;
+        say(`Сегодня играем: «${g.title}»`);
+        if (typeof showToast === 'function') showToast(`🎲 Сегодня: <strong>${E(g.title)}</strong>`);
+        render();
+        const r = box.querySelector(`.mq-row[data-id="${g.id}"]`);
+        if (r && r.scrollIntoView) r.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
     function remove(id) {
         const g = byId(id);
         if (!g || !removable(g)) return;
-        delete g.queueTier; delete g.queueOrder; delete g.queueNote;
+        delete g.queueTier; delete g.queueOrder; delete g.queueNote; delete g.queueEta; delete g.queueDue; delete g.queueEta;
         save();
         say(`«${g.title}» убрана из очереди`);
         render();
@@ -170,6 +253,15 @@
     }
     const metaOf = g => (G().platMeta ? G().platMeta(g.platform) : { code: '', color: '#9ca3af' });
 
+    // игры «В процессе» — отдельной полосой над колонками, независимо от того, стоят ли они в тирах
+    function nowHTML() {
+        const list = games().filter(g => !g.hidden && g.status === 'playing' && passPlat(g));
+        if (!list.length) return '';
+        return `<div class="mq-now" role="group" aria-label="Сейчас играю"><span class="mq-now-t">▶ Сейчас играю</span>${list.map(g => `
+            <div class="mq-now-i" data-id="${g.id}" role="button" tabindex="0" title="${E(g.title)}">${coverHTML(g)}
+                <span class="mq-now-n">${E(g.title)}${Number(g.hours) > 0 ? `<small>⏱ ${Math.round(Number(g.hours) * 10) / 10} ч</small>` : ''}</span>
+                <button type="button" data-mq="finish" class="mq-now-ok" aria-label="Прошёл" title="Прошёл">${ICON.done}</button></div>`).join('')}</div>`;
+    }
     function rowHTML(g, pos, total, tierIdx) {
         const meta = metaOf(g);
         const resume = window.mhResumeOf ? window.mhResumeOf(g) : '';
@@ -182,12 +274,15 @@
             ${coverHTML(g)}
             <span class="mq-main">
                 <span class="mq-title" title="${E(g.title)}">${E(g.title)}</span>
-                <span class="mq-meta"><span class="mq-plat" style="--pc:${meta.color}">${E(meta.code)}</span><span class="mq-stt" style="color:${sCol(g)}" title="${sLbl(g)}">${st === 'completed' ? '🔁 Перепрохождение' : sIco(g) + (st === 'unfinished' ? ' ' + sLbl(g) : '')}</span>${g.coop || st === 'online' ? '<span class="mq-coop" title="Можно играть с другом">🤝</span>' : ''}</span>
+                <span class="mq-meta"><span class="mq-plat" style="--pc:${meta.color}">${E(meta.code)}</span><span class="mq-stt" style="color:${sCol(g)}" title="${sLbl(g)}">${st === 'completed' ? '🔁 Перепрохождение' : sIco(g) + (st === 'unfinished' ? ' ' + sLbl(g) : '')}</span>${g.coop || st === 'online' ? '<span class="mq-coop" title="Можно играть с другом">🤝</span>' : ''}${dueHTML(g)}${etaOf(g) ? `<span class="mq-eta" title="Сколько ещё играть">~${fmtH(etaOf(g))} ч</span>` : ''}${Number(g.hours) > 0 ? `<span class="mq-hrs" title="Уже наиграно">⏱ ${Math.round(Number(g.hours) * 10) / 10} ч</span>` : ''}${dupMap[g.id] ? `<span class="mq-dup" title="Эта игра есть в очереди ещё: ${E(dupMap[g.id].join(', '))}">⚠ ещё ${E(dupMap[g.id].join(', '))}</span>` : ''}</span>
                 ${note ? `<span class="mq-note" data-mq="note" role="button" tabindex="-1" title="${E(note)} — нажмите, чтобы изменить">💬 ${E(note)}</span>` : ''}
                 ${resume ? `<span class="mq-resume" title="${E(resume)}">⏸ Остановился: ${E(resume)}</span>` : ''}
             </span>
             <span class="mq-btns">
                 <button type="button" data-mq="note" aria-label="${note ? 'Изменить заметку' : 'Добавить заметку'}" title="${note ? 'Изменить заметку' : 'Заметка: почему в очереди'}">${ICON.note}</button>
+                ${st === 'playing'
+                    ? `<button type="button" data-mq="finish" aria-label="Прошёл" title="Прошёл — убрать из очереди">${ICON.done}</button>`
+                    : st === 'completed' ? '' : `<button type="button" data-mq="start" aria-label="Начал играть" title="Начал играть">${ICON.play}</button>`}
                 <button type="button" data-mq="left" aria-label="В тир «${tierIdx > 0 ? TIERS[tierIdx - 1].label : ''}»" title="В предыдущий тир"${tierIdx === 0 ? ' disabled' : ''}>${ICON.left}</button>
                 <button type="button" data-mq="up" class="mq-b-ord" aria-label="Выше" title="Выше"${pos === 0 ? ' disabled' : ''}>${ICON.up}</button>
                 <button type="button" data-mq="down" class="mq-b-ord" aria-label="Ниже" title="Ниже"${pos === total - 1 ? ' disabled' : ''}>${ICON.down}</button>
@@ -239,10 +334,14 @@
         const act = document.activeElement;
         const searchHad = act && act.id === 'mq-q' && b.contains(act) ? [act.selectionStart, act.selectionEnd] : null;
 
+        buildDups();
         const counts = TIERS.map(t => queueOf(t.k).length);
+        const sums = TIERS.map(t => shownOf(t.k).reduce((a, g) => a + etaOf(g), 0));
         const total = counts.reduce((a, c) => a + c, 0);
         const fams = FAMS.filter(f => all.some(g => !g.hidden && famOf(g) === f) || p.plat === f);
         const famName = f => FAM_LABEL[f] || (G().FAMILIES && G().FAMILIES[f] ? G().FAMILIES[f].name : f);
+        const hasCoop = all.some(g => !g.hidden && isCoop(g));
+        const whoChip = (v, label) => `<button type="button" class="mq-chip${p.who === v ? ' is-on' : ''}" data-mq="who" data-v="${v}" aria-pressed="${p.who === v}">${label}</button>`;
         const chip = (v, label, on) => `<button type="button" class="mq-chip${on ? ' is-on' : ''}" data-mq="plat" data-v="${v}" aria-pressed="${on}">${E(label)}</button>`;
 
         b.classList.toggle('is-closed', !p.open);
@@ -258,9 +357,11 @@
                     <span class="mq-ttl">Очередь прохождения</span>
                     <span class="mq-sum">${pills}</span>
                 </button>
+                <button type="button" class="mq-add mq-dice" data-mq="dice" title="Случайная игра из самой приоритетной колонки">🎲 Что играть</button>
                 <button type="button" class="mq-add${addOpen ? ' is-on' : ''}" data-mq="add" aria-expanded="${addOpen}">${addOpen ? '✕ Закрыть' : '＋ Добавить'}</button>
             </div>
             <div class="mq-collapse"><div class="mq-clip"><div class="mq-body" id="mq-body">
+                ${hasCoop || p.who ? `<div class="mq-filters mq-seg" role="group" aria-label="С кем играть">${whoChip('', 'Все')}${whoChip('solo', '🎧 Соло')}${whoChip('coop', '🤝 С другом')}</div>` : ''}
                 ${fams.length > 1 || p.plat ? `<div class="mq-filters mq-seg" role="group" aria-label="Платформа">${chip('', 'Все', !p.plat)}${fams.map(f => chip(f, famName(f), p.plat === f)).join('')}</div>` : ''}
                 ${addOpen ? `<div class="mq-addpanel${fresh ? ' is-fresh' : ''}">
                     <div class="mq-tools">
@@ -269,11 +370,12 @@
                         <div class="mq-scopes mq-seg" role="group" aria-label="Какие игры показывать">${SCOPES.map(sc => `<button type="button" class="mq-chip${addScope === sc.k ? ' is-on' : ''}" data-mq="scope" data-v="${sc.k}" aria-pressed="${addScope === sc.k}">${sc.label}</button>`).join('')}</div>
                     </div>
                     <div class="mq-cands" id="mq-cands">${candInner()}</div></div>` : ''}
+                ${nowHTML()}
                 <div class="mq-cols">
                     ${TIERS.map((t, ti) => {
                         const list = shownOf(t.k);
                         return `<section class="mq-col" data-tier="${t.k}" style="--tc:${t.color}" aria-label="${t.label}">
-                            <h4 class="mq-ch"><i class="mq-ci" aria-hidden="true">${t.ico}</i><span class="mq-cn"><span>${t.label}</span><small>${t.sub}</small></span><em>${list.length}${list.length !== counts[ti] ? ' / ' + counts[ti] : ''}</em></h4>
+                            <h4 class="mq-ch"><i class="mq-ci" aria-hidden="true">${t.ico}</i><span class="mq-cn"><span>${t.label}</span><small>${t.sub}</small>${sums[ti] || (t.k === 'first' && counts[ti] > FIRST_LIMIT) ? `<small class="mq-xtra">${sums[ti] ? '⏱ ≈ ' + fmtH(sums[ti]) + ' ч' : ''}${sums[ti] && t.k === 'first' && counts[ti] > FIRST_LIMIT ? ' · ' : ''}${t.k === 'first' && counts[ti] > FIRST_LIMIT ? '<span class="mq-over" title="Когда всё приоритетно — ничего не приоритетно">⚠ многовато</span>' : ''}</small>` : ''}</span><em>${list.length}${list.length !== counts[ti] ? ' / ' + counts[ti] : ''}</em></h4>
                             <ul class="mq-list" role="list" data-tier="${t.k}" data-ico="${t.ico}">${list.map((g, i) => rowHTML(g, i, list.length, ti)).join('')}</ul>
                         </section>`;
                     }).join('')}
@@ -303,7 +405,7 @@
         box.addEventListener('click', e => {
             if (noClick) return;
             const act = e.target.closest('[data-mq]');
-            const row = e.target.closest('.mq-row');
+            const row = e.target.closest('.mq-row, .mq-now-i');
             if (act) {
                 const id = row ? Number(row.dataset.id) : null;
                 switch (act.dataset.mq) {
@@ -315,12 +417,16 @@
                     }
                     case 'add': addOpen = !addOpen; addFresh = addOpen; if (addOpen && !prefs().open) { prefs().open = true; save(); } render(); break;
                     case 'scope': addScope = act.dataset.v || 'actual'; render(); break;
+                    case 'who': prefs().who = act.dataset.v || ''; save(); render(); break;
                     case 'plat': prefs().plat = act.dataset.v || ''; save(); render(); break;
                     case 'left': focusId = id; shiftTier(id, -1); break;
                     case 'right': focusId = id; shiftTier(id, 1); break;
                     case 'up': focusId = id; shift(id, -1); break;
                     case 'down': focusId = id; shift(id, 1); break;
                     case 'note': editNote(id); break;
+                    case 'start': start(id); break;
+                    case 'finish': finish(id); break;
+                    case 'dice': dice(); break;
                     case 'remove': remove(id); break;
                 }
                 return;

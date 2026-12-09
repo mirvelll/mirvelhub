@@ -63,10 +63,13 @@
         sandbox: 'песочниц\\p{L}*|sandbox',
         app: 'приложение'
     };
+    /* Колонка очереди прохождения: «сначала / потом / когда-нибудь» в конце строки */
+    const TIER_WORDS = { first: 'сначала|в\\s+первую\\s+очередь', later: 'потом|позже', someday: 'когда-?нибудь|на\\s+потом' };
     const COOP_WORD = 'коп|коопер\\p{L}*|co-?op';
     const SEP = '(?:\\s*[,;|]\\s*|\\s+)';
     const KIND_END = Object.fromEntries(Object.entries(KIND_WORDS).map(([k, src]) => [k, new RegExp(`${SEP}(?:${src})\\s*$`, 'iu')]));
     const STATUS_END = Object.fromEntries(Object.entries(STATUS_WORDS).map(([k, src]) => [k, new RegExp(`${SEP}(?:${src})\\s*$`, 'iu')]));
+    const TIER_END = Object.fromEntries(Object.entries(TIER_WORDS).map(([k, src]) => [k, new RegExp(`${SEP}(?:${src})\\s*$`, 'iu')]));
     const COOP_END = new RegExp(`${SEP}(?:${COOP_WORD})\\s*$`, 'iu');
     /* часы: «2.1 часа», «10 ч», «5h», «сыграно 3.5», «2 часа сыграно» — любые дроби, не только .5 */
     const HOURS_END = new RegExp(`${SEP}(?:(?:сыграно|наиграно)\\s*)?(\\d+(?:[.,]\\d+)?)\\s*(?:ч(?![\\p{L}\\d])|час\\p{L}*|h(?![\\p{L}\\d])|hrs?(?![\\p{L}\\d])|hours?(?![\\p{L}\\d]))(?:\\s*(?:сыграно|наиграно))?\\s*$`, 'iu');
@@ -114,10 +117,11 @@
             ['Ачивки', '16/17 (получено/всего) или платина'],
             ['Статус', 'в конце строки: пройдено, играю, в планах, недопройдено, заброшено, онлайн, песочница, не в планах, приложение'],
             ['Кооператив', 'в конце строки: коп (или coop)'],
+            ['Очередь', 'в конце строки, колонка очереди прохождения: сначала, потом, когда-нибудь (не писать, если не сказано)'],
             ['Digital', 'слово digital / цифровая (для Steam, Epic, GOG, телефона и т.п. ставится само)']
         ],
         set: 'Набор: строка «Набор: Сталкер Трилогия steam, 95», под ней игры набора по одной в строке, пустая строка — конец набора. Цена набора считается один раз; если цену не помнишь — не пиши её.',
-        examples: 'Silent Hill 2 ps2 PAL (2001), 900\nHades steam, бесплатно, 2.1 ч, 16/17, пройдено\nGenshin Impact android, бесплатно, онлайн\nIt Takes Two ps5, ~1200, коп, в планах\n\nНабор: Сталкер Трилогия steam, 95\nS.T.A.L.K.E.R.: Shadow of Chernobyl\nS.T.A.L.K.E.R.: Call of Pripyat'
+        examples: 'Silent Hill 2 ps2 PAL (2001), 900\nHades steam, бесплатно, 2.1 ч, 16/17, пройдено\nGenshin Impact android, бесплатно, онлайн\nIt Takes Two ps5, ~1200, коп, в планах, сначала\n\nНабор: Сталкер Трилогия steam, 95\nS.T.A.L.K.E.R.: Shadow of Chernobyl\nS.T.A.L.K.E.R.: Call of Pripyat'
     };
     const cheatText = () => [
         'Преврати мой список игр в строки такого формата. Ответь только строками, без нумерации, markdown и пояснений.',
@@ -151,7 +155,7 @@
     function parseLine(raw, mode, isSetName) {
         let s = raw.trim();
         if (!s) return null;
-        let url = '', price = 0, year = '', approx = false, kind = '', region = '', digital = false, hours = 0, hadPrice = false, status = '', coop = false;
+        let url = '', price = 0, year = '', approx = false, kind = '', region = '', digital = false, hours = 0, hadPrice = false, status = '', coop = false, tier = '';
         s = s.replace(/https?:\/\/\S+/i, m => { url = m; return ' '; });
 
         /* ачивки / трофеи: «16/17», «ачивки 16/17», «трофеи 3/50», «платина» — в любом месте строки (только для игр) */
@@ -191,6 +195,7 @@
             if (hit) continue;
             if (mode === 'games') {
                 if (!status) for (const k in STATUS_END) { const m = s.match(STATUS_END[k]); if (m) { status = k; s = s.slice(0, m.index); hit = true; break; } }
+                if (!hit && !tier) for (const k in TIER_END) { const m = s.match(TIER_END[k]); if (m) { tier = k; s = s.slice(0, m.index); hit = true; break; } }
                 if (!hit && !coop) { const m = s.match(COOP_END); if (m) { coop = true; s = s.slice(0, m.index); hit = true; } }
             }
             if (hit) continue;
@@ -248,7 +253,7 @@
             category = /худи|футболк|свитшот|кепк|куртк|толстовк|шапк|hoodie|shirt/.test(low) ? 'clothing'
                 : /наушник|плеер|проигрыват|колонк|кабел|усилит|turntable|headphone|speaker/.test(low) ? 'gear' : 'other';
         }
-        return { type, title, artist, price, year, url, platform, category, vinylHint, approx, kind, hadPrice, hours, region, digital, trophy, trophyDone, trophyTotal, status, coop };
+        return { type, title, artist, price, year, url, platform, category, vinylHint, approx, kind, hadPrice, hours, region, digital, trophy, trophyDone, trophyTotal, status, coop, tier };
     }
 
     const isDuplicate = p => (data[p.type] || []).some(x =>
@@ -265,6 +270,7 @@
                 priceApprox: !!p.approx, ...kindFlags(p) };
             if (p.hours) g.hours = p.hours;
             if (p.coop) g.coop = true;
+            if (p.tier) { g.queueTier = p.tier; g.queueOrder = Date.now() + i; }     // в конец колонки очереди
             if (p.trophy) { g.trophy = p.trophy; g.trophyDone = p.trophyDone || 0; g.trophyTotal = p.trophyTotal || 0; }
             if (p.status) {
                 g.status = p.status;
@@ -429,7 +435,7 @@
                     <span class="font-mono text-cyan-400 shrink-0">${esc(setPriceText(p))}</span></div>`;
             }
             if (p.error) return `<div class="qa-row is-error">⚠️ Не удалось разобрать: ${esc(p.raw)}</div>`;
-            const tags = [p.platform, p.region, p.digital ? '☁️' : '', p.status ? STATUS_LABEL[p.status] : '', p.coop ? '🤝 коп' : '', p.year, p.hours ? p.hours + ' ч' : '', p.trophy ? (p.trophyTotal ? `🏆 ${p.trophyDone}/${p.trophyTotal}` : '🏆 100%') : ''].filter(Boolean).map(esc).join(' · ');
+            const tags = [p.platform, p.region, p.digital ? '☁️' : '', p.status ? STATUS_LABEL[p.status] : '', p.coop ? '🤝 коп' : '', p.tier ? '🎯 ' + ({ first: 'сначала', later: 'потом', someday: 'когда-нибудь' })[p.tier] : '', p.year, p.hours ? p.hours + ' ч' : '', p.trophy ? (p.trophyTotal ? `🏆 ${p.trophyDone}/${p.trophyTotal}` : '🏆 100%') : ''].filter(Boolean).map(esc).join(' · ');
             return `<div class="qa-row"${p.bundle ? ' style="margin-left:14px"' : ''}><span aria-hidden="true">${ICON[p.type]}</span>
                  <span class="truncate flex-1">${esc(p.artist ? p.artist + ' — ' : '')}<b>${esc(p.title)}</b>${tags ? ' · ' + tags : ''}</span>
                  ${isDuplicate(p) ? '<span class="qa-dup">уже есть</span>' : ''}

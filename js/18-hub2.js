@@ -1127,7 +1127,10 @@
         const paint = () => {
             el.dataset.gid = String(g.id); el.dataset.logo = window.mhPlatLogo ? '1' : '0';
             el.innerHTML = gotdHTML(g);
-            el.classList.remove('is-swapping'); void el.offsetWidth; el.classList.add('is-swapping');   // перезапуск анимации появления и полосы таймера
+            el.classList.remove('is-swapping');
+            const homeEl = $('home');
+            if (!homeEl || !homeEl.classList.contains('hidden')) void el.offsetWidth;   // принудительный пересчёт раскладки нужен для перезапуска анимации, только пока главная видна (иначе он тормозил другие вкладки)
+            el.classList.add('is-swapping');   // перезапуск анимации появления и полосы таймера
         };
         paint();
         gotdSchedule();

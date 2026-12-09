@@ -124,7 +124,10 @@
             let fromNav = false;
             try { const ev = window.event; fromNav = !!(ev && ev.type === 'click' && ev.target && ev.target.closest && ev.target.closest('.nav-btn')); } catch (_) {}
             const cur = document.querySelector('main > section:not(.hidden)');
-            if (!fromNav || !enabled() || (cur && cur.id === id)) return base.apply(this, [id, ...rest]);
+            // на страницах с большим списком снимок всей страницы (старой и новой) — самая дорогая часть; там переход пропускаем
+            const GRIDS = { games: 'games-grid', cds: 'cd-grid', vinyls: 'vinyl-grid', stuff: 'stuff-grid' };
+            const heavy = pid => { const g = GRIDS[pid] && $(GRIDS[pid]); return !!g && g.children.length > 60; };
+            if (!fromNav || !enabled() || (cur && cur.id === id) || heavy(id) || (cur && heavy(cur.id))) return base.apply(this, [id, ...rest]);
             const self = this;
             let result;
             runTransition('mh-vt-page', () => { result = base.apply(self, [id, ...rest]); });

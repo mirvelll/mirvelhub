@@ -141,15 +141,23 @@
         const cfg = SECTIONS[key], grid = $(cfg.grid);
         if (!grid) return;
         if (key === 'wishlists') return;      // в «Желаемом» избранное не нужно (кнопка ⭐ мешала 🛒 набора покупки)
+        // быстрый поиск вместо itemOf на каждую карточку (раньше — O(n²)) + чтение стилей и запись в DOM разведены по фазам,
+        // иначе getComputedStyle после каждой вставки заставлял браузер пересчитывать раскладку заново (на 200+ играх — сотни мс)
+        const ids = new Set((data[key] || []).map(x => x.id));
+        const todo = [];
         for (const card of grid.children) {
             const id = card.dataset && card.dataset[cfg.attr];
-            if (!id || card.querySelector(':scope > .mh-fav')) continue;
-            if (!itemOf(key, id)) continue;
+            if (!id || !ids.has(Number(id)) || card.querySelector(':scope > .mh-fav')) continue;
+            todo.push([card, id]);
+        }
+        if (!todo.length) return;
+        const needRel = todo.map(([card]) => getComputedStyle(card).position === 'static');   // фаза чтения: раскладка считается один раз
+        todo.forEach(([card, id], i) => {                                                      // фаза записи
             const b = document.createElement('button');
             b.type = 'button'; b.className = 'mh-fav'; b.dataset.k = key; b.dataset.id = id;
             card.appendChild(b);
-            if (getComputedStyle(card).position === 'static') card.style.position = 'relative';
-        }
+            if (needRel[i]) card.style.position = 'relative';
+        });
     }
 
     function toggleFav(key, id) {

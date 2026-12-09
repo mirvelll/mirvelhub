@@ -254,6 +254,23 @@
         return out;
     };
 
+    // быстрый поиск текстовых узлов по подстроке: нативный XPath вместо обхода всего DOM функцией-фильтром на JS
+    // (на странице с сотнями карточек обход занимал сотни мс при каждом изменении страницы)
+    const textNodesFast = (root, subs) => {
+        try {
+            const q = subs.map(t => `contains(., "${t}")`).join(' or ');
+            const snap = document.evaluate(`.//text()[${q}]`, root, null, XPathResult.ORDERED_NODE_SNAPSHOT_TYPE, null);
+            const out = [];
+            for (let i = 0; i < snap.snapshotLength; i++) {
+                const n = snap.snapshotItem(i);
+                if (n.parentElement && !n.parentElement.closest('script,style,textarea')) out.push(n);
+            }
+            return out;
+        } catch (_) {
+            return textNodes(root, d => subs.some(t => d.includes(t)));
+        }
+    };
+
     /* ---------- панели настроек ---------- */
     function panelOf(title) {
         let p = title.parentElement;
@@ -265,7 +282,7 @@
     }
     function findPanels() {
         const res = [], seen = new Set();
-        textNodes(document.body, d => d.includes('Настройки:') || d.includes('Настроить страницу')).forEach(n => {
+        textNodesFast(document.body, ['Настройки:', 'Настроить страницу']).forEach(n => {
             const title = n.parentElement, panel = panelOf(title);
             if (panel && !seen.has(panel)) { seen.add(panel); res.push({ panel, title }); }
         });
@@ -382,7 +399,7 @@
 
         let gear = gearRef && gearRef.isConnected && gearRef.getClientRects().length ? gearRef : null;
         if (!gear) {
-            const g = textNodes(document.body, d => GEAR_RE.test(d) && d.trim().length <= 3)
+            const g = textNodesFast(document.body, ['⚙']).filter(n => GEAR_RE.test(n.data) && n.data.trim().length <= 3)
                 .map(n => n.parentElement)
                 .filter(el => !panel.contains(el) || el.closest(CTRL))
                 .map(el => el.closest(CTRL) || el)
@@ -423,16 +440,25 @@
     }
 
     let queued = false;
+    let panelCache = null, dirty = true;     // панели ищем заново только когда в страницу добавили/убрали узлы; смена класса или resize их не меняют
     function run() {
         queued = false;
-        const panels = findPanels();
+        if (dirty || !panelCache) { panelCache = findPanels(); dirty = false; }
+        const panels = panelCache.filter(p => p.panel.isConnected);
         panels.forEach(decorate);
         groupHeaderButtons();
         hideCardSize(panels);
         panels.forEach(({ panel }) => dodgeGear(panel));
     }
     const queue = () => { if (!queued) { queued = true; requestAnimationFrame(run); } };
-    new MutationObserver(queue).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+    // изменения внутри сеток с карточками и очереди прохождения панелей настроек не касаются — не пересканируем страницу из-за них
+    const SKIP = '#games-grid, #cd-grid, #vinyl-grid, #stuff-grid, #wishlist-grid, #mh-queue, .mh-list';
+    const outside = m => { const t = m.target; return !(t && t.nodeType === 1 && t.closest && t.closest(SKIP)); };
+    new MutationObserver(muts => {
+        let rel = false;
+        for (const m of muts) { if (!outside(m)) continue; rel = true; if (m.type === 'childList') dirty = true; }
+        if (rel) queue();
+    }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden'] });
     window.addEventListener('resize', queue);
     queue();
 })();
