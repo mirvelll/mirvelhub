@@ -257,7 +257,7 @@ function renderAll() {
                 coverWrap.dataset.mkey = key;
 
                 if (i.img) {
-                    coverWrap.innerHTML = `<img src="${esc(i.img)}" class="w-full h-full object-cover">`;
+                    coverWrap.innerHTML = `<img src="${esc(i.img)}" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover">`;
                 } else {
                     coverWrap.innerHTML = `
                         <div class="w-full h-full bg-gradient-to-tr from-purple-900/40 to-cyan-900/40 flex flex-col items-center justify-center text-center p-2">
@@ -622,10 +622,13 @@ if (key === 'wishlists') {
         });
     };
 
-    renderGrid('cds', 'cd-grid');
-    renderGrid('vinyls', 'vinyl-grid');
-    renderGrid('stuff', 'stuff-grid');
-    renderGrid('wishlists', 'wishlist-grid');
+    /* Скрытые страницы не перерисовываем: карточки появятся при переходе (showPage → updateUI → renderAll).
+       Раньше при старте по 300+ карточек строились на всех страницах разом, хотя видна одна. */
+    const pageShown = id => { const s = document.getElementById(id); return !s || !s.classList.contains('hidden'); };
+    if (pageShown('cds')) renderGrid('cds', 'cd-grid');
+    if (pageShown('vinyls')) renderGrid('vinyls', 'vinyl-grid');
+    if (pageShown('stuff')) renderGrid('stuff', 'stuff-grid');
+    if (pageShown('wishlists')) renderGrid('wishlists', 'wishlist-grid');
     renderGames();
     renderQuickNotes();
     updateQuoteUI();

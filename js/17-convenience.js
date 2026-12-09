@@ -450,7 +450,15 @@
         hideCardSize(panels);
         panels.forEach(({ panel }) => dodgeGear(panel));
     }
-    const queue = () => { if (!queued) { queued = true; requestAnimationFrame(run); } };
+    /* не чаще раза в ~180 мс: класс меняется где угодно по странице (наведение, анимации), а run() лезет в размеры элементов (принудительная раскладка) */
+    let lastRun = 0;
+    const queue = () => {
+        if (queued) return;
+        queued = true;
+        const wait = Math.max(0, 180 - (performance.now() - lastRun));
+        const go = () => requestAnimationFrame(() => { lastRun = performance.now(); run(); });
+        wait ? setTimeout(go, wait) : go();
+    };
     // изменения внутри сеток с карточками и очереди прохождения панелей настроек не касаются — не пересканируем страницу из-за них
     const SKIP = '#games-grid, #cd-grid, #vinyl-grid, #stuff-grid, #wishlist-grid, #mh-queue, .mh-list';
     const outside = m => { const t = m.target; return !(t && t.nodeType === 1 && t.closest && t.closest(SKIP)); };

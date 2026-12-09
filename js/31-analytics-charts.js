@@ -511,6 +511,8 @@
         });
     }
 
+    const DFMT = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });   // один форматтер вместо ~700 toLocaleDateString
+
     /* ---------- 3. тепловая карта ---------- */
     function drawHeat(items) {
         const box = $('ac-heat');
@@ -540,7 +542,7 @@
                 const dt = new Date(start); dt.setDate(start.getDate() + w * 7 + d);
                 if (dt > today) continue;
                 const c = byDay[dayKey(dt)] || 0;
-                const label = dt.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+                const label = DFMT.format(dt);
                 rects += `<rect class="ac-cell" x="${left + w * (cell + gap)}" y="${top + d * (cell + gap)}" width="${cell}" height="${cell}" rx="3" fill="${shade(c)}"><title>${label}: ${c ? c + ' шт.' : 'ничего'}</title></rect>`;
             }
             const first = new Date(start); first.setDate(start.getDate() + w * 7);
@@ -597,7 +599,7 @@
                 if (dt > today) continue;
                 const v = byDay[dk(dt)], c = v ? v.a + v.i : 0;
                 if (c) { activeDays++; inYear += c; achYear += v.a; }
-                const label = dt.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+                const label = DFMT.format(dt);
                 const txt = c ? [v.a ? `${v.a} ${ruWord(v.a, 'ачивка', 'ачивки', 'ачивок')}` : '', v.i ? `${v.i} ${ruWord(v.i, 'предмет', 'предмета', 'предметов')}` : ''].filter(Boolean).join(', ') : 'ничего';
                 rects += `<rect class="ac-cell" x="${left + w * (cell + gap)}" y="${top + d * (cell + gap)}" width="${cell}" height="${cell}" rx="3" fill="${shade(c)}"><title>${label}: ${txt}</title></rect>`;
             }
@@ -648,11 +650,13 @@
 
     // Подцепляемся к существующей отрисовке вкладки (её вызывает renderAll из 11-render.js)
     const orig = window.renderAnalyticsTab;
+    const anHidden = () => { const s = $('analytics'); return !!(s && s.classList.contains('hidden')); };
     window.renderAnalyticsTab = function () {
+        if (anHidden()) return;          // страница статистики не открыта — не рисуем графики (откроют → showPage → renderAll перерисует)
         let r;
         if (typeof orig === 'function') r = orig.apply(this, arguments);
         render();
         return r;
     };
-    if (typeof data !== 'undefined') render();
+    if (typeof data !== 'undefined' && !anHidden()) render();
 })();

@@ -1340,6 +1340,7 @@
 
     function renderStatsPlus() {
         const root = $('analytics-plus'); if (!root) return;
+        { const sec = root.closest('main > section'); if (sec && sec.classList.contains('hidden')) return; }   // страница не открыта — не считаем
         const cds = data.cds || [], vin = data.vinyls || [], games = data.games || [], stuff = data.stuff || [], wish = data.wishlists || [];
         const music = [...cds, ...vin], all = [...music, ...games, ...stuff];
         const value = all.reduce((s, i) => s + num(i.price), 0), priced = all.filter(i => num(i.price) > 0);
