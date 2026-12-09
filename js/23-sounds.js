@@ -82,6 +82,7 @@
         const now = performance.now();
         if (!force && now - last[real] < (real === 'tick' ? 45 : 140)) return;
         last[real] = now;
+        if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;   // до первого клика браузер всё равно не даст играть звук, а контекст создавать при старте — лишние ~60 мс
         try {
             const ctx = getAudioCtx();
             voices[real](ctx, ctx.destination, L);

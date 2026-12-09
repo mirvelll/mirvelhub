@@ -675,7 +675,7 @@
         }
 
         let html = '';
-        let lastGroup = null;
+        let lastGroup = null, favN = -1;
         items.forEach(i => {
             if (gs.sort === 'platform') {
                 const p = i.platform || 'Другое';
@@ -688,7 +688,7 @@
             }
             if (gs.sort === 'fav') {
                 // подписи групп — только если в списке есть и любимые, и остальные
-                const favN = items.filter(x => x.fav).length;
+                if (favN < 0) favN = items.filter(x => x.fav).length;       // считаем один раз, а не на каждую карточку (было O(n²))
                 if (favN && favN < items.length) {
                     const g = i.fav ? 'fav' : 'rest';
                     if (g !== lastGroup) {

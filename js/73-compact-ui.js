@@ -883,10 +883,12 @@
     });
 
     function addDots() {
-        document.querySelectorAll(
+        const vis = document.querySelector('main > section.page:not(.hidden)');       // скрытые страницы не трогаем: при открытии renderAll вызовет это снова
+        if (!vis) return;
+        vis.querySelectorAll(
             '#games-grid .game-act, #games-grid .game-ov .justify-end, .release-card > div.absolute.right-3.top-3, .release-card > .wl-acts'
         ).forEach(box => {
-            if (box.querySelector(':scope > .mh-cm-dots')) return;
+            for (const c of box.children) if (c.classList.contains('mh-cm-dots')) return;
             const b = document.createElement('button');
             b.type = 'button'; b.className = 'mh-cm-dots';
             b.textContent = '⋯'; b.title = 'Действия (или ПКМ по карточке)'; b.setAttribute('aria-label', 'Действия с карточкой');

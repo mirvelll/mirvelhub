@@ -173,16 +173,19 @@
        Следим за всеми окнами (и теми, что создаются скриптами позже) и вешаем на <html> класс has-modal.
        Ширину полосы прокрутки запоминаем, чтобы страница не «дёргалась» при открытии. */
     const OVERLAYS = '[id="modal"], [id$="-modal"], #command-palette';
-    let lockQueued = false;
+    let lockQueued = false, overlayList = null, overlayDirty = true;
     function syncScrollLock() {
         lockQueued = false;
         const root = document.documentElement;
-        const anyOpen = [...document.querySelectorAll(OVERLAYS)].some(m => !m.classList.contains('hidden'));
+        /* селектор с [id$=…] обходит весь DOM (≈40 мс на каждую смену класса) — список окон кэшируем и обновляем только когда в странице добавили/убрали узлы */
+        if (overlayDirty || !overlayList) { overlayList = [...document.querySelectorAll(OVERLAYS)]; overlayDirty = false; }
+        const anyOpen = overlayList.some(m => m.isConnected && !m.classList.contains('hidden'));
         if (anyOpen === root.classList.contains('has-modal')) return;
         if (anyOpen) root.style.setProperty('--sbw', `${Math.max(0, window.innerWidth - root.clientWidth)}px`);
         root.classList.toggle('has-modal', anyOpen);
     }
-    new MutationObserver(() => {
+    new MutationObserver(muts => {
+        if (!overlayDirty && muts.some(m => m.type === 'childList' && [...m.addedNodes].some(n => n.nodeType === 1 && (n.matches?.('[id$="-modal"], [id="modal"], #command-palette') || n.querySelector?.('[id$="-modal"], [id="modal"], #command-palette'))))) overlayDirty = true;
         if (lockQueued) return;
         lockQueued = true;
         requestAnimationFrame(syncScrollLock);
@@ -448,7 +451,7 @@
         panels.forEach(decorate);
         groupHeaderButtons();
         hideCardSize(panels);
-        panels.forEach(({ panel }) => dodgeGear(panel));
+        panels.forEach(({ panel }) => { if (panel.closest('section.page.hidden')) return; dodgeGear(panel); });   // на скрытой странице нечего двигать (и getClientRects форсирует раскладку)
     }
     /* не чаще раза в ~180 мс: класс меняется где угодно по странице (наведение, анимации), а run() лезет в размеры элементов (принудительная раскладка) */
     let lastRun = 0;

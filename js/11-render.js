@@ -743,7 +743,11 @@ function setFieldValue(id, value) {
 
 /* updateUI() можно вызывать сколько угодно раз подряд — перерисовка выполняется один раз за кадр */
 let uiRenderQueued = false;
+let uiRenderDeferred = false;
 function updateUI() {
+    /* Пока грузятся модули (MirvelStore.booting), каждый из них в конце зовёт updateUI() — раньше это давало 5–9 полных
+       перерисовок подряд. Теперь откладываем: одна перерисовка, когда всё загружено (событие mirvel-ready). */
+    if (window.MirvelStore && window.MirvelStore.booting) { uiRenderDeferred = true; return; }
     if (uiRenderQueued) return;
     uiRenderQueued = true;
     requestAnimationFrame(() => {
@@ -751,3 +755,4 @@ function updateUI() {
         renderAll();
     });
 }
+document.addEventListener('mirvel-ready', () => { if (uiRenderDeferred) { uiRenderDeferred = false; updateUI(); } });
