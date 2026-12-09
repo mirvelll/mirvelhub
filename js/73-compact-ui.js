@@ -149,6 +149,30 @@
     .mh-cm-stars button{flex:1;height:34px;border:0;border-radius:9px;background:transparent;color:#4b5563;font-size:20px;cursor:pointer;transition:color .12s,transform .12s,background .12s}
     .mh-cm-stars button.is-on{color:#facc15}
     .mh-cm-stars button:hover,.mh-cm-stars button:focus-visible{background:rgba(255,255,255,.08);transform:scale(1.12);outline:0}
+    /* --- плиточное меню (ПКМ по кнопкам-фильтрам), как меню статуса игры --- */
+    .mh-cm.mh-cm-g{width:336px;min-width:0;max-width:calc(100vw - 16px);padding:12px;border-radius:24px;background:radial-gradient(120% 80% at 0% 0%,rgba(168,85,247,.20),transparent 55%),radial-gradient(100% 70% at 100% 100%,rgba(34,211,238,.12),transparent 55%),rgba(16,14,28,.94);box-shadow:0 24px 70px rgba(0,0,0,.6),0 0 0 1px rgba(168,85,247,.14),inset 0 1px 0 rgba(255,255,255,.08);display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-content:start;transform:scale(.78) translateY(-8px);transition:opacity .16s ease,transform .3s cubic-bezier(.34,1.45,.64,1)}
+    .mh-cm.mh-cm-g.is-open{transform:none}
+    .mh-cm.mh-cm-g .mh-cm-h{grid-column:1/-1;border:0;margin:0;padding:2px 6px 4px}
+    .mh-cm.mh-cm-g .mh-cm-h span{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#a78bfa;font-weight:900}
+    .mh-cm.mh-cm-g .mh-cm-h small{font-size:14px;font-weight:800;color:#fff;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .mh-cm.mh-cm-g .mh-cm-sep{grid-column:1/-1;margin:0 4px}
+    .mh-cm-t{position:relative;flex-direction:column;justify-content:center;text-align:center!important;gap:7px;min-height:84px;padding:12px 4px 10px;border-radius:16px;font-size:10.5px;font-weight:800;line-height:1.15;color:#d1d5db;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.07);opacity:0;transform:translateY(8px) scale(.9);transition:background-color .18s,border-color .18s,color .18s,box-shadow .18s,opacity .22s ease,transform .3s cubic-bezier(.34,1.5,.64,1)}
+    .mh-cm-g.is-open .mh-cm-t{opacity:1;transform:none;transition-delay:0s,0s,0s,0s,calc(var(--i) * 22ms),calc(var(--i) * 22ms)}
+    .mh-cm-t i{display:flex!important;align-items:center;justify-content:center;width:38px!important;height:38px;border-radius:13px;font-size:18px;background:rgba(var(--theme-rgb,139,92,246),.18);border:1px solid rgba(var(--theme-rgb,139,92,246),.38);box-shadow:0 4px 16px rgba(var(--theme-rgb,139,92,246),.2);transition:transform .25s cubic-bezier(.34,1.6,.64,1)}
+    .mh-cm-t i svg{width:20px;height:20px}
+    .mh-cm-t span{flex:none;max-width:100%;padding:0 2px;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+    .mh-cm-t em{position:absolute;top:5px;left:6px;font-size:10px;color:#9ca3af}
+    .mh-cm-t b{position:absolute;top:5px;right:5px;width:17px;height:17px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;color:#0b0b14;background:var(--theme-btn,#a78bfa)}
+    .mh-cm-t:hover,.mh-cm-t:focus-visible{background:rgba(var(--theme-rgb,139,92,246),.16);border-color:rgba(var(--theme-rgb,139,92,246),.55);transform:translateY(-2px);color:#fff;transition-delay:0s}
+    .mh-cm-t:hover i,.mh-cm-t:focus-visible i{transform:scale(1.12) rotate(-4deg)}
+    .mh-cm-t.is-on{color:#fff;border-color:var(--theme-btn,#8b5cf6);background:rgba(var(--theme-rgb,139,92,246),.2);box-shadow:0 0 0 1px var(--theme-btn,#8b5cf6),0 8px 24px rgba(var(--theme-rgb,139,92,246),.28)}
+    .mh-cm-t.is-wide{grid-column:1/-1;flex-direction:row;justify-content:flex-start;min-height:46px;gap:10px;padding:8px 12px}
+    .mh-cm-t.is-wide i{width:30px!important;height:30px;font-size:15px}
+    .mh-cm-t.is-wide span{flex:1;text-align:left;-webkit-line-clamp:1}
+    .mh-cm-t.is-wide em,.mh-cm-t.is-wide b{position:static}
+    .mh-cm-t.is-wide em{margin-left:auto}
+    .mh-cm-t.is-danger i{background:rgba(239,68,68,.16);border-color:rgba(239,68,68,.4)}
+    @media(prefers-reduced-motion:reduce){.mh-cm-t,.mh-cm-t i{transition:opacity .1s!important;transform:none!important}}
     .mh-cm-src{outline:2px solid rgba(var(--theme-rgb,139,92,246),.55);outline-offset:2px}
     @media(prefers-reduced-motion:reduce){.mh-cm{transition:none}.cu-bar-ar,.mh-hc-ar{transition:none}#games.mh-anim *,#wishlists.mh-anim *,.mh-hs-grid.is-anim > *,.mh-hc-open-anim > *{animation:none!important}}
 
@@ -209,7 +233,12 @@
         m.setAttribute('role', 'menu');
         let h = '';
         if (o.title) h += `<div class="mh-cm-h"><span>${E(o.title)}</span>${o.sub ? `<small>${E(o.sub)}</small>` : ''}</div>`;
+        if (o.grid) m.classList.add('mh-cm-g');
         o.rows.forEach((r, i) => {
+            if (o.grid && !r.sep && !r.stars) {
+                h += `<button type="button" role="menuitem" data-i="${i}" style="--i:${i}" class="mh-cm-it mh-cm-t${r.wide ? ' is-wide' : ''}${r.danger ? ' is-danger' : ''}${r.on ? ' is-on' : ''}"><i aria-hidden="true">${r.ico || ''}</i><span>${E(r.t)}</span>${r.n != null && r.n !== '' ? `<em>${E(r.n)}</em>` : ''}${r.on ? '<b>✓</b>' : ''}</button>`;
+                return;
+            }
             if (r.sep) h += '<div class="mh-cm-sep"></div>';
             else if (r.stars) h += `<div class="mh-cm-stars" role="group" aria-label="Оценка">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-star="${n}" class="${(r.val || 0) >= n ? 'is-on' : ''}" aria-label="Оценка ${n}">★</button>`).join('')}</div>`;
             else h += `<button type="button" role="menuitem" data-i="${i}" class="mh-cm-it${r.danger ? ' is-danger' : ''}${r.on ? ' is-on' : ''}"><i aria-hidden="true">${r.ico || ''}</i><span>${E(r.t)}</span>${r.n != null && r.n !== '' ? `<em>${E(r.n)}</em>` : ''}${r.on ? '<b>✓</b>' : ''}</button>`;
@@ -260,12 +289,12 @@
     document.addEventListener('keydown', e => {
         if (!M) return;
         if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); const o = opener; closeMenu(); o && o.focus && o.focus({ preventScroll: true }); return; }
-        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || (M.classList.contains('mh-cm-g') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight'))) {
             e.preventDefault();
             const it = [...M.querySelectorAll('.mh-cm-it,[data-star]')];
             if (!it.length) return;
             const i = it.indexOf(document.activeElement);
-            it[(i + (e.key === 'ArrowDown' ? 1 : -1) + it.length) % it.length].focus({ preventScroll: true });
+            it[(i + ((e.key === 'ArrowDown' || e.key === 'ArrowRight') ? 1 : -1) + it.length) % it.length].focus({ preventScroll: true });
         }
     }, true);
 
@@ -510,16 +539,17 @@
     }
 
     // меню выбора для кнопок-фильтров
-    function pickMenu(k, x, y, src) {
+    function pickMenu(k, x, y, src, grid) {
+        const sm = (mx, my, o) => showMenu(mx, my, grid ? Object.assign({}, o, { grid: true, rows: o.rows.map((r, n) => (r.sep || r.stars) ? r : Object.assign({}, r, { wide: r.wide || r.all || r.last })) }) : o);
         const GFg = GF.find(g => g.k === k);
         if (GFg) {
             const opts = optsOf(GFg);
-            const rows = opts.map(o => ({ ico: o.ico, t: o.label, n: o.n, on: o.on, fn: () => o.el.click() }));
+            const rows = opts.map(o => ({ ico: o.ico, t: o.label, n: o.n, on: o.on, wide: !o.v, fn: () => o.el.click() }));
             if (GFg.manage) {
                 const mb = document.querySelector(GFg.root + ' ' + GFg.manage);
-                if (mb) { const sp = splitIco(mb.textContent); rows.push({ sep: true }, { ico: sp.ico || '⚙', t: sp.label, fn: () => mb.click() }); }
+                if (mb) { const sp = splitIco(mb.textContent); rows.push({ sep: true }, { ico: sp.ico || '⚙', t: sp.label, wide: true, fn: () => mb.click() }); }
             }
-            showMenu(x, y, { title: GFg.name, sub: opts.some(o => o.on && o.v) ? 'Выбрано: ' + opts.find(o => o.on && o.v).label : 'Не выбрано (все)', rows, src });
+            sm(x, y, { title: GFg.name, sub: opts.some(o => o.on && o.v) ? 'Выбрано: ' + opts.find(o => o.on && o.v).label : 'Не выбрано (все)', rows, src });
             return;
         }
         if (k === 'gsort') {
@@ -529,7 +559,7 @@
                 const c = splitIco(op.textContent);
                 return { ico: c.ico || '↕', t: c.label, on: op.value === sel.value, fn: () => { sel.value = op.value; sel.dispatchEvent(new Event('change', { bubbles: true })); schedule(); } };
             });
-            showMenu(x, y, { title: 'Сортировка', rows, src });
+            sm(x, y, { title: 'Сортировка', rows, src });
             return;
         }
         if (k === 'bun') {
@@ -537,26 +567,26 @@
             if (!bi) return;
             const rows = bi.sets.map(st => ({ ico: '📦', t: st.name, n: [st.price, st.cnt].filter(Boolean).join(' · '), fn: () => st.ed && st.ed.click() }));
             if (rows.length) rows.push({ sep: true });
-            if (bi.newBtn) rows.push({ ico: '＋', t: 'Новый набор', fn: () => bi.newBtn.click() });
-            rows.push({ ico: '📋', t: $('games').classList.contains('mh-gb-show') ? 'Скрыть панель наборов' : 'Показать панель наборов', fn: () => {
+            if (bi.newBtn) rows.push({ ico: '＋', t: 'Новый набор', wide: true, fn: () => bi.newBtn.click() });
+            rows.push({ ico: '📋', wide: true, t: $('games').classList.contains('mh-gb-show') ? 'Скрыть панель наборов' : 'Показать панель наборов', fn: () => {
                 const sec = $('games'), on = !sec.classList.contains('mh-gb-show');
                 sec.classList.toggle('mh-gb-show', on);
                 const d = bi.pn.querySelector('details'); if (d) d.open = on;
                 if (on) bi.pn.scrollIntoView({ behavior: reduce() ? 'auto' : 'smooth', block: 'nearest' });
             } });
-            showMenu(x, y, { title: 'Наборы', sub: bi.sets.length ? 'Выберите набор, чтобы изменить' : 'Наборов пока нет', rows, src });
+            sm(x, y, { title: 'Наборы', sub: bi.sets.length ? 'Выберите набор, чтобы изменить' : 'Наборов пока нет', rows, src });
             return;
         }
         const o = wishOpts();
         if (k === 'wcat') {
-            showMenu(x, y, { title: 'Категория', sub: o.cat.some(c => c.on && !c.all) ? 'Выбрано: ' + o.cat.find(c => c.on && !c.all).label : 'Все категории',
-                rows: o.cat.map(c => ({ ico: c.ico, t: c.label, on: c.on, fn: () => c.el.click() })), src });
+            sm(x, y, { title: 'Категория', sub: o.cat.some(c => c.on && !c.all) ? 'Выбрано: ' + o.cat.find(c => c.on && !c.all).label : 'Все категории',
+                rows: o.cat.map(c => ({ ico: c.ico, t: c.label, on: c.on, wide: c.all, fn: () => c.el.click() })), src });
         } else if (k === 'wtag') {
-            const rows = [{ ico: '🏷️', t: 'Все теги', on: !o.tag.some(t => t.on), fn: () => { try { window.setFilter(null); } catch (_) {} } }]
+            const rows = [{ ico: '🏷️', wide: true, t: 'Все теги', on: !o.tag.some(t => t.on), fn: () => { try { window.setFilter(null); } catch (_) {} } }]
                 .concat(o.tag.map(t => ({ ico: t.ico, t: t.label, on: t.on, fn: () => t.el.click() })));
-            showMenu(x, y, { title: 'Тег', rows, src });
+            sm(x, y, { title: 'Тег', rows, src });
         } else if (k === 'wsort') {
-            showMenu(x, y, { title: 'Сортировка', rows: o.sort.map(t => ({ ico: t.ico, t: t.label, on: t.on, fn: () => t.el.click() })), src });
+            sm(x, y, { title: 'Сортировка', rows: o.sort.map(t => ({ ico: t.ico, t: t.label, on: t.on, fn: () => t.el.click() })), src });
         }
     }
     function clearPick(k) {
@@ -659,7 +689,7 @@
             if (cfg.dataset.cfg === 'wb') budgetMenu(r.left, r.bottom + 4, cfg); else chipMenu(r.left, r.bottom + 4, cfg);
             return;
         }
-        // кнопки-фильтры: клик → меню выбора (ПКМ — то же самое, см. contextmenu)
+        // кнопки-фильтры: ЛКМ → список (ПКМ — плиточное меню, см. contextmenu)
         const pkx = e.target.closest('.mh-pk-x');
         if (pkx) { e.preventDefault(); clearPick(pkx.dataset.pkx); return; }
         const pk = e.target.closest('.mh-pk');
@@ -804,9 +834,9 @@
     document.addEventListener('contextmenu', e => {
         const t = e.target;
         if (!t.closest) return;
-        // кнопки-фильтры: ПКМ → меню выбора прямо под курсором
+        // кнопки-фильтры: ЛКМ — список, ПКМ — плиточное меню (как у статуса игры) прямо под курсором
         const pk = t.closest('.mh-pk');
-        if (pk) { e.preventDefault(); e.stopPropagation(); pickMenu(pk.dataset.pk, e.clientX, e.clientY, pk.closest('.mh-pkw')); return; }
+        if (pk) { e.preventDefault(); e.stopPropagation(); pickMenu(pk.dataset.pk, e.clientX || pk.getBoundingClientRect().left, e.clientY || pk.getBoundingClientRect().bottom + 6, pk.closest('.mh-pkw'), true); return; }
         // полоска бюджета → быстрый выбор лимита
         if (t.closest('#mh-wb-bar')) { e.preventDefault(); budgetMenu(e.clientX, e.clientY, null); return; }
         // полоска статистики игр → выбор цифр
