@@ -27,7 +27,7 @@
     const ELIGIBLE = ['backlog', 'unfinished', 'playing'];
     const FAMS = ['ps', 'xbox', 'nin', 'pc', 'phone'];
     const FAM_LABEL = { pc: 'ПК' };
-    const STAT_ICO = { backlog: '🗓', unfinished: '⏸', playing: '▶', completed: '✔', online: '🌐', sandbox: '🏖', dropped: '⏸', skipped: '💤', app: '🧩' };
+    const STAT_ICO = { backlog: '🗓️', unfinished: '⏸️', playing: '▶️', completed: '✅', online: '🌐', sandbox: '🏖️', dropped: '🚫', skipped: '💤', app: '🧩' };
     const STAT_LBL = { backlog: 'В планах', unfinished: 'Недопройдено', playing: 'В процессе', completed: 'Пройдено', online: 'Онлайн-игра', sandbox: 'Песочница', dropped: 'Заброшено', skipped: 'Не в планах', app: 'Приложение' };
     const STAT_COLOR = { backlog: '#60a5fa', unfinished: '#f472b6', playing: '#fbbf24', completed: '#34d399', online: '#22d3ee', sandbox: '#a78bfa', dropped: '#9ca3af', skipped: '#9ca3af', app: '#9ca3af' };
     const sIco = g => STAT_ICO[g.status] || '🎮';

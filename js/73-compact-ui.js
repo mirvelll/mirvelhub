@@ -79,11 +79,20 @@
     .mh-pk-x:hover,.mh-pk-x:focus-visible{background:rgba(239,68,68,.5);outline:0}
     .mh-pk .mh-badge{margin-left:-2px}
     .mh-pk-v{margin-left:-6px}
-    #mh-gf-bar .cu-bar-sort select{max-width:150px}
+    .mh-sortbox{display:flex;align-items:center;gap:8px;margin-left:auto}
+    /* иконки статусов на карточках и в меню статуса — цветными эмодзи (⏸ ▶ ✔ 🗓 иначе рисуются мелкими значками); только там, где нет цифр */
+    .st-pill,.st-menu-it,.gx-status{font-variant-emoji:emoji}
+    .mh-dirb{display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:0 12px 0 10px;border:0;border-radius:10px;background:transparent;color:#e5e7eb;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer}
+    .mh-dirb:focus-visible{outline:2px solid var(--theme-btn,#8b5cf6);outline-offset:-2px}
+    .mh-dirb .mh-dir-ic{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:rgba(var(--theme-rgb,139,92,246),.28);color:#fff}
+    .mh-dirb .mh-dir-ic svg{width:12px;height:12px}
+    .mh-dirb .mh-dir-t{font-weight:700;color:#d1d5db}
+    .mh-dirb:hover .mh-dir-t{color:#fff}
     @media(max-width:640px){
         #mh-gf-bar .mh-pks{flex:1 1 100%}
-        #mh-gf-bar .cu-bar-sort{margin-left:0;width:100%}
-        #mh-gf-bar .cu-bar-sort select{flex:1;max-width:none}
+        #mh-gf-bar .mh-sortbox{margin-left:0;width:100%}
+        #mh-gf-bar .mh-sortbox .mh-pkw:first-child{flex:1}
+        #mh-gf-bar .mh-sortbox .mh-pkw:first-child .mh-pk{width:100%}
     }
 
     /* --- свёрнутые блоки --- */
@@ -302,11 +311,20 @@
         { k: 'trophy', ico: '🏆', name: 'Ачивки',    root: '#game-trophy-chips',     attr: 'data-trophy' },
         { k: 'col',    ico: '📁', name: 'Коллекция', root: '#game-collections-bar',  attr: 'data-col', manage: '[data-col-manage]' }
     ];
+    // принудительный «эмодзи»-вид (VS16) для символов, которые иначе рисуются мелкими чёрно-белыми значками: ⏸ ▶ ✔ ☁ 🗓 ⏱ …
+    function emo(str) {
+        return String(str || '').replace(/(\p{Extended_Pictographic})(?!\uFE0F|\u200D)/gu, (m, c) => (/\p{Emoji_Presentation}/u.test(c) ? c : c + '\uFE0F'));
+    }
+    // единые иконки для типичных вариантов (чтобы везде были и были одного стиля)
+    const ICO_BY_LABEL = {
+        'Все': '✨', 'В планах': '🗓️', 'В процессе': '▶️', 'Недопройдено': '⏸️', 'Пройдено': '✅', 'Онлайн-игра': '🌐', 'Песочница': '🏖️',
+        'Заброшено': '🚫', 'Не в планах': '💤', 'Приложение': '🧩', 'Без статуса': '❔', 'Без коллекции': '📂', 'Все теги': '🏷️', 'Все категории': '✨'
+    };
     // «🗓 В планах» → { ico: '🗓', label: 'В планах' }
     function splitIco(t) {
         t = String(t || '').replace(/\s+/g, ' ').trim();
         const m = t.match(/^([^\p{L}\p{N}]+?)\s+(.+)$/u);
-        return m ? { ico: E(m[1]), label: m[2] } : { ico: '', label: t };
+        return m ? { ico: E(emo(m[1])), label: m[2] } : { ico: '', label: t };
     }
     function optsOf(g) {
         const root = document.querySelector(g.root);
@@ -326,7 +344,10 @@
                 const sp = splitIco(c.textContent);
                 label = sp.label; if (v) ico = sp.ico;
             }
-            return { v, label: label || 'Все', ico, n: cnt ? cnt.textContent.trim() : null, on: b.classList.contains('is-on'), el: b };
+            label = (label || 'Все').trim();
+            if (ICO_BY_LABEL[label]) ico = ICO_BY_LABEL[label];
+            if (!ico) ico = pb ? '🎮' : '🔹';
+            return { v, label, ico, n: cnt ? cnt.textContent.trim() : null, on: b.classList.contains('is-on'), el: b };
         });
     }
     const activeOf = g => optsOf(g).find(o => o.on && o.v);
@@ -371,7 +392,7 @@
         if (plat) {
             let bar = $('mh-gf-bar');
             if (!bar) {
-                bar = mkBar('mh-gf-bar', `<div class="mh-pks" role="toolbar" aria-label="Фильтры"></div><div class="cu-bar-sort" id="mh-gf-sort"><select aria-label="Сортировать по"></select><button type="button" id="mh-gf-dir" aria-label="Направление сортировки"></button></div>`);
+                bar = mkBar('mh-gf-bar', `<div class="mh-pks" role="toolbar" aria-label="Фильтры"></div><div class="mh-sortbox" id="mh-gf-sort"><span class="mh-pkw"><button type="button" class="mh-pk" id="mh-gf-sortpick" data-pk="gsort" aria-haspopup="menu" title="Нажмите или ПКМ — выбрать сортировку"></button></span><span class="mh-pkw" id="mh-gf-dirw"><button type="button" class="mh-dirb" id="mh-gf-dir" aria-label="Направление сортировки"></button></span></div>`);
             }
             if (bar.nextElementSibling !== plat) plat.insertAdjacentElement('beforebegin', bar);
             let activeN = 0;
@@ -389,14 +410,24 @@
             const html = parts.join('');
             const box = bar.querySelector('.mh-pks');
             if (box.dataset.h !== html) { box.dataset.h = html; box.innerHTML = html; }
-            // сортировка: копия настоящего списка, выбор передаётся ему
-            const orig = $('game-sort-sel'), mine = bar.querySelector('select');
-            if (orig && mine) {
-                if (mine.options.length !== orig.options.length) mine.innerHTML = orig.innerHTML;
-                if (mine.value !== orig.value) mine.value = orig.value;
-                const od = $('game-sort-dir'), md = $('mh-gf-dir');
-                if (od && md && md.textContent !== od.textContent) md.textContent = od.textContent || '↕';
-                if (md && od) md.title = od.title || 'Направление сортировки';
+            // сортировка: кнопка + меню вместо стандартного выпадающего списка; выбор передаётся настоящему списку
+            const osel = $('game-sort-sel'), od = $('game-sort-dir');
+            const sp = $('mh-gf-sortpick'), db = $('mh-gf-dir'), dw = $('mh-gf-dirw');
+            if (osel && sp) {
+                const opt = osel.options[osel.selectedIndex];
+                const c = splitIco(opt ? opt.textContent : '');
+                const h = `<span class="mh-pk-i" aria-hidden="true">${c.ico || '↕'}</span><span class="mh-pk-t">Сортировка</span><span class="mh-pk-v">: <b>${E(c.label)}</b></span><span class="mh-pk-ar" aria-hidden="true">▾</span>`;
+                if (sp.dataset.h !== h) { sp.dataset.h = h; sp.innerHTML = h; }
+            }
+            if (dw) dw.hidden = !od;
+            if (od && db) {
+                const t = (od.textContent || '').replace(/\s+/g, ' ').trim();
+                const m = t.match(/^([↑↓])\s*(.*)$/);
+                const up = m ? m[1] === '↑' : false;
+                const label = (m ? m[2] : t).replace(/\s*→\s*/g, ' → ');
+                const h = `<span class="mh-dir-ic" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${up ? '<path d="M10 16V4M5 9l5-5 5 5"/>' : '<path d="M10 4v12M5 11l5 5 5-5"/>'}</svg></span><span class="mh-dir-t">${E(label || 'Направление')}</span>`;
+                if (db.dataset.h !== h) { db.dataset.h = h; db.innerHTML = h; }
+                db.title = od.title || 'Направление сортировки';
             }
             sec.classList.add('mh-gp');
             ['game-collections-bar', 'game-bundles-panel', 'game-status-chips', 'game-format-chips', 'game-mode-chips', 'game-trophy-chips'].forEach(id => watch($(id)));
@@ -449,7 +480,7 @@
         const cat = [...fb.querySelectorAll('button[id^="filter-cat-"]')].map(b => {
             const all = b.id === 'filter-cat-all';
             const sp = splitIco(b.textContent);
-            return { v: all ? '' : b.id, label: all ? 'Все' : sp.label, ico: all ? '' : sp.ico, on: all ? false : b.classList.contains('ring-1'), el: b, all };
+            return { v: all ? '' : b.id, label: all ? 'Все' : sp.label, ico: all ? '✨' : (sp.ico || '🔹'), on: all ? false : b.classList.contains('ring-1'), el: b, all };
         });
         const anyCat = cat.some(x => x.on);
         cat.forEach(x => { if (x.all) x.on = !anyCat; });
@@ -460,7 +491,7 @@
         const sort = [...document.querySelectorAll('button[id^="sort-wishlists-"]')].map(b => {
             const t = b.textContent.replace(/\s+/g, ' ').trim();
             const m = t.match(/^(.*?)\s*([^\p{L}\p{N}\s]+)$/u);
-            return { v: b.id, label: m ? m[1] : t, ico: m ? E(m[2]) : '', on: b.classList.contains('border-purple-500'), el: b };
+            return { v: b.id, label: m ? m[1] : t, ico: m ? E(emo(m[2])) : '↕', on: b.classList.contains('border-purple-500'), el: b };
         });
         return { cat, tag, sort };
     }
@@ -491,6 +522,16 @@
             showMenu(x, y, { title: GFg.name, sub: opts.some(o => o.on && o.v) ? 'Выбрано: ' + opts.find(o => o.on && o.v).label : 'Не выбрано (все)', rows, src });
             return;
         }
+        if (k === 'gsort') {
+            const sel = $('game-sort-sel');
+            if (!sel) return;
+            const rows = [...sel.options].map(op => {
+                const c = splitIco(op.textContent);
+                return { ico: c.ico || '↕', t: c.label, on: op.value === sel.value, fn: () => { sel.value = op.value; sel.dispatchEvent(new Event('change', { bubbles: true })); schedule(); } };
+            });
+            showMenu(x, y, { title: 'Сортировка', rows, src });
+            return;
+        }
         if (k === 'bun') {
             const bi = bundlesInfo();
             if (!bi) return;
@@ -511,7 +552,7 @@
             showMenu(x, y, { title: 'Категория', sub: o.cat.some(c => c.on && !c.all) ? 'Выбрано: ' + o.cat.find(c => c.on && !c.all).label : 'Все категории',
                 rows: o.cat.map(c => ({ ico: c.ico, t: c.label, on: c.on, fn: () => c.el.click() })), src });
         } else if (k === 'wtag') {
-            const rows = [{ ico: '', t: 'Все теги', on: !o.tag.some(t => t.on), fn: () => { try { window.setFilter(null); } catch (_) {} } }]
+            const rows = [{ ico: '🏷️', t: 'Все теги', on: !o.tag.some(t => t.on), fn: () => { try { window.setFilter(null); } catch (_) {} } }]
                 .concat(o.tag.map(t => ({ ico: t.ico, t: t.label, on: t.on, fn: () => t.el.click() })));
             showMenu(x, y, { title: 'Тег', rows, src });
         } else if (k === 'wsort') {
