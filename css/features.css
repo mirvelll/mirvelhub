@@ -151,3 +151,11 @@
 .qa-pl{display:block}.qa-pl i{font-style:normal;color:#a5b4fc;font-weight:700}
 .qa-ex{margin:6px 0 0;white-space:pre-wrap;font-family:ui-monospace,monospace;font-size:11.5px;background:rgba(0,0,0,.25);border-radius:8px;padding:8px 10px;color:#e5e7eb}
 @media(max-width:520px){.qa-cheat dl{grid-template-columns:1fr}.qa-cheat dd{margin-bottom:4px}}
+
+/* v21.01: памятку можно свернуть стрелкой — остаётся заголовок и кнопка «Скопировать для ИИ» */
+.qa-fold{display:flex;align-items:center;gap:8px;background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:2px 4px;margin:-2px -4px;border-radius:8px;text-align:left;min-width:0}
+.qa-fold:hover{background:rgba(255,255,255,.06)}
+.qa-arr{display:inline-block;transition:transform .25s;color:#a78bfa;font-size:15px;line-height:1}
+.qa-cheat.is-collapsed .qa-arr{transform:rotate(-90deg)}
+.qa-cheat.is-collapsed .qa-cheat-body{display:none}
+.qa-cheat-body{margin-top:2px}

@@ -146,7 +146,7 @@ input[type="range"]:not(.wl-budget *)::-moz-range-thumb { width: 18px; height: 1
 /* ---------- 6. Мелкие штрихи (v20.96) ---------- */
 ::selection { background: rgba(var(--theme-rgb), .45); color: #fff; }
 #mh-spot { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .6s;
-    background: radial-gradient(520px circle at var(--sx, 50%) var(--sy, 50%), rgba(var(--theme-rgb), .11), transparent 62%); }
+    background: radial-gradient(calc(520px * var(--glow-k, .55)) circle at var(--sx, 50%) var(--sy, 50%), rgba(var(--theme-rgb), .11), transparent 100%); }
 #mh-spot.is-on { opacity: 1; }
 #mh-prog { position: fixed; left: 0; top: 0; height: 3px; width: 100%; z-index: 80; pointer-events: none; transform-origin: left; transform: scaleX(0);
     background: linear-gradient(90deg, #22d3ee, var(--theme-btn), #f472b6); box-shadow: 0 0 12px rgba(var(--theme-rgb), .7); opacity: 0; transition: opacity .25s; }
@@ -186,3 +186,42 @@ input[type="range"]:not(.wl-budget *)::-moz-range-thumb { width: 18px; height: 1
 @keyframes dkEq { 0%, 100% { transform: scaleY(.25); } 50% { transform: scaleY(1); } }
 .dk-wrap button.dk-btn, .dk-plate-btn { will-change: transform; }
 @media (prefers-reduced-motion: reduce) { .dk-eq i { animation: none; } }
+
+/* ---------- 7. v21.01: «Атмосфера плеера» — стеклянная панель вместо тесной раскрывающейся плашки ---------- */
+.dk-deck, .dk-deck:hover, .dk-deck:focus-within { width: var(--dk-s); overflow: visible; }
+.dk-deck:hover, .dk-deck:focus-within { box-shadow: 0 14px 34px rgba(0,0,0,.6), 0 0 0 1px rgba(34,211,238,.18); }
+.dk-deck .dk-ctl {
+    position: absolute; right: calc(var(--dk-s) - 16px); bottom: -4px; z-index: 0;
+    width: min(330px, calc(100vw - 110px)); flex: none; min-width: 0;
+    padding: 13px calc(16px + 20px) 13px 15px; border-radius: 26px;
+    background: linear-gradient(145deg, rgba(255,255,255,.14), rgba(255,255,255,.03) 60%), rgba(14,14,24,.5);
+    -webkit-backdrop-filter: blur(24px) saturate(1.7); backdrop-filter: blur(24px) saturate(1.7);
+    border: 1px solid rgba(255,255,255,.17);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 22px 50px -14px rgba(0,0,0,.75), 0 0 40px -12px rgba(var(--theme-rgb), .55);
+    opacity: 0; transform: translateX(18px) scale(.95); transform-origin: right bottom; pointer-events: none;
+    transition: opacity .25s, transform .45s var(--ease-spring, cubic-bezier(.34,1.4,.64,1));
+}
+.dk-deck:hover .dk-ctl, .dk-deck:focus-within .dk-ctl { opacity: 1; transform: none; pointer-events: auto; transition-delay: 0s; }
+.dk-plate-btn { position: relative; z-index: 2; }
+.dk-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.dk-deck .dk-head b { font-size: 10px; letter-spacing: .16em; color: #67e8f9; text-shadow: 0 0 14px rgba(34,211,238,.45); }
+.dk-st { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px 3px 7px; border-radius: 999px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); max-width: 55%; }
+.dk-deck .dk-st #mini-player-status { display: block; font-size: 11px; font-style: normal; font-weight: 700; color: #cbd5e1; max-width: 120px; }
+.dk-dot { width: 7px; height: 7px; border-radius: 50%; background: #6b7280; flex: none; transition: background .3s, box-shadow .3s; }
+.dk-deck.is-on .dk-dot { background: #4ade80; box-shadow: 0 0 0 3px rgba(74,222,128,.22), 0 0 10px #4ade80; animation: dkDot 1.8s ease-in-out infinite; }
+@keyframes dkDot { 50% { box-shadow: 0 0 0 5px rgba(74,222,128,.08), 0 0 14px #4ade80; } }
+.dk-deck .dk-modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 0; }
+.dk-deck .dk-modes button {
+    width: auto; height: auto; padding: 9px 4px 7px; border-radius: 16px; display: flex; flex-direction: column; align-items: center; gap: 5px;
+    color: #9ca3af; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09); line-height: 1;
+    transition: transform .25s var(--ease-spring, cubic-bezier(.34,1.56,.64,1)), background .2s, color .2s, border-color .2s, box-shadow .25s;
+}
+.dk-deck .dk-modes button svg { display: block; transition: transform .3s var(--ease-spring, cubic-bezier(.34,1.56,.64,1)); }
+.dk-deck .dk-modes button em { font-style: normal; font-size: 10px; font-weight: 800; letter-spacing: .02em; }
+.dk-deck .dk-modes button:hover { transform: translateY(-2px); color: #fff; background: rgba(255,255,255,.13); }
+.dk-deck .dk-modes button:hover svg { transform: scale(1.15) rotate(-6deg); }
+.dk-deck .dk-modes button.is-act {
+    color: #fff; border-color: rgba(var(--theme-rgb), .75);
+    background: linear-gradient(160deg, rgba(var(--theme-rgb), .5), rgba(34,211,238,.16));
+    box-shadow: 0 8px 20px -8px rgba(var(--theme-rgb), .9), inset 0 1px 0 rgba(255,255,255,.28);
+}

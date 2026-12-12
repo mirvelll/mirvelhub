@@ -41,8 +41,8 @@ html.era-new.no-aurora #mh-aurora { display: none; }
 html.era-new.is-scrolling #mh-aurora i { animation-play-state: paused; }
 html.era-new.is-scrolling #mh-aurora::after { visibility: hidden; }
 
-html.era-new #mh-cursor-glow { display: block; position: fixed; left: 0; top: 0; z-index: -1; width: 560px; height: 560px; margin: -280px 0 0 -280px; pointer-events: none; opacity: 0;
-    background: radial-gradient(circle, rgba(var(--era-a), .13), rgba(var(--era-a), 0) 62%); transition: opacity .5s; will-change: transform; }
+html.era-new #mh-cursor-glow { display: block; position: fixed; left: 0; top: 0; z-index: -1; width: calc(560px * var(--glow-k, .55)); height: calc(560px * var(--glow-k, .55)); margin: calc(-280px * var(--glow-k, .55)) 0 0 calc(-280px * var(--glow-k, .55)); pointer-events: none; opacity: 0;
+    background: radial-gradient(circle closest-side, rgba(var(--era-a), .13), rgba(var(--era-a), .05) 55%, rgba(var(--era-a), 0) 100%); transition: opacity .5s; will-change: transform; }
 html.era-new #mh-cursor-glow.is-on { opacity: 1; }
 html.era-new.no-glow #mh-cursor-glow { display: none; }
 @media (hover: none) { #mh-cursor-glow { display: none !important; } }

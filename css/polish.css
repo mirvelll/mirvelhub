@@ -185,3 +185,58 @@ input:disabled { opacity: 0.5; cursor: not-allowed; }
 .cover-big:hover { background: rgba(6, 182, 212, .6); }
 .cover-big:active { transform: scale(.98); }
 .ico-row .ibtn { height: 46px; }
+
+
+/* ---------- v21.01: плитки статистики на главной — просторнее, стеклянные, без обрезки цифр и свечения ---------- */
+#home .mh-stats { grid-template-columns: repeat(auto-fill, minmax(218px, 1fr)); gap: 16px; }
+#home .mh-stats > .glass {
+    position: relative; padding: 20px 22px 20px; border-radius: 26px; min-width: 0; overflow: visible;
+    background: linear-gradient(150deg, rgba(255,255,255,.1), rgba(255,255,255,.025) 55%, rgba(255,255,255,.04));
+    -webkit-backdrop-filter: blur(20px) saturate(1.5); backdrop-filter: blur(20px) saturate(1.5);
+    border: 1px solid rgba(255,255,255,.14);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.2), inset 0 -18px 30px -24px rgba(255,255,255,.08), 0 18px 40px -22px rgba(0,0,0,.85);
+    transition: transform .3s var(--ease-out, ease), border-color .3s, box-shadow .3s;
+}
+#home .mh-stats > .glass::before { content: ''; position: absolute; left: 22px; right: 22px; top: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.5), transparent); opacity: .55; pointer-events: none; }
+#home .mh-stats > .glass:hover { transform: translateY(-3px); border-color: rgba(var(--theme-rgb), .5); box-shadow: inset 0 1px 0 rgba(255,255,255,.26), 0 22px 46px -20px rgba(var(--theme-rgb), .5); }
+#home .mh-stats > .glass > p:first-child { font-size: 11px; letter-spacing: .1em; line-height: 1.3; white-space: normal; }
+/* цифры: без обрезки «…» и без clip — иначе свечение text-shadow упирается в край блока и видна граница */
+#home .mh-stats > .glass > h3 {
+    overflow: visible !important; text-overflow: clip !important; white-space: nowrap;
+    font-size: clamp(1.5rem, 1.35rem + .5vw, 2rem); line-height: 1.15; padding: 4px 0; margin-top: 6px;
+    font-variant-numeric: tabular-nums; letter-spacing: -.02em;
+    text-shadow: 0 0 18px color-mix(in srgb, currentColor 38%, transparent), 0 0 42px color-mix(in srgb, currentColor 14%, transparent);
+}
+#home .mh-stats #stat-most-expensive { font-size: 1rem; }
+#home .mh-stats #stat-most-expensive > span:first-child { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+html.era-new #home .mh-stats > .glass.rounded-3xl > h3.font-black { text-shadow: 0 0 18px color-mix(in srgb, currentColor 38%, transparent), 0 0 42px color-mix(in srgb, currentColor 14%, transparent); }
+@media (max-width: 640px) { #home .mh-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } #home .mh-stats > .glass { padding: 16px; } }
+
+/* ---------- v21.03: цена за час ---------- */
+.ph-chip { display: inline-flex; align-items: center; gap: 3px; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 800; line-height: 1.5; vertical-align: middle; cursor: help; border: 1px solid transparent; white-space: nowrap; }
+.ph-good { color: #6ee7b7; background: rgba(16,185,129,.16); border-color: rgba(16,185,129,.4); }
+.ph-mid { color: #67e8f9; background: rgba(34,211,238,.13); border-color: rgba(34,211,238,.35); }
+.ph-high { color: #fdba74; background: rgba(249,115,22,.14); border-color: rgba(249,115,22,.38); }
+.game-ov .ph-chip { margin-left: 0; }
+
+/* ---------- v21.03: тепловая карта покупок ---------- */
+.hm-wrap { overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
+.hm-months { display: grid; grid-auto-flow: column; grid-auto-columns: 14px; gap: 3px; font-size: 10px; color: #9ca3af; height: 14px; margin-bottom: 4px; }
+.hm-months span { white-space: nowrap; overflow: visible; }
+.hm-grid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 14px); grid-auto-columns: 14px; gap: 3px; }
+.hm-c { width: 14px; height: 14px; border-radius: 4px; background: rgba(255,255,255,.06); animation: hmIn .5s var(--ease-out, ease) both; animation-delay: calc(var(--col, 0) * 9ms); transition: transform .15s, box-shadow .2s; }
+.hm-c.l1 { background: rgba(var(--theme-rgb), .35); }
+.hm-c.l2 { background: rgba(var(--theme-rgb), .6); }
+.hm-c.l3 { background: rgba(var(--theme-rgb), .85); }
+.hm-c.l4 { background: #22d3ee; box-shadow: 0 0 10px rgba(34,211,238,.7); }
+.hm-c.is-future { visibility: hidden; }
+.hm-c:hover { transform: scale(1.6); position: relative; z-index: 2; box-shadow: 0 0 12px rgba(var(--theme-rgb), .9); }
+.hm-legend { display: flex; align-items: center; gap: 4px; font-size: 10.5px; color: #9ca3af; margin-top: 10px; }
+.hm-legend .hm-c { animation: none; }
+.hm-sum { font-size: 12px; color: #cbd5e1; margin-bottom: 12px; }
+.hm-sum b { color: #fff; }
+@keyframes hmIn { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .hm-c { animation: none; } }
+
+/* ---------- v21.03: 3D-наклон карточек под курсором ---------- */
+.mh-tilt { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(1.035) !important; transition: transform .12s ease-out, box-shadow .3s, border-color .3s !important; will-change: transform; z-index: 6; }
