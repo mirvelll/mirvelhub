@@ -38,6 +38,7 @@
     <link rel="stylesheet" href="css/achievements.css?v=20.49">
     <link rel="stylesheet" href="css/tailwind.css?v=20.49">
     <link rel="stylesheet" href="css/motion.css?v=20.49">
+    <link rel="stylesheet" href="css/dock.css?v=21.00">
     <link rel="stylesheet" href="css/era.css?v=20.94"><!-- «Новая эра»: работает только при классе era-new на <html> -->
     <link rel="stylesheet" href="css/mobile.css?v=20.57"><!-- вместо cdn.tailwindcss.com: готовый CSS, браузер больше не собирает стили на каждой загрузке -->
 </head>
@@ -1044,50 +1045,32 @@
     </div>
     
     <!-- Floating vinyl player cozy triggers with Vinyl Record Deck Animation -->
-    <div class="fixed bottom-8 right-8 flex flex-col items-end gap-3 z-40">
-        <!-- Раскрывающийся виниловый мини-плеер -->
-        <div id="cozy-turntable-deck" class="player-cozy-panel glass border border-white/10 hover:border-cyan-500/40 rounded-full flex items-center justify-between p-1.5 overflow-hidden shadow-2xl relative bg-[#07070d]/90">
-            <!-- Сама пластинка -->
-            <div class="relative w-11 h-11 rounded-full bg-zinc-950 flex items-center justify-center cursor-pointer select-none shrink-0" onclick="toggleCozyAtmosphere()">
-                <!-- Диск -->
-                <div id="turntable-vinyl-plate" class="absolute inset-0.5 rounded-full bg-neutral-900 border border-neutral-800 flex items-center justify-center shadow-inner">
-                    <!-- Дорожки -->
-                    <div class="w-8 h-8 rounded-full border border-neutral-800/60 flex items-center justify-center">
-                        <div class="w-5 h-5 rounded-full border border-neutral-800/40 flex items-center justify-center">
-                            <!-- Центр (Яблоко) -->
-                            <div class="w-3.5 h-3.5 rounded-full bg-purple-500 flex items-center justify-center">
-                                <div class="w-1 h-1 rounded-full bg-black"></div>
-                            </div>
-                        </div>
-                    </div>
+    <div class="dk-wrap fixed bottom-8 right-8 flex flex-col items-end gap-3 z-40">
+        <!-- Виниловый мини-плеер «Атмосфера»: круглый, раскрывается влево -->
+        <div id="cozy-turntable-deck" class="dk-deck">
+            <div class="dk-ctl">
+                <b>Атмосфера плеера</b>
+                <span id="mini-player-status">Выключено</span>
+                <div class="dk-modes">
+                    <button type="button" onclick="setAtmosphereMode('vinyl')" title="Виниловый треск" aria-label="Виниловый треск">💽</button>
+                    <button type="button" onclick="setAtmosphereMode('rain')" title="Дождь" aria-label="Дождь">🌧️</button>
+                    <button type="button" onclick="setAtmosphereMode('space')" title="Космос" aria-label="Космос">🌌</button>
+                    <button type="button" onclick="setAtmosphereMode('tape')" title="Кассета" aria-label="Кассета">📼</button>
                 </div>
-                <!-- Тонарм (Needle Arm) -->
-                <svg class="absolute -top-1 -right-1 w-6 h-10 pointer-events-none overflow-visible" viewBox="0 0 10 25">
+            </div>
+            <button type="button" class="dk-plate-btn" onclick="toggleCozyAtmosphere()" aria-label="Включить или выключить атмосферу">
+                <span id="turntable-vinyl-plate"></span>
+                <svg class="dk-arm" viewBox="0 0 56 56" aria-hidden="true">
                     <g id="turntable-tonearm" class="tonearm">
-                        <line x1="2" y1="2" x2="2" y2="15" stroke="#9ca3af" stroke-width="1.2" />
-                        <line x1="2" y1="15" x2="6" y2="21" stroke="#9ca3af" stroke-width="1.2" />
-                        <rect x="5" y="21" width="2" height="3" fill="#ef4444" />
+                        <line x1="47" y1="9" x2="47" y2="29" stroke="#d1d5db" stroke-width="2" stroke-linecap="round" />
+                        <rect x="45" y="28" width="4" height="6" rx="1" fill="#ef4444" />
                     </g>
-                    <circle cx="2" cy="2" r="1.5" fill="#d1d5db" />
+                    <circle cx="47" cy="9" r="3.2" fill="#e5e7eb" stroke="#6b7280" stroke-width="1" />
                 </svg>
-            </div>
-
-            <!-- Элементы управления (Показываются только на hover за счет CSS) -->
-            <div class="flex-grow flex flex-col justify-center px-3 min-w-0 pointer-events-auto h-full">
-                <span class="text-[10px] font-black text-cyan-400 uppercase tracking-widest block truncate">Атмосфера плеера</span>
-                <span id="mini-player-status" class="text-[11px] text-gray-400 font-medium italic truncate">Выключено</span>
-                <div class="flex gap-2 mt-1">
-                    <button onclick="setAtmosphereMode('vinyl')" class="text-[9px] px-1.5 py-0.5 bg-white/5 hover:bg-white/10 rounded border border-white/5 text-gray-300">💽</button>
-                    <button onclick="setAtmosphereMode('rain')" class="text-[9px] px-1.5 py-0.5 bg-white/5 hover:bg-white/10 rounded border border-white/5 text-gray-300">🌧️</button>
-                    <button onclick="setAtmosphereMode('space')" class="text-[9px] px-1.5 py-0.5 bg-white/5 hover:bg-white/10 rounded border border-white/5 text-gray-300">🌌</button>
-                    <button onclick="setAtmosphereMode('tape')" class="text-[9px] px-1.5 py-0.5 bg-white/5 hover:bg-white/10 rounded border border-white/5 text-gray-300">📼</button>
-                </div>
-            </div>
+            </button>
         </div>
 
-        <button onclick="toggleNotes()" class="w-14 h-14 bg-purple-600 rounded-full shadow-2xl text-2xl hover:scale-110 flex items-center justify-center transition-transform border border-white/10" title="Быстрые заметки" aria-label="Открыть заметки (M)">
-            📝
-        </button>
+        <button onclick="toggleNotes()" class="dk-btn notes-fab" data-tip="Заметки · M" title="Быстрые заметки" aria-label="Открыть заметки (M)"><span class="dk-ic">📝</span></button>
     </div>
 
     <!-- ГЛОБАЛЬНЫЙ ПОИСК (Ctrl/⌘ + K) -->
@@ -1101,6 +1084,6 @@
 
     <!-- Скрипты подключаются по порядку (общая глобальная область видимости) -->
     <!-- 00-storage.js открывает IndexedDB, читает данные и сам подгружает остальные скрипты по порядку (список — в нём) -->
-    <script src="js/00-storage.js?v=20.94"></script>
+    <script src="js/00-storage.js?v=21.00"></script>
 </body>
 </html>
