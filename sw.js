@@ -17,7 +17,8 @@ self.addEventListener('activate', e => {
 
 async function networkFirst(req) {
     const c = await caches.open(CACHE);
-    try { const r = await fetch(req); if (r && r.ok) c.put(req, r.clone()); return r; }
+    // no-cache: обязательно спросить сервер (304 дешёвый) — иначе браузерный HTTP-кэш отдаёт старый index.html с прошлой сборкой
+    try { const r = await fetch(req, { cache: 'no-cache' }); if (r && r.ok) c.put(req, r.clone()); return r; }
     catch (_) { return (await c.match(req, { ignoreSearch: true })) || (await c.match('index.html')) || Response.error(); }
 }
 async function cacheFirst(req) {

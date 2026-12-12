@@ -10,6 +10,7 @@
     <meta property="og:title" content="MIRVEL HUB — Музыкальный коллекционер">
     <meta property="og:description" content="Каталог CD, винила и игр со статистикой, достижениями и цитатами.">
     <meta property="og:type" content="website">
+    <script>try{var _e=JSON.parse(localStorage.getItem('mh_era')||'{}')||{};if(_e.era!=='classic')document.documentElement.classList.add('era-new');if(_e.aurora===false)document.documentElement.classList.add('no-aurora');if(_e.glow===false)document.documentElement.classList.add('no-glow')}catch(_){document.documentElement.classList.add('era-new')}</script>
     <link rel="manifest" href="manifest.webmanifest">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -24,6 +25,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&family=Unbounded:wght@700;800&display=swap&subset=cyrillic" rel="stylesheet" media="print" onload="this.media='all'">
     <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&family=Unbounded:wght@700;800&display=swap&subset=cyrillic" rel="stylesheet"></noscript>
 
+    <!-- Пока скрипты достраивают интерфейс, страница тёмная (иначе видна недостроенная/старая вёрстка). Снимается на mirvel-ready, но не позже 5 с. -->
+    <style id="mh-boot">html.mh-booting body{opacity:0}html.mh-booting{background:#0b0a12}html:not(.mh-booting) body{animation:mh-boot-in .22s ease-out}@keyframes mh-boot-in{from{opacity:0}to{opacity:1}}@media (prefers-reduced-motion:reduce){html:not(.mh-booting) body{animation:none}}</style>
+    <script>document.documentElement.classList.add('mh-booting');setTimeout(function(){document.documentElement.classList.remove('mh-booting')},5000);</script>
     <link rel="stylesheet" href="css/style.css?v=20.49">
     <link rel="stylesheet" href="css/polish.css?v=20.66">
     <link rel="stylesheet" href="css/games.css?v=20.81">
@@ -34,6 +38,7 @@
     <link rel="stylesheet" href="css/achievements.css?v=20.49">
     <link rel="stylesheet" href="css/tailwind.css?v=20.49">
     <link rel="stylesheet" href="css/motion.css?v=20.49">
+    <link rel="stylesheet" href="css/era.css?v=20.94"><!-- «Новая эра»: работает только при классе era-new на <html> -->
     <link rel="stylesheet" href="css/mobile.css?v=20.57"><!-- вместо cdn.tailwindcss.com: готовый CSS, браузер больше не собирает стили на каждой загрузке -->
 </head>
 <body class="app-bg flex flex-col md:flex-row min-h-screen">
@@ -1096,6 +1101,6 @@
 
     <!-- Скрипты подключаются по порядку (общая глобальная область видимости) -->
     <!-- 00-storage.js открывает IndexedDB, читает данные и сам подгружает остальные скрипты по порядку (список — в нём) -->
-    <script src="js/00-storage.js?v=20.87"></script>
+    <script src="js/00-storage.js?v=20.94"></script>
 </body>
 </html>
