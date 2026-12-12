@@ -155,6 +155,31 @@ function isNoPrice(item) {
         && !item.priceFree && !item.priceGift && !item.priceCode && !item.priceFamily && !item.psPlus);
 }
 
+/** Цена за час игры: цена / часы. null — если нечего считать (нет цены или часов, бесплатно, подарок, набор…) */
+function perHour(item) {
+    if (!item) return null;
+    const p = Number(item.price) || 0, h = Number(item.hours) || 0;
+    if (!(p > 0) || !(h > 0) || item.bundleId != null || item.priceFree || item.priceGift || item.priceFamily || item.priceCode || item.priceBundle || item.priceUnknown || item.psPlus) return null;
+    return p / h;
+}
+const fmtPerHour = v => (v < 10 ? (Math.round(v * 10) / 10) : Math.round(v)) + ' ₴/ч';
+/** Плашка «цена за час». where: 'card' | 'page'. Режим — data.perHourMode: 'cards' (по умолчанию) | 'page' | 'off' */
+function perHourTag(item, where) {
+    const mode = (typeof data !== 'undefined' && data && data.perHourMode) || 'cards';
+    if (mode === 'off' || (mode === 'page' && where !== 'page')) return '';
+    const v = perHour(item); if (v == null) return '';
+    const cls = v <= 10 ? 'ph-good' : v <= 50 ? 'ph-mid' : 'ph-high';
+    const hint = v <= 10 ? 'отлично окупилась' : v <= 50 ? 'нормально' : 'пока дорого за час';
+    return `<span class="ph-chip ${cls}" title="Цена игры ÷ сыгранные часы — ${hint}">💸 ${fmtPerHour(v)}</span>`;
+}
+
+/** Подсказка «от кого» (необязательное поле priceFrom) для подарка / семьи / кода: атрибуты title для тега с ценой */
+function priceTip(item) {
+    if (!item || !item.priceFrom || !(item.priceGift || item.priceFamily || item.priceCode || item.priceFree)) return '';
+    const who = (item.priceGift ? 'Подарок от: ' : item.priceFamily ? 'Семья — от: ' : 'От: ') + String(item.priceFrom).replace(/[<>&"']/g, '');
+    return ` title="${who}" style="cursor:help;text-decoration:underline dotted rgba(255,255,255,.4);text-underline-offset:3px"`;
+}
+
 /** Цена для показа: «PS Plus» (игра из подписки), «650 ₴», «~650 ₴» (примерная),
  *  «Бесплатно», «Подарок», «Семья», «Активировано кодом», «В наборе» или «Не помню» (цену не помню) */
 function fmtPrice(item) {

@@ -1,3 +1,5 @@
+const fmtMoney = n => { const r = Math.round((Number(n) || 0) * 100) / 100; return Number.isInteger(r) ? String(r) : r.toFixed(2); };
+
 function renderAll() {
     const cdsVal = (data.cds || []).reduce((s, i) => s + (Number(i.price) || 0), 0);
     const vinylsVal = (data.vinyls || []).reduce((s, i) => s + (Number(i.price) || 0), 0);
@@ -31,11 +33,11 @@ function renderAll() {
     document.getElementById('user-xp-display').innerText = currentLvlXP;
     document.getElementById('xp-progress-bar').style.width = `${progressPercent}%`;
 
-    document.getElementById('stat-music-col-val').innerText = (cdsVal + vinylsVal) + ' ₴';
-    document.getElementById('stat-stuff-col-val').innerText = stuffVal + ' ₴';
+    document.getElementById('stat-music-col-val').innerText = fmtMoney(cdsVal + vinylsVal) + ' ₴';
+    document.getElementById('stat-stuff-col-val').innerText = fmtMoney(stuffVal) + ' ₴';
     const gamesStatEl = document.getElementById('stat-games-col-val');
-    if (gamesStatEl) gamesStatEl.innerText = gamesVal + ' ₴';
-    document.getElementById('stat-wish-val').innerText = wishVal + ' ₴';
+    if (gamesStatEl) gamesStatEl.innerText = fmtMoney(gamesVal) + ' ₴';
+    document.getElementById('stat-wish-val').innerText = fmtMoney(wishVal) + ' ₴';
     document.getElementById('stat-count-val').innerText = (data.cds?.length || 0) + (data.vinyls?.length || 0) + (data.games?.length || 0) + (data.stuff?.length || 0);
 
     const allRatedItems = [...(data.cds || []), ...(data.vinyls || [])].filter(i => (i.rating || 0) > 0);
@@ -48,7 +50,7 @@ function renderAll() {
         .filter(i => Number(i.id) >= 1.4e12 && Number(i.id) >= monthStart.getTime()).length;
     const addedEl = document.getElementById('stat-added-month');
     if (addedEl) addedEl.innerText = addedThisMonth;
-    document.getElementById('stat-total-value').innerText = totalCollectionValue + ' ₴';
+    document.getElementById('stat-total-value').innerText = fmtMoney(totalCollectionValue) + ' ₴';
     document.getElementById('stat-total-plays').innerText = totalPlays;
     // «Игр пройдено»: онлайн-игры и «не в планах» в зачёт не идут (как на странице игр)
     const countableGames = (data.games || []).filter(g => !['online', 'sandbox', 'skipped', 'app'].includes(g.status));

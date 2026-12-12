@@ -1393,11 +1393,41 @@
             ? `<p class="text-xs text-gray-400 mb-3">${wish.length} поз. на ${wishVal} ₴ — при бюджете ${budget} ₴/мес. это ≈ ${(wishVal / budget).toFixed(1)} мес.</p>${bars(Object.entries(pr).sort((a, b) => b[1] - a[1]), 'linear-gradient(90deg,#f472b6,#a78bfa)')}`
             : '<p class="hx-empty">Список желаний пуст</p>');
 
+        // цена за час: самые выгодные игры
+        const phRows = games.map(g => [g, perHour(g)]).filter(r => r[1] != null).sort((a, b) => a[1] - b[1]);
+        const phCard = card('💸 Цена за час игры', phRows.length
+            ? `<p class="text-xs text-gray-400 mb-3">Самые выгодные: цена ÷ сыгранные часы</p>${bars(phRows.slice(0, 6).map(([g, v]) => [g.title, num(g.hours), fmtPerHour(v)]), 'linear-gradient(90deg,#10b981,#22d3ee)')}${phRows.length > 6 ? `<p class="text-xs text-gray-500 mt-3">Самая дорогая по часу: <b class="text-orange-300">${esc(phRows[phRows.length - 1][0].title)}</b> — ${fmtPerHour(phRows[phRows.length - 1][1])}</p>` : ''}`
+            : '<p class="hx-empty">Нужны игры с ценой и сыгранными часами</p>');
+
+        // тепловая карта: что и когда добавлялось за последний год (дата — из id)
+        const DAY = 86400000, today = new Date(); today.setHours(0, 0, 0, 0);
+        const start = new Date(today); start.setDate(start.getDate() - (52 * 7) - ((today.getDay() + 6) % 7));   // неделя с понедельника
+        const byDay = new Map();
+        all.forEach(i => { if (num(i.id) < 1.4e12) return; const d = new Date(i.id); d.setHours(0, 0, 0, 0); if (d < start || d > today) return; const k = d.getTime(); const r = byDay.get(k) || { n: 0, t: [] }; r.n++; if (r.t.length < 3) r.t.push(i.title || '—'); byDay.set(k, r); });
+        let cells = '', months = '', total = 0, best = null, lastM = -1;
+        for (let c = 0, d0 = start.getTime(); d0 <= today.getTime() + 6 * DAY; c++, d0 += 7 * DAY) {
+            const mm = new Date(d0).getMonth();
+            months += `<span>${mm !== lastM ? esc(new Date(d0).toLocaleDateString(loc(), { month: 'short' }).slice(0, 3)) : ''}</span>`; lastM = mm;
+            for (let r = 0; r < 7; r++) {
+                const t = d0 + r * DAY, dt = new Date(t); if (dt.getHours() === 23) dt.setHours(24);
+                const key = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate()).getTime();
+                if (key > today.getTime()) { cells += '<i class="hm-c is-future"></i>'; continue; }
+                const v = byDay.get(key); const n = v ? v.n : 0; total += n; if (n && (!best || n > best.n)) best = { n, key };
+                const lv = !n ? '' : n >= 6 ? ' l4' : n >= 3 ? ' l3' : n >= 2 ? ' l2' : ' l1';
+                const ttl = new Date(key).toLocaleDateString(loc(), { day: 'numeric', month: 'long', year: 'numeric' }) + (n ? ` — ${n} шт.: ${v.t.join(', ')}${v.n > 3 ? '…' : ''}` : '');
+                cells += `<i class="hm-c${lv}" style="--col:${c}" title="${esc(ttl)}"></i>`;
+            }
+        }
+        const heatCard = `<div class="glass hx-card rounded-3xl" style="grid-column:1/-1"><h4>🗓 Когда пополнялась коллекция</h4>
+            <p class="hm-sum">За год добавлено <b>${total}</b> поз.${best ? ` · рекордный день — <b>${esc(new Date(best.key).toLocaleDateString(loc(), { day: 'numeric', month: 'long' }))}</b> (${best.n})` : ''}</p>
+            <div class="hm-wrap"><div class="hm-months">${months}</div><div class="hm-grid">${cells}</div></div>
+            <div class="hm-legend">меньше <i class="hm-c"></i><i class="hm-c l1"></i><i class="hm-c l2"></i><i class="hm-c l3"></i><i class="hm-c l4"></i> больше</div></div>`;
+
         const catCard = card('🧮 Состав коллекции', bars([['💿 CD', cds.length], ['💽 Винил', vin.length], ['🎮 Игры', games.length], ['📦 Вещи', stuff.length], ['🎁 Желаемое', wish.length]]));
 
         root.innerHTML = `<div class="hx-head"><h3 class="text-2xl font-black">✨ Расширенная статистика</h3><span class="text-xs text-gray-500">Игры, оценки, покупки, динамика</span></div>
             <div class="hx-tiles">${tiles}</div>
-            <div class="hx-grid">${statusCard}${platCard}${catCard}${rateCard}${monthCard}${shopCard}${spendCard}${wishCard}</div>`;
+            <div class="hx-grid">${heatCard}${statusCard}${platCard}${catCard}${rateCard}${monthCard}${phCard}${shopCard}${spendCard}${wishCard}</div>`;
     }
 
     /* =====================================================

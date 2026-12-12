@@ -249,7 +249,11 @@
             <h4>Баннер</h4>
             <div class="sp-row">${modeBtn('auto', '🌫 Обложка, размыта')}${modeBtn('blur', '🖼️ Своя, размытая', !has)}${modeBtn('sharp', '🏞 Своя, чёткая', !has)}</div>
             <div class="sp-row" style="margin-top:8px"><button type="button" class="sp-b" data-a="upload">${has ? '📤 Заменить картинку' : '📤 Загрузить свою картинку'}</button>${has ? '<button type="button" class="sp-b" data-a="remove">🗑 Убрать</button>' : ''}<input type="file" accept="image/*" hidden data-a="file"></div>
+            <div class="sp-row" style="margin-top:8px"><button type="button" class="sp-b" data-a="banner-url">🔗 По ссылке</button>${it.steamAppId ? '<button type="button" class="sp-b" data-a="banner-steam">🎮 Из Steam (широкий)</button>' : ''}</div>
             ${has ? '' : '<div class="sp-note">Загрузи картинку — режимы «своя» станут доступны.</div>'}
+            <h4>Обложка игры (картинка в списке)</h4>
+            <div class="sp-row"><button type="button" class="sp-b" data-a="cover-up">📤 Заменить обложку</button><button type="button" class="sp-b" data-a="cover-url">🔗 По ссылке</button>${it.steamAppId ? '<button type="button" class="sp-b" data-a="cover-steam">🎮 Из Steam</button>' : ''}<input type="file" accept="image/*" hidden data-a="cover-file"></div>
+            <div class="sp-note">Плохое качество или не та картинка — подставь свою.</div>
             <h4>Вид</h4>
             ${slider('bannerBlur', 'Размытие', blur, 0, 60, mode !== 'blur')}
             ${slider('bannerDim', 'Затемнение', dim, 0, 80, false)}
@@ -259,6 +263,12 @@
             <div class="sp-row"><input type="color" value="${accHex}" data-a="accent"><button type="button" class="sp-b${it.accent ? '' : ' is-on'}" data-a="accent-auto">Авто (по обложке)</button></div>
             <div class="sp-row" style="margin-top:12px"><button type="button" class="sp-b" data-a="reset">↺ Сбросить всё</button></div>`;
     }
+    async function askUrl(msg) {
+        try { if (window.mhPrompt) { const v = await window.mhPrompt(msg, { title: 'Картинка по ссылке', placeholder: 'https://…', okText: 'Применить' }); return v && /^https?:\/\//i.test(v.trim()) ? v.trim() : null; } } catch (_) {}
+        const v = window.prompt(msg + ' (https://…)'); return v && /^https?:\/\//i.test(v.trim()) ? v.trim() : null;
+    }
+    // после смены обложки перерисовываем страницу игры, а окно настроек баннера оставляем открытым
+    function reopen(it) { try { window.openGameDetail(it.id); setTimeout(() => { try { paintBanner(); pop.classList.add('is-open'); fillPop(); } catch (_) {} }, 120); } catch (_) {} try { showToast('Обложка обновлена 🖼️', 'success'); } catch (_) {} }
     function wirePop() {
         let t = null;
         const later = () => { clearTimeout(t); t = setTimeout(persist, 400); };
@@ -268,7 +278,17 @@
             if (b.dataset.m) { it.bannerMode = b.dataset.m; persist(); paintBanner(); fillPop(); }
             else if (b.dataset.h != null) { it.bannerH = Number(b.dataset.h); persist(); paintBanner(); fillPop(); }
             else if (b.dataset.a === 'close') pop.classList.remove('is-open');
-            else if (b.dataset.a === 'upload') pop.querySelector('input[type=file]').click();
+            else if (b.dataset.a === 'upload') pop.querySelector('input[data-a=file]').click();
+            else if (b.dataset.a === 'cover-up') pop.querySelector('input[data-a=cover-file]').click();
+            else if (b.dataset.a === 'banner-url' || b.dataset.a === 'cover-url') {
+                const isCover = b.dataset.a === 'cover-url';
+                const u = await askUrl(isCover ? 'Ссылка на картинку для обложки' : 'Ссылка на картинку для баннера');
+                if (!u) return;
+                if (isCover) { it.img = u; persist(); reopen(it); }
+                else { it.banner = u; it.bannerMode = 'sharp'; persist(); paintBanner(); fillPop(); }
+            }
+            else if (b.dataset.a === 'banner-steam' && it.steamAppId) { it.banner = `https://cdn.cloudflare.steamstatic.com/steam/apps/${it.steamAppId}/library_hero.jpg`; it.bannerMode = 'sharp'; persist(); paintBanner(); fillPop(); }
+            else if (b.dataset.a === 'cover-steam' && it.steamAppId) { it.img = `https://cdn.cloudflare.steamstatic.com/steam/apps/${it.steamAppId}/library_600x900_2x.jpg`; persist(); reopen(it); }
             else if (b.dataset.a === 'remove') { delete it.banner; it.bannerMode = 'auto'; persist(); paintBanner(); fillPop(); }
             else if (b.dataset.a === 'accent-auto') { delete it.accent; lastKey = ''; persist(); paintBanner(); fillPop(); }
             else if (b.dataset.a === 'reset') { ['banner', 'bannerMode', 'bannerBlur', 'bannerDim', 'bannerPos', 'bannerH', 'accent'].forEach(k => delete it[k]); lastKey = ''; persist(); paintBanner(); fillPop(); }
@@ -281,6 +301,12 @@
         });
         pop.addEventListener('change', async e => {
             const f = e.target;
+            if (f.dataset.a === 'cover-file' && f.files && f.files[0]) {
+                const it = curItem(); if (!it) return;
+                try { it.img = await compressImage(f.files[0], { max: 900, quality: 0.86 }); persist(); reopen(it); }
+                catch (_) { try { showToast('Не удалось прочитать картинку', 'error'); } catch (__) {} }
+                f.value = ''; return;
+            }
             if (f.dataset.a !== 'file' || !f.files || !f.files[0]) return;
             const it = curItem(); if (!it) return;
             try {

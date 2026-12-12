@@ -37,6 +37,9 @@
                 const cb = `<input type="checkbox" id="${key}-${k}" class="accent-purple-500"> ${KIND[k][1]}`;
                 return k === 'psplus' ? `<label id="${key}-psplus-wrap" class="hidden">${cb}</label>` : `<label>${cb}</label>`;
             }).join('');
+        if (key === 'pf-game') {
+            box.insertAdjacentHTML('beforeend', `<label id="${key}-from-wrap" class="hidden" style="flex-basis:100%;display:none!important"><span style="display:block;font-size:11px;color:#9ca3af;margin-bottom:4px">От кого (необязательно) — покажется при наведении на цену</span><input type="text" id="${key}-from" maxlength="60" placeholder="например: брат, Вася, Steam-друг" class="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm"></label>`);
+        }
         // под строкой с полями цены (если поле лежит в сетке — после неё)
         const anchor = input.parentElement.tagName === 'DIV' && input.parentElement.children.length > 1
             ? input.parentElement : input;
@@ -67,6 +70,8 @@
         const input = $(priceId), approx = $(`${key}-approx`);
         const active = kinds.find(k => kindBox(key, k).checked);
         if (active) { approx.checked = false; input.value = ''; }
+        const fw = $(`${key}-from-wrap`);
+        if (fw) { const show = ['gift', 'family', 'code', 'free'].includes(active); fw.style.setProperty('display', show ? 'block' : 'none', 'important'); fw.classList.toggle('hidden', !show); }
         input.disabled = !!active;
         input.placeholder = active ? KIND[active][2] : (input.dataset.ph || input.placeholder);
     }
@@ -85,6 +90,7 @@
         if (!input.dataset.ph) input.dataset.ph = input.placeholder;
         $(`${key}-approx`).checked = !!item?.priceApprox;
         kinds.forEach(k => { kindBox(key, k).checked = !!item?.[KIND[k][0]]; });
+        const fi = $(`${key}-from`); if (fi) fi.value = item?.priceFrom || '';
         sync(key);
         syncPs(key);
     }
@@ -95,11 +101,14 @@
             const on = kindBox(key, k).checked;
             flags[KIND[k][0]] = k === 'psplus' ? on && isPsPlatform() : on;
         });
+        const fi = $(`${key}-from`);
+        if (fi) flags.priceFrom = ['gift', 'family', 'code', 'free'].some(k => FORMS[key].kinds.includes(k) && kindBox(key, k).checked) ? fi.value.trim().slice(0, 60) : '';
         return flags;
     };
 
     function applyFlags(item, flags) {
         Object.assign(item, flags);
+        if ('priceFrom' in flags && !flags.priceFrom) delete item.priceFrom;
         const any = Object.keys(KIND).some(k => item[KIND[k][0]]);
         if (any) { item.priceApprox = false; item.price = 0; }
         // пометки, которых нет в этой форме (например «Бесплатно» из быстрого добавления), снимаются, если задали обычную цену

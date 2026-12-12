@@ -130,7 +130,7 @@
     const SORTS = [
         ['title', '🔤', 'Алфавиту'], ['platform', '🎮', 'Платформам'], ['status', '🚦', 'Статусу'],
         ['digital', '☁️', 'Цифровые'], ['price_desc', '💸', 'Дорогие'], ['year_desc', '📅', 'Новее'],
-        ['rating', '⭐', 'Оценке'], ['fav', '💛', 'Любимые'], ['hours', '⏱', 'Часам'], ['recent', '🕒', 'Недавно добавлены']
+        ['rating', '⭐', 'Оценке'], ['fav', '💛', 'Любимые'], ['hours', '⏱', 'Часам'], ['perhour', '💸', 'Цене за час'], ['recent', '🕒', 'Недавно добавлены']
     ];
     const byTitle = (a, b) => (a.title || '').localeCompare(b.title || '', 'ru');
     const COMPARE = {
@@ -144,10 +144,17 @@
         // ⭐ из избранного — сверху (или снизу при смене порядка); остальные остаются, внутри групп — по алфавиту
         fav: (a, b) => ((b.fav ? 1 : 0) - (a.fav ? 1 : 0)) * gs.dir || byTitle(a, b),
         hours: (a, b) => (Number(b.hours) || 0) - (Number(a.hours) || 0) || byTitle(a, b),
+        perhour: (a, b) => { const x = perHour(a), y = perHour(b); return (x == null) - (y == null) || (x - y) || byTitle(a, b); },   // выгодные сверху, без расчёта — в конце
         recent: (a, b) => (b.id || 0) - (a.id || 0)
     };
 
-    const gs = { platform: '', status: '', format: '', trophy: '', online: '', sort: 'title', dir: 1 };
+    const gs = { platform: '', status: '', format: '', trophy: '', online: '', sort: 'hours', dir: 1 };
+    // сортировка запоминается (data.gameSort = { sort, dir }); пока не выбирал — по часам, а не по алфавиту
+    try {
+        const sv = data.gameSort;
+        if (sv && typeof sv === 'object' && SORTS.some(x => x[0] === sv.sort)) { gs.sort = sv.sort; gs.dir = sv.dir < 0 ? -1 : 1; }
+    } catch (_) {}
+    const rememberSort = () => { try { data.gameSort = { sort: gs.sort, dir: gs.dir }; persistData(); } catch (_) {} };
     const hasOnlineMode = i => !!(i && (i.hasOnline || i.status === 'online')); // есть онлайн-режим (в том числе «чисто онлайн» игры)
     const totalHours = i => Number(i?.hours) || 0;
     // раньше часы онлайна вводились отдельно — переносим их в общие часы, чтобы ничего не потерялось
@@ -278,11 +285,11 @@
         sortBar.innerHTML = `<span class="gf-label">Сортировка</span>
             <select id="game-sort-sel" class="gsort-sel" aria-label="Сортировать по">${SORTS.map(([k, ico, label]) => `<option value="${k}">${ico} ${esc(label)}</option>`).join('')}</select>
             <button type="button" class="gsort-dir" data-dir="1" id="game-sort-dir"></button>`;
-        sortBar.addEventListener('change', e => { const sel = e.target.closest('#game-sort-sel'); if (sel) { gs.sort = sel.value; gs.dir = 1; updateUI(); } });
+        sortBar.addEventListener('change', e => { const sel = e.target.closest('#game-sort-sel'); if (sel) { gs.sort = sel.value; gs.dir = 1; rememberSort(); updateUI(); } });
 
         // Клики (делегирование — элементы пересоздаются при каждой отрисовке)
         sortBar.addEventListener('click', e => {
-            if (e.target.closest('[data-dir]')) { gs.dir = -gs.dir; updateUI(); }
+            if (e.target.closest('[data-dir]')) { gs.dir = -gs.dir; rememberSort(); updateUI(); }
         });
         platBar.addEventListener('click', e => {
             const b = e.target.closest('[data-plat]');
@@ -552,7 +559,7 @@
         const sel = $('game-sort-sel'); if (sel) sel.value = gs.sort;
         const dirBtn = $('game-sort-dir');
         if (dirBtn) {
-            const L = { title: ['А → Я', 'Я → А'], hours: ['Больше часов сверху', 'Меньше часов сверху'], price_desc: ['Дорогие сверху', 'Дешёвые сверху'],
+            const L = { title: ['А → Я', 'Я → А'], hours: ['Больше часов сверху', 'Меньше часов сверху'], perhour: ['Выгодные сверху', 'Дорогие по часу сверху'], price_desc: ['Дорогие сверху', 'Дешёвые сверху'],
                 year_desc: ['Новее сверху', 'Старее сверху'], fav: ['Любимые сверху', 'Любимые снизу'], rating: ['Лучшие сверху', 'Худшие сверху'], recent: ['Новые сверху', 'Старые сверху'] };
             const l = L[gs.sort] || ['По порядку', 'В обратном порядке'];
             dirBtn.textContent = (gs.dir < 0 ? '↑ ' : '↓ ') + l[gs.dir < 0 ? 1 : 0];
@@ -613,11 +620,11 @@
                 <span class="game-tile-plat">${platBadge(i.platform)}</span>
                 ${i.hidden ? '<span class="game-hid-badge">🙈 Скрыта</span>' : ''}
                 ${st ? `<span class="st-dot st-${st}" title="${stInfo.label}"></span>` : ''}
-                ${trophyState(i) === 'full' ? '<span class="absolute right-1.5 top-1.5 text-sm drop-shadow" title="100% ачивок">🏆</span>' : ''}
+                ${trophyState(i) === 'full' ? '<span class="absolute right-1.5 top-9 text-sm drop-shadow" title="100% ачивок">🏆</span>' : ''}
                 ${(i.hasOnline || i.coop) ? `<span class="absolute right-1.5 bottom-1.5 text-sm drop-shadow" title="${i.coop ? 'Кооператив' : 'Есть онлайн-режим'}">${i.hasOnline ? '🌐' : ''}${i.coop ? '🤝' : ''}</span>` : ''}
                 ${window.mhDlcCount && window.mhDlcCount(i) ? `<span class="absolute left-1.5 bottom-1.5 text-[10px] font-black bg-black/70 rounded-full px-1.5 py-0.5" title="Куплено дополнений">🧩 ${window.mhDlcCount(i)}</span>` : ''}
                 <div class="game-ov absolute inset-0 bg-black/85 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity p-2 flex flex-col justify-between text-[10px]">
-                    <div><p class="font-black truncate">${esc(i.title)}</p><p class="text-gray-400">${fmtPrice(i)}</p>${st ? `<p class="st-${st}" style="color:var(--sc)">${stInfo.icon} ${stInfo.label}</p>` : ''}${resumeOf(i) ? `<p class="game-resume is-tile">⏸ ${esc(resumeOf(i))}</p>` : ''}</div>
+                    <div><p class="font-black truncate">${esc(i.title)}</p><p class="text-gray-400"><span${priceTip(i)}>${fmtPrice(i)}</span></p>${perHourTag(i, 'card') ? `<p>${perHourTag(i, 'card')}</p>` : ''}${st ? `<p class="st-${st}" style="color:var(--sc)">${stInfo.icon} ${stInfo.label}</p>` : ''}${resumeOf(i) ? `<p class="game-resume is-tile">⏸ ${esc(resumeOf(i))}</p>` : ''}</div>
                     <div class="flex gap-1 justify-end"><button type="button" data-act="hidegame" class="bg-white/10 rounded p-1" aria-label="${i.hidden ? 'Вернуть в список' : 'Скрыть игру'}" title="${i.hidden ? 'Вернуть в список' : 'Скрыть игру'}">${i.hidden ? '👁' : '🙈'}</button><button type="button" data-act="edit" class="bg-white/10 rounded p-1" aria-label="Изменить">✏️</button><button type="button" data-act="del" class="bg-red-500/20 text-red-300 rounded p-1" aria-label="Удалить">✕</button></div>
                 </div>`;
         }
@@ -645,7 +652,7 @@
                 <div class="min-w-0 flex-1">
                     <div class="flex flex-wrap items-center gap-1.5">${platBadge(i.platform)}${extras}</div>
                     <h3 class="font-black text-white text-base truncate mt-1.5" title="${esc(i.title)}">${esc(i.title)}</h3>
-                    <p class="text-purple-300 text-xs mt-0.5">${fmtPrice(i)}</p>
+                    <p class="text-purple-300 text-xs mt-0.5"><span${priceTip(i)}>${fmtPrice(i)}</span>${perHourTag(i, 'card')}</p>
                     <p class="text-[10px] text-gray-500 mt-1 truncate">${esc(i.developer || 'Разработчик не указан')}${i.publisher ? ' • ' + esc(i.publisher) : ''}</p>
                     ${resumeOf(i) ? `<p class="game-resume" title="${esc(resumeOf(i))}">⏸ Остановился: ${esc(resumeOf(i))}</p>` : ''}
                 </div>
@@ -739,7 +746,7 @@
     }
 
     renderGames = renderGamesX;
-    window.setGameSort = mode => { gs.sort = mode; updateUI(); };
+    window.setGameSort = mode => { gs.sort = mode; rememberSort(); updateUI(); };
     window.setGamePlatformFilter = p => { gs.platform = p || ''; updateUI(); };
 
     /* =====================================================
@@ -1006,7 +1013,7 @@
                 </div>
                 <h3 class="text-2xl sm:text-3xl font-black leading-tight break-words" style="font-family:var(--font-display)">${esc(i.title)}</h3>
                 ${meta ? `<p class="text-sm text-gray-400">${meta}</p>` : ''}
-                <p class="text-sm text-purple-300 font-bold">${fmtPrice(i)}</p>
+                <p class="text-sm text-purple-300 font-bold"><span${priceTip(i)}>${fmtPrice(i)}</span>${priceTip(i) ? ` <span class="text-xs text-gray-400 font-semibold">· ${esc(i.priceFrom)}</span>` : ''}${perHourTag(i, 'page')}</p>
                 <div class="flex items-center gap-1" role="group" aria-label="Оценка">
                     ${[1, 2, 3, 4, 5].map(n => `<button type="button" class="gd-star${(i.rating || 0) >= n ? ' is-on' : ''}" data-act="rate" data-v="${n}" aria-label="Оценка ${n}">★</button>`).join('')}
                 </div>

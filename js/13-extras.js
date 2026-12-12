@@ -130,14 +130,16 @@
         ...CHEAT.rows.map(([n, v]) => n + ': ' + v + '.'),
         CHEAT.set, 'Примеры:\n' + CHEAT.examples
     ].join('\n');
-    const cheatHTML = () => `<div class="qa-cheat">
-        <div class="qa-cheat-h"><b>📋 ${esc(CHEAT.title)}</b><button type="button" id="qa-copy-help" class="qa-copy">Скопировать для ИИ</button></div>
-        <p>${esc(CHEAT.intro)}</p>
+    const CHEAT_KEY = 'mh_qa_cheat_open';
+    const cheatOpen = () => { try { return localStorage.getItem(CHEAT_KEY) === '1'; } catch (_) { return false; } };   // по умолчанию свёрнута — занимает меньше места
+    const cheatHTML = () => `<div class="qa-cheat${cheatOpen() ? '' : ' is-collapsed'}">
+        <div class="qa-cheat-h"><button type="button" class="qa-fold" id="qa-fold" aria-expanded="${cheatOpen()}" title="Свернуть / развернуть памятку"><span class="qa-arr" aria-hidden="true">▾</span><b>📋 ${esc(CHEAT.title)}</b></button><button type="button" id="qa-copy-help" class="qa-copy">Скопировать для ИИ</button></div>
+        <div class="qa-cheat-body"><p>${esc(CHEAT.intro)}</p>
         <p class="qa-pattern">${esc(CHEAT.pattern)}</p>
         <dl><dt>Платформа</dt><dd>${CHEAT.plats.map(([n, v]) => `<span class="qa-pl"><i>${esc(n)}</i> ${esc(v)}</span>`).join('')}<span class="qa-pl">не нашлось → «Другое» (или то, что выбрано в поле выше)</span></dd>
         ${CHEAT.rows.map(([n, v]) => `<dt>${esc(n)}</dt><dd>${esc(v)}</dd>`).join('')}
         <dt>Набор</dt><dd>${esc(CHEAT.set)}</dd></dl>
-        <pre class="qa-ex">${esc(CHEAT.examples)}</pre></div>`;
+        <pre class="qa-ex">${esc(CHEAT.examples)}</pre></div></div>`;
     const HOLDER = {
         auto: 'Nirvana - Nevermind, 650\nKendrick Lamar - GNX LP, 1800\nSilent Hill 2 ps2, 900',
         games: 'Silent Hill 2 ps2 PAL (2001), 900, 12/48\nZelda: Tears of the Kingdom switch, ~1800\nHades steam, бесплатно, 2.1 ч, 16/17\nPortal 2 steam, семья, 51/51\n\nНабор: Сталкер Трилогия steam, 95\nS.T.A.L.K.E.R.: Shadow of Chernobyl\nS.T.A.L.K.E.R.: Clear Sky\nS.T.A.L.K.E.R.: Call of Pripyat',
@@ -409,6 +411,13 @@
         text.addEventListener('input', debounce(renderPreview, 80));
         text.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); submit(); } });
         m.querySelector('#qa-help').addEventListener('click', e => {
+            const fold = e.target.closest('#qa-fold');
+            if (fold) {
+                const box = fold.closest('.qa-cheat'), open = box.classList.contains('is-collapsed');
+                box.classList.toggle('is-collapsed', !open); fold.setAttribute('aria-expanded', String(open));
+                try { localStorage.setItem(CHEAT_KEY, open ? '1' : '0'); } catch (_) {}
+                return;
+            }
             if (!e.target.closest('#qa-copy-help')) return;
             const done = () => showToast('Памятка скопирована — вставь её ИИ вместе со своим списком', 'success');
             try { navigator.clipboard.writeText(cheatText()).then(done, () => showToast('Не удалось скопировать — сделай скриншот памятки', 'error')); }

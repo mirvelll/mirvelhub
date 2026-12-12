@@ -33,6 +33,20 @@
         sync();
     }
 
+    /* ---------- подсветка выбранного режима в плеере ---------- */
+    if (deck) {
+        const MAP = { vinyl: 'vinyl', vinyl_pure: 'vinyl', vinyl_old: 'vinyl', rain: 'rain', space: 'space', tape: 'tape' };
+        const syncModes = () => {
+            let m = 'vinyl'; try { m = MAP[data.cozyAtmosphereMode] || 'vinyl'; } catch (_) {}
+            deck.querySelectorAll('.dk-modes button').forEach(b => b.classList.toggle('is-act', b.dataset.m === m));
+        };
+        deck.addEventListener('pointerenter', syncModes);
+        deck.addEventListener('focusin', syncModes);
+        deck.addEventListener('click', () => setTimeout(syncModes, 60));
+        document.addEventListener('mirvel-ready', syncModes);
+        syncModes();
+    }
+
     /* ---------- 3. превью игры ---------- */
     const ST = {
         backlog: 'В планах', playing: 'В процессе', unfinished: 'Недопройдено', completed: 'Пройдено',
@@ -99,6 +113,12 @@
     }, { passive: true });
     ['scroll', 'mousedown', 'keydown', 'wheel'].forEach(ev => document.addEventListener(ev, hide, { passive: true, capture: true }));
 
+    /* ---------- размер свечения за курсором (data.fxSpotSize, % от нормы; по умолчанию 55) ---------- */
+    function glowSize() { try { const v = Number(data.fxSpotSize); return v >= 30 && v <= 160 ? v : 55; } catch (_) { return 55; } }
+    function applyGlow() { document.documentElement.style.setProperty('--glow-k', (glowSize() / 100).toFixed(2)); }
+    applyGlow();
+    document.addEventListener('mirvel-ready', applyGlow);
+
     /* ---------- 4. подсветка за курсором + полоска прокрутки ---------- */
     (() => {
         const spot = document.createElement('div'); spot.id = 'mh-spot'; document.body.appendChild(spot);
@@ -116,9 +136,33 @@
             t = 0;
             const h = document.documentElement.scrollHeight - innerHeight, y2 = window.scrollY;
             prog.style.transform = 'scaleX(' + (h > 0 ? Math.min(1, y2 / h) : 0) + ')';
-            prog.classList.toggle('is-on', h > 400 && y2 > 40);
+            prog.classList.toggle('is-on', h > 400 && y2 > 40 && !fxOff('fxProg'));
         };
         window.addEventListener('scroll', () => { if (!t) t = requestAnimationFrame(upd); }, { passive: true });
+    })();
+
+    /* ---------- 4b. наклон карточек к курсору (data.fxTilt === false — выключить) ---------- */
+    (() => {
+        if (!matchMedia('(hover:hover)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const SEL = '.game-card, .release-card';
+        let cur = null, raf = 0, ev = null;
+        const reset = () => { if (!cur) return; cur.classList.remove('mh-tilt'); cur.style.removeProperty('--rx'); cur.style.removeProperty('--ry'); cur = null; };
+        document.addEventListener('pointermove', e => {
+            if (e.pointerType === 'touch') return;
+            if (fxOff('fxTilt')) { reset(); return; }
+            const c = e.target.closest && e.target.closest(SEL);
+            if (c !== cur) { reset(); cur = c; if (c && !c.closest('[data-lz]')) c.classList.add('mh-tilt'); else cur = null; }
+            if (!cur) return;
+            ev = e;
+            if (raf) return;
+            raf = requestAnimationFrame(() => {
+                raf = 0; if (!cur || !ev) return;
+                const r = cur.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width - .5, py = (ev.clientY - r.top) / r.height - .5;
+                cur.style.setProperty('--ry', (px * 9).toFixed(2) + 'deg'); cur.style.setProperty('--rx', (-py * 9).toFixed(2) + 'deg');
+            });
+        }, { passive: true });
+        document.documentElement.addEventListener('mouseleave', reset);
+        window.addEventListener('scroll', reset, { passive: true });
     })();
 
     /* ---------- 5. конфетти: игра стала «Пройдено» или набрала 100% ачивок ---------- */
@@ -191,7 +235,7 @@
 
     /* ---------- 7. карточка «✨ Эффекты» в настройках ---------- */
     (() => {
-        const ROWS = [['fxPeek', 'Превью игры при наведении', 'Мини-окно со статусом, часами и ачивками'], ['fxConfetti', 'Конфетти', 'Когда игра пройдена или набрала 100% ачивок'], ['fxSpot', 'Свечение за курсором', 'Мягкий свет следует за мышкой'], ['fxCount', 'Набегающие числа', 'Цифры на главной считаются вверх']];
+        const ROWS = [['fxPeek', 'Превью игры при наведении', 'Мини-окно со статусом, часами и ачивками'], ['fxConfetti', 'Конфетти', 'Когда игра пройдена или набрала 100% ачивок'], ['fxSpot', 'Свечение за курсором', 'Мягкий свет следует за мышкой'], ['fxCount', 'Набегающие числа', 'Цифры на главной считаются вверх'], ['fxTilt', 'Наклон карточек', 'Карточки игр и релизов слегка поворачиваются к курсору (только на компьютере)'], ['fxProg', 'Полоска прокрутки', 'Цветная линия сверху страницы — показывает, насколько ты прокрутил']];
         function build() {
             if ($('fx-card')) return true;
             const host = document.querySelector('#profile .grid > div.space-y-6:not(.glass)');
@@ -199,7 +243,21 @@
             if (!host || !ui0 || typeof data === 'undefined' || !data) return false;
             const card = document.createElement('div'); card.id = 'fx-card'; card.className = 'glass p-8 rounded-3xl space-y-2'; card.dataset.stab = ui0.dataset.stab || 'look';
             card.innerHTML = '<h3 class="font-bold text-xl" style="margin-bottom:6px">✨ Эффекты</h3>' + ROWS.map(r => '<label class="uc-sw"><span>' + r[1] + '<small>' + r[2] + '</small></span><input type="checkbox" data-fx="' + r[0] + '"' + (fxOff(r[0]) ? '' : ' checked') + '></label>').join('');
+            const phm = (data.perHourMode || 'cards');
+            card.insertAdjacentHTML('beforeend', '<div class="uc-sw" style="display:block"><span>💸 Цена за час игры<small>Цена ÷ сыгранные часы. Где показывать плашку</small></span><div class="hx-seg" id="fx-ph" style="margin-top:8px">' + [['cards', 'На карточках'], ['page', 'Только на странице игры'], ['off', 'Выключено']].map(o => '<button type="button" data-ph="' + o[0] + '" class="' + (phm === o[0] ? 'is-on' : '') + '">' + o[1] + '</button>').join('') + '</div></div>');
+            card.addEventListener('click', e => {
+                const b = e.target.closest && e.target.closest('[data-ph]'); if (!b) return;
+                data.perHourMode = b.dataset.ph; try { persistData(); updateUI(); } catch (_) {}
+                card.querySelectorAll('[data-ph]').forEach(x => x.classList.toggle('is-on', x === b));
+            });
+            card.insertAdjacentHTML('beforeend', '<label class="uc-sw" style="display:block"><span>Размер свечения за курсором<small>Меньше — аккуратнее, больше — сильнее заливает фон</small></span><div style="display:flex;align-items:center;gap:10px;margin-top:8px"><input type="range" id="fx-glow-size" min="30" max="160" step="5" value="' + glowSize() + '" style="flex:1"><b id="fx-glow-val" style="min-width:44px;text-align:right;font-size:12px">' + glowSize() + '%</b></div></label>');
+            card.addEventListener('input', e => {
+                if (e.target.id !== 'fx-glow-size') return;
+                const v = Number(e.target.value); data.fxSpotSize = v; applyGlow();
+                const o = $('fx-glow-val'); if (o) o.textContent = v + '%';
+            });
             card.addEventListener('change', e => {
+                if (e.target.id === 'fx-glow-size') { try { persistData(); } catch (_) {} return; }
                 const k = e.target.dataset && e.target.dataset.fx; if (!k) return;
                 data[k] = e.target.checked;
                 try { persistData(); } catch (_) {}
