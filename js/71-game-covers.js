@@ -1,6 +1,6 @@
 /* =========================================================
    MIRVEL HUB — 71-game-covers.js (подключается последним)
-   «🖼 Обложки»: автоподбор обложек для игр БЕЗ обложки. Уже стоящую обложку НЕ перезаписывает никогда.
+   «🖼️ Обложки»: автоподбор обложек для игр БЕЗ обложки. Уже стоящую обложку НЕ перезаписывает никогда.
    Источники по порядку:
      1. Steam — есть steamAppId → library_600x900.jpg (нет такой → header.jpg);
         нет id, но платформа Steam/ПК → поиск по названию в Steam store (через публичные CORS-прокси);
@@ -10,7 +10,7 @@
    Коробочные обложки PS/Xbox/Switch находятся не всегда — для таких игр есть «Искать вручную».
    Картинки не-Steam скачиваются и пережимаются как обычные обложки (compressImage + IMG_PRESETS.cover) — работают офлайн;
    Steam-обложки остаются ссылкой, как у игр из синхронизации.
-   Настройки (Настройки → «Игры» → «🖼 Обложки игр»): data.coverPrefs = { auto:false, apply:false, rawg:'' }.
+   Настройки (Настройки → «Игры» → «🖼️ Обложки игр»): data.coverPrefs = { auto:false, apply:false, rawg:'' }.
    Откат: убрать '71-game-covers.js' из списка в 00-storage.js.
    ========================================================= */
 (() => {
@@ -247,7 +247,7 @@
         m = document.createElement('div'); m.id = 'gcv-modal'; m.className = 'hidden';
         m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
         m.innerHTML = `<div class="gcv-box">
-            <h3><span>🖼 Подтянуть обложки</span><button type="button" data-gcv="close" aria-label="Закрыть">✕</button></h3>
+            <h3><span>🖼️ Подтянуть обложки</span><button type="button" data-gcv="close" aria-label="Закрыть">✕</button></h3>
             <p class="gcv-s">Ищу обложки только для игр без обложки — уже стоящие не трогаю. Коробки PS / Xbox / Switch находятся не всегда — для них есть «Искать вручную».</p>
             <div class="gcv-bar"><i id="gcv-bar"></i></div>
             <div class="gcv-st" id="gcv-st"></div>
@@ -381,8 +381,8 @@
                 if (c.sure && prefs().apply) { if (await apply(g, c)) ok++; } else review++;
             }
             autoBusy = false;
-            if (ok) { saveNow(); try { renderAll(); } catch (_) {} toast(`Обложки найдены: ${ok} 🖼`, 'success'); }
-            if (review) toast(`Есть обложки на проверку (${review}) — «🖼 Обложки» в разделе «Игры»`, 'info');
+            if (ok) { saveNow(); try { renderAll(); } catch (_) {} toast(`Обложки найдены: ${ok} 🖼️`, 'success'); }
+            if (review) toast(`Есть обложки на проверку (${review}) — «🖼️ Обложки» в разделе «Игры»`, 'info');
         }, 2500);
     }
 
@@ -488,7 +488,7 @@
         const anchor = $('steam-sync-btn') || $('game-view-btn'); if (!anchor) return;
         const b = document.createElement('button');
         b.id = 'gcv-btn'; b.type = 'button'; b.className = anchor.className; b.title = 'Подтянуть обложки для игр без обложки';
-        b.textContent = '🖼 Обложки'; b.onclick = openM;
+        b.textContent = '🖼️ Обложки'; b.onclick = openM;
         anchor.insertAdjacentElement('beforebegin', b);
     }
     function addSettings() {
@@ -498,8 +498,8 @@
         const card = document.createElement('div');
         card.id = 'gcov-card'; card.className = 'glass p-8 rounded-3xl space-y-4'; card.dataset.stab = 'games';
         const p = prefs();
-        card.innerHTML = `<h3 class="font-bold text-xl">🖼 Обложки игр</h3>
-            <p class="text-sm text-gray-400">Кнопка «🖼 Обложки» в разделе «Игры» ищет обложки для игр без обложки. Уже стоящие обложки она не трогает.</p>
+        card.innerHTML = `<h3 class="font-bold text-xl">🖼️ Обложки игр</h3>
+            <p class="text-sm text-gray-400">Кнопка «🖼️ Обложки» в разделе «Игры» ищет обложки для игр без обложки. Уже стоящие обложки она не трогает.</p>
             <label class="gcv-sw"><span>Искать обложки игр автоматически после добавления<small>Тихо, в фоне. Спорные находки остаются на проверку</small></span><input type="checkbox" id="gcv-auto"${p.auto ? ' checked' : ''}></label>
             <label class="gcv-sw"><span>Применять уверенные совпадения без вопросов<small>Только когда название найденной игры почти совпадает с твоим</small></span><input type="checkbox" id="gcv-apply"${p.apply ? ' checked' : ''}></label>
             <div><div class="text-xs text-gray-500 font-bold mb-1">RAWG API ключ (необязательно)</div><input type="text" id="gcv-rawg" class="bg-black/40 border border-white/10 rounded-xl p-3 text-sm" placeholder="Бесплатный ключ с rawg.io/apidocs" value="${E(p.rawg)}" autocomplete="off"></div>`;

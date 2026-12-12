@@ -264,7 +264,7 @@
                 <div><label class="wg-lbl" for="wg-b-where">Где купил</label><input id="wg-b-where" class="wg-in" placeholder="магазин"></div>
             </div>
             <div><label class="wg-lbl" for="wg-b-status">Статус в коллекции</label>
-                <select id="wg-b-status" class="wg-in"><option value="backlog">🗓 В планах</option><option value="playing">▶ В процессе</option><option value="">Без статуса</option></select></div>
+                <select id="wg-b-status" class="wg-in"><option value="backlog">🗓️ В планах</option><option value="playing">▶ В процессе</option><option value="">Без статуса</option></select></div>
             <input type="hidden" id="wg-b-id">
             <div class="wg-acts"><button type="button" id="wg-b-cancel">Отмена</button><button type="button" class="go" id="wg-b-go">📥 В коллекцию</button></div>
         </div>`;

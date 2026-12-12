@@ -156,7 +156,7 @@
         // слева: основное (с ценой), обложка, платформа — справа: прохождение, ачивки, комплектность, заметки (самое нужное выше, второстепенное ниже)
         left.append(
             card('📝 Основное', wrap([g('game-title'), rowOf('game-developer'), rowOf('game-year'), priceFlags, g('game-edition'), g('game-url')])),
-            card('🖼 Обложка', coverRow, coverFile)
+            card('🖼️ Обложка', coverRow, coverFile)
         );
         mid.append(
             card('🎮 Платформа и формат', picker, digitalLabel, regionCell),

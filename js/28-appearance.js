@@ -306,7 +306,7 @@ q.oninput=f})();
                 <div class="hx-seg">
                     <button type="button" data-ap-scheme="dark">🌙 Тёмная</button>
                     <button type="button" data-ap-scheme="light">☀️ Светлая</button>
-                    <button type="button" data-ap-scheme="auto">🖥 Как в системе</button>
+                    <button type="button" data-ap-scheme="auto">🖥️ Как в системе</button>
                 </div>
             </div>
             <div>

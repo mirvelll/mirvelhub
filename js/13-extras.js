@@ -85,7 +85,7 @@
     const setPriceText = b => b.kind ? SET_KIND_LABEL[b.kind] : b.unknown ? 'цена неизвестна' : `${b.approx ? '~' : ''}${b.price} ₴`;
     const KIND_OPTIONS = [['', 'Из текста строки'], ['free', '🆓 Бесплатно'], ['gift', '🎁 Подарок'], ['family', '👨‍👩‍👧 Семья'], ['code', '🔑 Активировано кодом'], ['unknown', 'Не помню'], ['bundle', 'В наборе']];
     const kindFlags = p => ({ priceFree: p.kind === 'free', priceGift: p.kind === 'gift', priceFamily: p.kind === 'family', priceCode: p.kind === 'code', priceUnknown: p.kind === 'unknown', priceBundle: p.kind === 'bundle', psPlus: p.kind === 'psplus' });
-    const GAME_STATUSES = [['', 'Без статуса'], ['backlog', '🗓 В планах'], ['playing', '▶ В процессе'], ['unfinished', '⏸ Недопройдено'], ['completed', '✔ Пройдено'],
+    const GAME_STATUSES = [['', 'Без статуса'], ['backlog', '🗓️ В планах'], ['playing', '▶ В процессе'], ['unfinished', '⏸ Недопройдено'], ['completed', '✔ Пройдено'],
         ['online', '🌐 Онлайн-игра'], ['sandbox', '🏖 Песочница'], ['dropped', '⏸ Заброшено'], ['skipped', '💤 Не в планах'], ['app', '🧩 Приложение']];
     const STATUS_LABEL = Object.fromEntries(GAME_STATUSES);
     const REGIONS = ['PAL', 'NTSC-U', 'NTSC-J', 'NTSC', 'Region Free'];
@@ -611,10 +611,11 @@
     const notesBtn = document.querySelector('button[title="Быстрые заметки"]');
     const fab = document.createElement('button');
     fab.type = 'button';
-    fab.className = 'fab-add';
+    fab.className = 'fab-add dk-btn';
+    fab.dataset.tip = 'Быстро добавить · N';
     fab.title = 'Быстро добавить (N)';
     fab.setAttribute('aria-label', 'Быстро добавить');
-    fab.textContent = '＋';
+    fab.innerHTML = '<span class="dk-ic">＋</span>';
     fab.onclick = () => openQuickAdd();
     notesBtn?.insertAdjacentElement('beforebegin', fab);
 

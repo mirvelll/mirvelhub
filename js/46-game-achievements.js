@@ -470,7 +470,7 @@
                     <label class="ga-edit-date">Тип трофея <select id="ga-ett" class="gd-input"><option value="">— не задан —</option>${Object.keys(TT).map(k => `<option value="${k}"${a.tt === k ? ' selected' : ''}>${TT[k].ico} ${TT[k].name} · ${TT[k].pts}</option>`).join('')}</select></label>
                     <label class="ga-edit-date">Счётчик (необязательно) <span class="ga-cin"><input type="number" min="0" max="999999" id="ga-ep" class="gd-input" value="${a.pm ? (a.p || 0) : ''}" placeholder="сейчас"> / <input type="number" min="0" max="999999" id="ga-epm" class="gd-input" value="${a.pm || ''}" placeholder="нужно"></span></label>
                     ${a.done ? `<label class="ga-edit-date">Получено <input type="date" id="ga-edt" class="gd-input" value="${a.ts ? dateVal(a.ts) : ''}"></label>` : ''}
-                    <div class="ga-edit-img">${a.img ? `<img src="${esc(a.img)}" alt="">` : ''}<button type="button" class="gd-tool" data-ga="pick-img">🖼 ${a.img ? 'Заменить' : 'Добавить'} картинку</button>${a.img ? '<button type="button" class="gd-tool" data-ga="rm-img">Убрать</button>' : ''}</div>
+                    <div class="ga-edit-img">${a.img ? `<img src="${esc(a.img)}" alt="">` : ''}<button type="button" class="gd-tool" data-ga="pick-img">🖼️ ${a.img ? 'Заменить' : 'Добавить'} картинку</button>${a.img ? '<button type="button" class="gd-tool" data-ga="rm-img">Убрать</button>' : ''}</div>
                 </div>
                 <div class="ga-actions"><button type="button" class="gd-tool" data-ga="save-edit">Сохранить</button><button type="button" class="gd-tool" data-ga="cancel-edit">Отмена</button></div>
             </li>` : `

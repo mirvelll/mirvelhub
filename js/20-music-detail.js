@@ -272,7 +272,7 @@
             p.bar && `<span class="gd-chip" title="Штрихкод">🏷️ ${esc(p.bar)}</span>`,
             p.country && `<span class="gd-chip" title="Страна прессинга">🌍 ${esc(p.country)}</span>`,
             p.num && `<span class="gd-chip" title="Номер экземпляра / тираж">🔖 ${esc(p.num)}</span>`,
-            p.sleeve && `<span class="gd-chip" title="Состояние конверта / обложки">🖼 Конверт ${esc(p.sleeve)}</span>`,
+            p.sleeve && `<span class="gd-chip" title="Состояние конверта / обложки">🖼️ Конверт ${esc(p.sleeve)}</span>`,
             p.sealed && '<span class="gd-chip is-ok">📦 Запечатан</span>',
             p.signed && '<span class="gd-chip is-gold">✍️ Автограф</span>',
             p.ltd && '<span class="gd-chip is-gold">💎 Лимитированное</span>'
@@ -1048,7 +1048,7 @@
 
     /* ---------- статы и дополнения игры для карточки ---------- */
     const G_STATUS = {
-        backlog: ['🗓', 'В планах'], playing: ['▶', 'В процессе'], unfinished: ['⏸', 'Недопройдено'], completed: ['✔', 'Пройдено'], online: ['🌐', 'Онлайн-игра'],
+        backlog: ['🗓️', 'В планах'], playing: ['▶', 'В процессе'], unfinished: ['⏸', 'Недопройдено'], completed: ['✔', 'Пройдено'], online: ['🌐', 'Онлайн-игра'],
         sandbox: ['🏖', 'Песочница'], dropped: ['⏸', 'Заброшено'], skipped: ['💤', 'Не в планах'], app: ['🧩', 'Приложение']
     };
     const DLC_TYPE = { dlc: 'Дополнение', story: 'Сюжетное', pass: 'Пропуск', cosmetic: 'Косметика', ost: 'Саундтрек', other: 'Другое' };

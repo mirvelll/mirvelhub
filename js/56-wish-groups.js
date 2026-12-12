@@ -221,7 +221,7 @@
             b.id = 'wl-gbar'; b.className = 'wl-gbar';
             b.innerHTML = `<span class="wl-gbar-t">Вид:</span>
                 <div class="wl-seg" role="group" aria-label="Вид списка">
-                    <button type="button" data-gm="groups">🗂 По группам</button>
+                    <button type="button" data-gm="groups">🗂️ По группам</button>
                     <button type="button" data-gm="flat">▦ Общим списком</button>
                 </div>
                 <span class="wl-gall"><button type="button" data-gall="collapse">⏷ Свернуть все</button><button type="button" data-gall="expand">⏶ Развернуть все</button></span>`;

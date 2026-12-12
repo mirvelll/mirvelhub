@@ -54,7 +54,7 @@
     const inlineIds = n => new Set([...String(n ? n.text || '' : '').matchAll(/!\[\[img:([\w-]+)\]\]/g)].map(m => m[1]));
     const stripLine = l => String(l).replace(/^\s*(#{1,3} |> ?|[-*•] (\[[ xX]\] )?)/, '').replace(/\|\||~~|==|\*\*|__|`/g, '').replace(/(^|[^\w])_([^_\n]+)_(?!\w)/g, '$1$2');
     const mdStrip = t => String(t || '').split('\n').filter(l => !IMG_LINE.test(l)).map(stripLine).join('\n');
-    const exTxt = t => String(t || '').split('\n').map(l => IMG_LINE.test(l) ? '🖼 [картинка]' : l).join('\n');
+    const exTxt = t => String(t || '').split('\n').map(l => IMG_LINE.test(l) ? '🖼️ [картинка]' : l).join('\n');
 
     function mdInline(raw) {
         const hold = [], put = h => '\u0001' + (hold.push(h) - 1) + '\u0001';
@@ -270,7 +270,7 @@
         const ta = $('np-text'), view = $('np-view'), fmt = $('np-fmt');
         let keepEdit = false;
         const coarse = () => matchMedia('(pointer:coarse)').matches;
-        ta.placeholder = coarse() ? 'Пишите здесь… кнопки сверху — форматирование, 🖼 — картинка' : 'Пишите здесь… ПКМ — форматирование, Ctrl+V — вставить скриншот прямо в текст';
+        ta.placeholder = coarse() ? 'Пишите здесь… кнопки сверху — форматирование, 🖼️ — картинка' : 'Пишите здесь… ПКМ — форматирование, Ctrl+V — вставить скриншот прямо в текст';
 
         // телефон: панель на весь экран и подстраивается под клавиатуру
         if (window.visualViewport) {
@@ -287,13 +287,13 @@
         const ITEMS = [
             ['b', '<b>Ж</b>', 'Ctrl+B'], ['i', '<i>К</i>', 'Ctrl+I'], ['u', '<u>Ч</u>', 'Ctrl+U'], ['s', '<s>З</s>', 'Ctrl+⇧+X'], ['c', '‹›', 'Ctrl+E'], ['sp', '▒', ''], ['hl', '🖍', 'Ctrl+⇧+H'], '-',
             ['h1', 'H1', 'Заголовок 1'], ['h2', 'H2', 'Заголовок 2'], ['q', '❝', 'Цитата'], ['ul', '•', 'Список'], ['td', '☑', 'Пункт-галочка'], '-',
-            ['img', '🖼', 'Вставить картинку…'], ['date', '🕒', 'Вставить дату'], ['clr', '🧹', 'Убрать форматирование'], '-',
+            ['img', '🖼️', 'Вставить картинку…'], ['date', '🕒', 'Вставить дату'], ['clr', '🧹', 'Убрать форматирование'], '-',
             ['cut', '✂️', 'Вырезать'], ['copy', '📋', 'Копировать'], ['paste', '📥', 'Вставить']
         ];
         const PFX = { h1: '# ', h2: '## ', q: '> ', ul: '- ', td: '- [ ] ' };
 
         fmt.innerHTML = [['b', '<b>Ж</b>', 'Жирный (Ctrl+B)'], ['i', '<i>К</i>', 'Курсив (Ctrl+I)'], ['u', '<u>Ч</u>', 'Подчёркнутый (Ctrl+U)'], ['s', '<s>З</s>', 'Зачёркнутый (Ctrl+Shift+X)'], ['c', '‹›', 'Код (Ctrl+E)'], ['sp', '▒', 'Спойлер'], ['hl', '🖍', 'Маркер (Ctrl+Shift+H)'], 0,
-            ['h1', 'H1', 'Заголовок'], ['h2', 'H2', 'Подзаголовок'], ['q', '❝', 'Цитата'], ['ul', '•', 'Список'], ['td', '☑', 'Пункт-галочка'], 0, ['img', '🖼', 'Вставить картинку']]
+            ['h1', 'H1', 'Заголовок'], ['h2', 'H2', 'Подзаголовок'], ['q', '❝', 'Цитата'], ['ul', '•', 'Список'], ['td', '☑', 'Пункт-галочка'], 0, ['img', '🖼️', 'Вставить картинку']]
             .map(x => x ? `<button type="button" data-f="${x[0]}" title="${x[2]}" aria-label="${x[2]}">${x[1]}</button>` : '<i class="sep"></i>').join('');
 
         function doFmt(a) {
@@ -520,7 +520,7 @@
                     <input id="np-lk-title" class="np-in" type="text" maxlength="80" placeholder="Название (необязательно)" aria-label="Название ссылки" autocomplete="off">
                     <div class="row">
                         <span id="np-lk-prev" class="flex items-center gap-2"></span>
-                        <button type="button" class="np-pill" data-ap="lkpick">🖼 Своя картинка</button>
+                        <button type="button" class="np-pill" data-ap="lkpick">🖼️ Своя картинка</button>
                         <button type="button" class="np-pill" data-ap="lkclr">Сбросить картинку</button>
                         <span class="flex-1"></span>
                         <button type="button" class="np-pill" data-ap="lkcancel">Отмена</button>
@@ -533,7 +533,7 @@
                     <button type="button" data-np="check" title="Поставить / снять галочку на строке, где курсор">✔ Отметить</button>
                     <button type="button" data-np="date" title="Вставить дату и время">🕒 Дата</button>
                     <button type="button" data-np="link" title="Добавить ссылку (с миниатюрой)">🔗 Ссылка</button>
-                    <button type="button" data-np="img" title="Добавить картинки к заметке">🖼 Картинка</button>
+                    <button type="button" data-np="img" title="Добавить картинки к заметке">🖼️ Картинка</button>
                 </div>
                 <div class="np-tools">
                     <select id="np-gsel" class="np-sel" aria-label="Группа заметки" title="В какой группе лежит заметка"></select>
@@ -765,7 +765,7 @@
         const cur = curGrp(), all = groups(), n0 = nCur();
         const cnt = id => { const ids = gTree(id); return data.quickNotes.filter(n => hasG(n) && ids.includes(n.gid)).length; };
         const row = (key, name, c, d, kidsOpen) => `<div class="np-g${cur === key ? ' is-sel' : ''}" data-g="${esc(key)}" style="--d:${d}">${kidsOpen}<span class="np-gn">${name}</span><small>${c}</small></div>`;
-        let html = row('all', '🗂 Все заметки', data.quickNotes.length, 0, '<i class="np-gt"></i>')
+        let html = row('all', '🗂️ Все заметки', data.quickNotes.length, 0, '<i class="np-gt"></i>')
                  + row('none', '📄 Без группы', data.quickNotes.filter(n => !hasG(n)).length, 0, '<i class="np-gt"></i>');
         const walk = (pid, d) => gKids(pid).forEach(g => {
             const kids = gKids(g.id).length;
@@ -795,7 +795,7 @@
             const lines = mdStrip(n.text).split('\n').filter(l => l.trim());
             const body = (String(n.title || '').trim() ? lines : lines.slice(1)).join(' ');
             const im = (n.images || []).length, lk = (n.links || []).length;
-            const badges = (im ? `🖼${im} ` : '') + (lk ? `🔗${lk} ` : '') + ((nQ || curGrp() === 'all') && hasG(n) ? `📁${gPath(n.gid)} · ` : '');
+            const badges = (im ? `🖼️${im} ` : '') + (lk ? `🔗${lk} ` : '') + ((nQ || curGrp() === 'all') && hasG(n) ? `📁${gPath(n.gid)} · ` : '');
             return `<div role="button" tabindex="0" draggable="true" class="np-item${n.id === nSel ? ' is-sel' : ''}" data-id="${n.id}" style="--c:${esc(n.color || '')}">
                 <span>${n.pinned ? '📌 ' : ''}${n.icon ? esc(n.icon) + ' ' : ''}${esc(nTitle(n))}</span><small>${esc(badges + (body || new Date(n.ts || n.id).toLocaleDateString(loc())))}</small></div>`;
         }).join('') || `<p class="text-[11px] text-gray-500 italic p-2">${nQ ? 'Ничего не найдено' : (curGrp() === 'all' ? 'Заметок пока нет' : 'В этой группе пусто')}</p>`;
@@ -1039,7 +1039,7 @@
 
     /* ---- «Игра дня» рядом с «Пластинкой дня» ---- */
     let gCur = null;
-    const GST = { backlog: '🗓 В планах', playing: '▶ В процессе', unfinished: '⏸ Недопройдено', completed: '✔ Пройдено', online: '🌐 Онлайн', sandbox: '🏖 Песочница', dropped: '⏸ Заброшено', skipped: '💤 Не в планах', app: '🧩 Приложение' };
+    const GST = { backlog: '🗓️ В планах', playing: '▶ В процессе', unfinished: '⏸ Недопройдено', completed: '✔ Пройдено', online: '🌐 Онлайн', sandbox: '🏖 Песочница', dropped: '⏸ Заброшено', skipped: '💤 Не в планах', app: '🧩 Приложение' };
 
     function dailyRow() {
         let row = $('daily-row');
@@ -1364,7 +1364,7 @@
             : '<p class="hx-empty">Добавьте игры, чтобы увидеть бэклог</p>');
 
         const pl = {}; games.forEach(g => { const p = g.platform || 'Другое'; pl[p] = (pl[p] || 0) + 1; });
-        const platCard = card('🕹 Игры по платформам', bars(Object.entries(pl).sort((a, b) => b[1] - a[1]).slice(0, 6)));
+        const platCard = card('🕹️ Игры по платформам', bars(Object.entries(pl).sort((a, b) => b[1] - a[1]).slice(0, 6)));
 
         // оценки
         const rc = [0, 0, 0, 0, 0, 0];

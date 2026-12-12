@@ -1,6 +1,6 @@
 /* =========================================================
    MIRVEL HUB — 29-games-page.js (подключать после 28-appearance.js)
-   Настройка страницы «Игры»: кнопка «🎛 Настроить» рядом с «Вид».
+   Настройка страницы «Игры»: кнопка «🎛️ Настроить» рядом с «Вид».
    • можно скрыть любой блок: статистика, прогресс по платформам, фильтры, сортировка
    • быстрые наборы «Компактно» / «Показать всё»
    Настройки хранятся в data.gamesView (необязательное поле, попадает в бэкап).
@@ -73,7 +73,7 @@
         panel.id = 'mh-games-panel';
         panel.className = 'glass no-hover hidden';
         panel.innerHTML = `
-            <div class="mgp-head"><b>🎛 Настроить страницу «Игры»</b>
+            <div class="mgp-head"><b>🎛️ Настроить страницу «Игры»</b>
                 <button type="button" class="mh-btn" data-mgp="close" aria-label="Закрыть">✕</button></div>
             <div class="mgp-cols">
                 <div>
@@ -91,7 +91,7 @@
         btn.type = 'button';
         btn.id = 'mh-games-cfg-btn';
         btn.className = viewBtn ? viewBtn.className : 'mh-btn';
-        btn.textContent = '🎛 Настроить';
+        btn.textContent = '🎛️ Настроить';
         if (viewBtn) viewBtn.insertAdjacentElement('beforebegin', btn); else head.appendChild(btn);
         btn.addEventListener('click', () => {
             const show = panel.classList.contains('hidden');

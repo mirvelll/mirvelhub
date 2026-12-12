@@ -76,7 +76,7 @@
        Статусы, комплектность, сортировка
        ===================================================== */
     const STATUS = {
-        backlog:   { label: 'В планах',   icon: '🗓', rank: 1 },
+        backlog:   { label: 'В планах',   icon: '🗓️', rank: 1 },
         playing:   { label: 'В процессе', icon: '▶',  rank: 0 },
         unfinished:{ label: 'Недопройдено', icon: '⏸', rank: 0.5 },  // играли, но прервались (свет, дела…) — надо дойти до конца
         completed: { label: 'Пройдено',   icon: '✔',  rank: 2 },
@@ -627,7 +627,7 @@
             i.hasOnline ? '<span class="gd-chip is-online">🌐 Онлайн</span>' : '',
             i.coop ? '<span class="gd-chip is-online">🤝 Кооператив</span>' : '',
             isCIB(i) ? '<span class="gd-chip is-ok">CIB</span>' : '',
-            i.store ? `<span class="gd-chip">🛍 ${esc(i.store)}</span>` : '',
+            i.store ? `<span class="gd-chip">🛍️ ${esc(i.store)}</span>` : '',
             i.region ? `<span class="gd-chip">${esc(i.region)}</span>` : '',
             trophyChip(i)
         ].join('');
@@ -998,7 +998,7 @@
                 <div class="flex flex-wrap items-center gap-2">
                     ${platBadge(i.platform, true)}
                     <span class="gd-chip">${i.digital ? '☁️ Цифровая копия' : '💿 Диск'}</span>
-                    ${i.store ? `<span class="gd-chip">🛍 ${esc(i.store)}</span>` : ''}
+                    ${i.store ? `<span class="gd-chip">🛍️ ${esc(i.store)}</span>` : ''}
                     ${i.region ? `<span class="gd-chip">${esc(i.region)}</span>` : ''}
                     ${isCIB(i) ? '<span class="gd-chip is-ok">📦 CIB — полный комплект</span>' : ''}
                     ${i.hasOnline ? '<span class="gd-chip is-online">🌐 Есть онлайн</span>' : ''}

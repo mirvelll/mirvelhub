@@ -87,7 +87,7 @@
         const el = $('mh-nudge'); clearTimeout(timer);
         if (cur && snoozeDays) { N().snooze[cur.key] = Date.now() + snoozeDays * DAY; saveSoon(); }
         cur = null;
-        if (el) { el.classList.remove('is-in'); setTimeout(() => el.remove(), 260); }
+        if (el) { el.classList.remove('is-in'); el.classList.add('is-out'); setTimeout(() => el.remove(), 300); }
     }
     function show(c, manual) {
         const n = N(); hide(0);
@@ -148,18 +148,28 @@
 
     function mount() {
         const st = document.createElement('style');
-        st.textContent = `#mh-nudge{position:fixed;z-index:45;left:280px;bottom:22px;width:min(340px,calc(100vw - 32px));padding:12px 14px 14px;border-radius:16px;background:rgba(16,16,26,.96);border:1px solid rgba(255,255,255,.12);box-shadow:0 12px 36px rgba(0,0,0,.5);font-size:12px;color:#d1d5db;opacity:0;transform:translateY(10px);transition:opacity .25s,transform .25s;overflow:hidden}
-        #mh-nudge.is-in{opacity:1;transform:none}
-        #mh-nudge .nd-body{display:flex;gap:10px;align-items:flex-start}#mh-nudge .nd-ic{font-size:18px;line-height:1.2}#mh-nudge p{flex:1;line-height:1.45;margin:0}
-        #mh-nudge .nd-x{background:none;border:0;color:#6b7280;cursor:pointer;font-size:13px;padding:0 2px}#mh-nudge .nd-x:hover{color:#fff}
-        #mh-nudge .nd-btns{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0 28px}
-        #mh-nudge .nd-btns button,.nd-set{border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.07);color:#e5e7eb;border-radius:9px;padding:5px 10px;font-size:11px;font-weight:700;cursor:pointer}
-        .nd-set{padding:8px 12px;font-size:12px}#mh-nudge .nd-btns button:hover,.nd-set:hover{background:rgba(255,255,255,.16)}
-        #mh-nudge .nd-btns .nd-go{background:linear-gradient(90deg,#7c3aed,#06b6d4);border:0;color:#fff}
-        #mh-nudge .nd-off{display:block;margin:8px 0 0 28px;background:none;border:0;color:#6b7280;font-size:10px;cursor:pointer;text-decoration:underline}#mh-nudge .nd-off:hover{color:#9ca3af}
-        #mh-nudge .nd-bar{position:absolute;left:0;bottom:0;height:2px;width:100%;transform-origin:left;background:linear-gradient(90deg,#06b6d4,#a855f7);opacity:.6;animation:nd-bar ${SHOW_MS}ms linear forwards}
+        st.textContent = `#mh-nudge{position:fixed;z-index:45;left:280px;bottom:22px;width:min(350px,calc(100vw - 32px));padding:14px 16px 16px 18px;border-radius:20px;background:linear-gradient(160deg,rgba(30,26,52,.97),rgba(14,14,24,.97));border:1px solid rgba(255,255,255,.13);box-shadow:0 18px 48px rgba(0,0,0,.55),0 0 0 1px rgba(var(--theme-rgb,139,92,246),.15);font-size:13px;color:#d1d5db;overflow:hidden;opacity:0;transform:translate(-34px,18px) scale(.9);transform-origin:left bottom;pointer-events:none;transition:opacity .28s,transform .45s cubic-bezier(.34,1.56,.64,1)}
+        #mh-nudge::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(#22d3ee,#a855f7)}
+        #mh-nudge::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.09) 50%,transparent 65%);transform:translateX(-120%);pointer-events:none}
+        #mh-nudge.is-in{opacity:1;transform:none;pointer-events:auto}
+        #mh-nudge.is-in::after{animation:nd-shine 1.1s .45s ease-out 1 both}
+        #mh-nudge.is-out{opacity:0;transform:translate(-26px,10px) scale(.94);transition:opacity .22s,transform .26s ease-in}
+        @keyframes nd-shine{to{transform:translateX(120%)}}
+        #mh-nudge .nd-body{display:flex;gap:12px;align-items:flex-start}
+        #mh-nudge .nd-ic{flex:0 0 auto;width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;background:linear-gradient(145deg,rgba(var(--theme-rgb,139,92,246),.4),rgba(6,182,212,.28));border:1px solid rgba(255,255,255,.16);transform:scale(.3) rotate(-25deg)}
+        #mh-nudge.is-in .nd-ic{animation:nd-pop .65s .15s cubic-bezier(.34,1.8,.64,1) forwards}
+        @keyframes nd-pop{60%{transform:scale(1.18) rotate(8deg)}to{transform:none}}
+        #mh-nudge p{flex:1;line-height:1.5;margin:2px 0 0;color:#e5e7eb;font-weight:600}
+        #mh-nudge .nd-x{background:none;border:0;color:#6b7280;cursor:pointer;font-size:13px;padding:2px 4px;border-radius:8px;transition:color .2s,background .2s,transform .25s}#mh-nudge .nd-x:hover{color:#fff;background:rgba(255,255,255,.1);transform:rotate(90deg)}
+        #mh-nudge .nd-btns{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0 50px}
+        #mh-nudge .nd-btns button,.nd-set{border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.07);color:#e5e7eb;border-radius:11px;padding:6px 12px;font-size:12px;font-weight:800;cursor:pointer;transition:transform .22s cubic-bezier(.34,1.56,.64,1),background .2s,border-color .2s}
+        .nd-set{padding:8px 12px;font-size:12px}#mh-nudge .nd-btns button:hover,.nd-set:hover{background:rgba(255,255,255,.16);transform:translateY(-2px)}
+        #mh-nudge .nd-btns button:active{transform:scale(.95)}
+        #mh-nudge .nd-btns .nd-go{background:linear-gradient(90deg,#7c3aed,#06b6d4);border:0;color:#fff;box-shadow:0 6px 16px rgba(124,58,237,.4)}
+        #mh-nudge .nd-off{display:block;margin:10px 0 0 50px;background:none;border:0;color:#6b7280;font-size:11px;cursor:pointer;text-decoration:underline}#mh-nudge .nd-off:hover{color:#9ca3af}
+        #mh-nudge .nd-bar{position:absolute;left:0;bottom:0;height:3px;width:100%;transform-origin:left;background:linear-gradient(90deg,#06b6d4,#a855f7);opacity:.7;animation:nd-bar ${SHOW_MS}ms linear forwards}
         #mh-nudge.is-paused .nd-bar{animation-play-state:paused}@keyframes nd-bar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
-        @media(max-width:767px){#mh-nudge{left:12px;bottom:84px}}@media(prefers-reduced-motion:reduce){#mh-nudge{transition:none}#mh-nudge .nd-bar{animation:none}}`;
+        @media(max-width:767px){#mh-nudge{left:12px;bottom:84px;transform:translateY(30px) scale(.94)}}@media(prefers-reduced-motion:reduce){#mh-nudge,#mh-nudge .nd-ic{transition:none;animation:none!important;transform:none}#mh-nudge .nd-bar{animation:none}}`;
         document.head.appendChild(st);
         settingsCard();
         const si = setInterval(() => { settingsCard(); if ($('mh-nudge-card')) clearInterval(si); }, 2000);

@@ -93,7 +93,7 @@
         const cfg = bar.querySelector('.mh-gear');
         const copy = bar.querySelector('#mh-copy-games-btn');
         if (share) items.push({ ico: '📤', t: 'Поделиться', s: 'Картинка-мозаика коллекции', el: share });
-        if (cfg) items.push({ ico: '🎛', t: 'Настроить страницу', s: 'Какие блоки показывать', el: cfg });
+        if (cfg) items.push({ ico: '🎛️', t: 'Настроить страницу', s: 'Какие блоки показывать', el: cfg });
         if (copy) items.push({ ico: '📋', t: 'Список для нейросети', s: 'Скопировать названия игр', el: copy });
         return items;
     }

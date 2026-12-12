@@ -80,7 +80,7 @@
     .mh-pk .mh-badge{margin-left:-2px}
     .mh-pk-v{margin-left:-6px}
     .mh-sortbox{display:flex;align-items:center;gap:8px;margin-left:auto}
-    /* иконки статусов на карточках и в меню статуса — цветными эмодзи (⏸ ▶ ✔ 🗓 иначе рисуются мелкими значками); только там, где нет цифр */
+    /* иконки статусов на карточках и в меню статуса — цветными эмодзи (⏸ ▶ ✔ 🗓️ иначе рисуются мелкими значками); только там, где нет цифр */
     .st-pill,.st-menu-it,.gx-status{font-variant-emoji:emoji}
     .mh-dirb{display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:0 12px 0 10px;border:0;border-radius:10px;background:transparent;color:#e5e7eb;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer}
     .mh-dirb:focus-visible{outline:2px solid var(--theme-btn,#8b5cf6);outline-offset:-2px}
@@ -326,7 +326,7 @@
     const GCHIPS = {
         cnt:  { ico: '🎮', name: 'Игр всего',        get: () => txt('count-games') },
         sum:  { ico: '💰', name: 'Сумма',            get: () => txt('total-games') + ' ₴' },
-        plat: { ico: '🕹', name: 'Платформ',          get: () => txt('games-platform-count') + ' платф.' },
+        plat: { ico: '🕹️', name: 'Платформ',          get: () => txt('games-platform-count') + ' платф.' },
         done: { ico: '✔', name: 'Пройдено',          get: () => txt('games-owned-count') },
         avg:  { ico: '⭐', name: 'Средняя оценка',    get: () => txt('games-avg-rating') },
         fav:  { ico: '❤️', name: 'Любимая платформа', get: () => txt('games-latest-platform') }
@@ -336,11 +336,11 @@
         { k: 'plat',   ico: '🎮', name: 'Платформа', root: '#game-platform-filters', attr: 'data-plat' },
         { k: 'status', ico: '🚦', name: 'Статус',    root: '#game-status-chips',     attr: 'data-status' },
         { k: 'format', ico: '☁️', name: 'Формат',    root: '#game-format-chips',     attr: 'data-format' },
-        { k: 'mode',   ico: '🕹', name: 'Режим',     root: '#game-mode-chips',       attr: 'data-mode' },
+        { k: 'mode',   ico: '🕹️', name: 'Режим',     root: '#game-mode-chips',       attr: 'data-mode' },
         { k: 'trophy', ico: '🏆', name: 'Ачивки',    root: '#game-trophy-chips',     attr: 'data-trophy' },
         { k: 'col',    ico: '📁', name: 'Коллекция', root: '#game-collections-bar',  attr: 'data-col', manage: '[data-col-manage]' }
     ];
-    // принудительный «эмодзи»-вид (VS16) для символов, которые иначе рисуются мелкими чёрно-белыми значками: ⏸ ▶ ✔ ☁ 🗓 ⏱ …
+    // принудительный «эмодзи»-вид (VS16) для символов, которые иначе рисуются мелкими чёрно-белыми значками: ⏸ ▶ ✔ ☁ 🗓️ ⏱ …
     function emo(str) {
         return String(str || '').replace(/(\p{Extended_Pictographic})(?!\uFE0F|\u200D)/gu, (m, c) => (/\p{Emoji_Presentation}/u.test(c) ? c : c + '\uFE0F'));
     }
@@ -349,7 +349,7 @@
         'Все': '✨', 'В планах': '🗓️', 'В процессе': '▶️', 'Недопройдено': '⏸️', 'Пройдено': '✅', 'Онлайн-игра': '🌐', 'Песочница': '🏖️',
         'Заброшено': '🚫', 'Не в планах': '💤', 'Приложение': '🧩', 'Без статуса': '❔', 'Без коллекции': '📂', 'Все теги': '🏷️', 'Все категории': '✨'
     };
-    // «🗓 В планах» → { ico: '🗓', label: 'В планах' }
+    // «🗓️ В планах» → { ico: '🗓️', label: 'В планах' }
     function splitIco(t) {
         t = String(t || '').replace(/\s+/g, ' ').trim();
         const m = t.match(/^([^\p{L}\p{N}]+?)\s+(.+)$/u);
@@ -474,7 +474,7 @@
             if (!bar) bar = mkBar('mh-wb-bar', `<button type="button" class="cu-bar-t" data-tg="wb" aria-expanded="false">${arrow}<span>💰 Бюджет</span></button><div class="mh-sum"></div><button type="button" class="cu-bar-cfg" data-cfg="wb" title="Быстро выбрать лимит (или ПКМ по полоске)" aria-label="Быстро выбрать лимит в месяц">⋯</button>`);
             if (bar.nextElementSibling !== blk) blk.insertAdjacentElement('beforebegin', bar);
             bar.querySelector('.cu-bar-t').setAttribute('aria-expanded', String(!!s.wbOpen));
-            const html = `<span class="mh-sc"><i>🗓</i><b>${E(txt('hobby-budget-display') || '—')}</b>&nbsp;в месяц</span><span class="mh-sc"><i>⏳</i>весь список закроется за&nbsp;<b>${E(txt('wishlist-completion-time') || '—')}</b></span>`;
+            const html = `<span class="mh-sc"><i>🗓️</i><b>${E(txt('hobby-budget-display') || '—')}</b>&nbsp;в месяц</span><span class="mh-sc"><i>⏳</i>весь список закроется за&nbsp;<b>${E(txt('wishlist-completion-time') || '—')}</b></span>`;
             const sum = bar.querySelector('.mh-sum');
             if (sum.innerHTML !== html) sum.innerHTML = html;
         }
@@ -488,7 +488,7 @@
             const o = wishOpts();
             const parts = [];
             parts.push(pickBtn('wcat', '📂', 'Категория', o.cat.find(x => x.on && x.v)));
-            if (o.tag.length) parts.push(pickBtn('wtag', '🏷', 'Тег', o.tag.find(x => x.on && x.v)));
+            if (o.tag.length) parts.push(pickBtn('wtag', '🏷️', 'Тег', o.tag.find(x => x.on && x.v)));
             const sortAct = o.sort.find(x => x.on);
             if (o.sort.length) parts.push(`<span class="mh-pkw"><button type="button" class="mh-pk" data-pk="wsort" aria-haspopup="menu" title="Нажмите или ПКМ — выбрать"><span class="mh-pk-i" aria-hidden="true">↕</span><span class="mh-pk-t">Сортировка</span>${sortAct ? `<span class="mh-pk-v">: <b>${E(sortAct.label)}</b></span>` : ''}<span class="mh-pk-ar" aria-hidden="true">▾</span></button></span>`);
             if (o.cat.some(x => x.on && x.v) || o.tag.some(x => x.on && x.v)) parts.push('<button type="button" class="mh-fc" data-wfc title="Сбросить фильтры">Сбросить</button>');
@@ -749,7 +749,7 @@
         const cur = listOn ? 'list' : (base === 'covers' ? 'covers' : 'cards');
         showMenu(x, y, {
             title: 'Вид', src,
-            rows: [['cards', '🗂', 'Карточки'], ['covers', '🖼', 'Обложки'], ['list', '☰', 'Список']]
+            rows: [['cards', '🗂️', 'Карточки'], ['covers', '🖼️', 'Обложки'], ['list', '☰', 'Список']]
                 .map(([m, ico, t]) => ({ ico, t, on: cur === m, fn: () => setMode(k, m) }))
         });
     }

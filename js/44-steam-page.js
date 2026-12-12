@@ -110,7 +110,7 @@
         sw = document.createElement('button'); sw.type = 'button'; sw.className = 'stm-switch';
         sw.addEventListener('click', () => { try { localStorage.setItem(KEY, on() ? '0' : '1'); } catch (_) {} apply(); });
         const tools = document.createElement('div'); tools.className = 'stm-tools';
-        const bb = document.createElement('button'); bb.type = 'button'; bb.className = 'stm-ban-btn'; bb.innerHTML = '🖼<span class="lbl"> Баннер</span>'; bb.setAttribute('aria-label', 'Настроить баннер'); bb.title = 'Настроить баннер';
+        const bb = document.createElement('button'); bb.type = 'button'; bb.className = 'stm-ban-btn'; bb.innerHTML = '🖼️<span class="lbl"> Баннер</span>'; bb.setAttribute('aria-label', 'Настроить баннер'); bb.title = 'Настроить баннер';
         bb.addEventListener('click', e => { e.stopPropagation(); togglePop(); });
         tools.append(sw, bb);
         pop = document.createElement('div'); pop.className = 'stm-pop'; pop.addEventListener('click', e => e.stopPropagation());
@@ -247,7 +247,7 @@
         const slider = (k, label, v, min, max, off) => `<label class="sp-sl${off ? ' is-off' : ''}"><span>${label}</span><input type="range" data-s="${k}" min="${min}" max="${max}" value="${v}"><b data-v="${k}">${v}</b></label>`;
         pop.innerHTML = `<button type="button" class="sp-x" data-a="close" aria-label="Закрыть">×</button>
             <h4>Баннер</h4>
-            <div class="sp-row">${modeBtn('auto', '🌫 Обложка, размыта')}${modeBtn('blur', '🖼 Своя, размытая', !has)}${modeBtn('sharp', '🏞 Своя, чёткая', !has)}</div>
+            <div class="sp-row">${modeBtn('auto', '🌫 Обложка, размыта')}${modeBtn('blur', '🖼️ Своя, размытая', !has)}${modeBtn('sharp', '🏞 Своя, чёткая', !has)}</div>
             <div class="sp-row" style="margin-top:8px"><button type="button" class="sp-b" data-a="upload">${has ? '📤 Заменить картинку' : '📤 Загрузить свою картинку'}</button>${has ? '<button type="button" class="sp-b" data-a="remove">🗑 Убрать</button>' : ''}<input type="file" accept="image/*" hidden data-a="file"></div>
             ${has ? '' : '<div class="sp-note">Загрузи картинку — режимы «своя» станут доступны.</div>'}
             <h4>Вид</h4>

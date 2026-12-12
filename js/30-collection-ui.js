@@ -2,7 +2,7 @@
    MIRVEL HUB — 30-collection-ui.js (подключать после 29-games-page.js)
    1) ⭐ Избранное: звёздка на карточках и на странице релиза + ряд «Любимое» на главной (поле item.fav)
    2) ☰ Режим «Список» для CD, винила, игр, вещей и желаемого (data.listMode)
-   3) 🎛 «Настроить» для главной, CD, винила, вещей, желаемого: скрыть блоки, размер карточек (data.pageView)
+   3) 🎛️ «Настроить» для главной, CD, винила, вещей, желаемого: скрыть блоки, размер карточек (data.pageView)
       (для «Игр» то же самое делает 29-games-page.js)
    4) Плавное «приземление» новой карточки + виброотклик на телефоне
    5) Диск выезжает из-за обложки на странице релиза CD / винила
@@ -474,11 +474,11 @@
         b.removeAttribute('title');
         b.innerHTML = '<span class="mh-gear-ico" aria-hidden="true">⚙️</span>';
     }
-    // старая кнопка «🎛 Настроить» на странице игр (из 29-games-page.js) тоже превращается в шестерёнку
+    // старая кнопка «🎛️ Настроить» на странице игр (из 29-games-page.js) тоже превращается в шестерёнку
     function regear() {
         document.querySelectorAll('#games button').forEach(b => {
             if (b.querySelector('.mh-gear-ico')) return;
-            if (/^\s*(?:🎛\uFE0F?)?\s*Настроить\s*$/.test(b.textContent)) gearify(b);
+            if (/^\s*(?:🎛️\uFE0F?)?\s*Настроить\s*$/.test(b.textContent)) gearify(b);
         });
     }
 

@@ -35,7 +35,7 @@
     };
     /* статус прохождения — как у игр */
     const ST = {
-        backlog:   { ico: '🗓', label: 'В планах' },
+        backlog:   { ico: '🗓️', label: 'В планах' },
         playing:   { ico: '▶',  label: 'В процессе' },
         completed: { ico: '✔',  label: 'Пройдено' },
         dropped:   { ico: '⏸',  label: 'Заброшено' },

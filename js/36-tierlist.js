@@ -250,10 +250,10 @@
             <button class="tl-b main" data-a="toggleadd">＋ Добавить игры / музыку</button>
             <button class="tl-b" data-a="mycards">✏️ Мои карточки</button>
             <button class="tl-b" data-a="shape" id="tl-shape"></button>
-            <button class="tl-b" data-a="caps" id="tl-caps">🏷 Подписи</button>
+            <button class="tl-b" data-a="caps" id="tl-caps">🏷️ Подписи</button>
             <button class="tl-b" data-a="plat" id="tl-plat">🎮 Платформа</button>
             <span id="tl-sizebox" style="display:inline-flex;align-items:center;gap:.4rem;white-space:nowrap"><span class="tl-hint" style="margin:0">Размер</span><span class="tl-seg" id="tl-szg"></span></span>
-            <button class="tl-b main" data-a="export">🖼 Скачать PNG</button>
+            <button class="tl-b main" data-a="export">🖼️ Скачать PNG</button>
             <div class="tl-new" id="tl-new">
                 <input class="tl-in" id="tl-nname" placeholder="Название, например «Топ игр»" maxlength="60" style="flex:1;min-width:160px">
                 <select class="tl-sel" id="tl-nkind"><option value="games">🎮 Все мои игры</option><option value="music">🎵 Вся моя музыка (CD + винил)</option><option value="empty">Пустой (добавлю сам)</option></select>
@@ -385,7 +385,7 @@
         if (!host || !l || !addOpen) return;
         const mine = l.items.filter(x => x.src === 'custom').length;
         host.innerHTML = `<div class="tl-add glass no-hover">
-            <div class="tl-tabs">${[['games', '🎮 Игры'], ['music', '🎵 Музыка'], ['custom', '🖼 Своё'], ['mine', `✏️ Мои карточки${mine ? ' · ' + mine : ''}`], ['spotify', '🟢 Spotify']].map(([k, t]) => `<button class="tl-b${tab === k ? ' on' : ''}" data-a="tab" data-v="${k}">${t}</button>`).join('')}
+            <div class="tl-tabs">${[['games', '🎮 Игры'], ['music', '🎵 Музыка'], ['custom', '🖼️ Своё'], ['mine', `✏️ Мои карточки${mine ? ' · ' + mine : ''}`], ['spotify', '🟢 Spotify']].map(([k, t]) => `<button class="tl-b${tab === k ? ' on' : ''}" data-a="tab" data-v="${k}">${t}</button>`).join('')}
                 <button class="tl-b" data-a="toggleadd" style="margin-left:auto" title="Закрыть">✕</button></div>
             <div id="tl-tabbody"></div></div>`;
         renderTab();
@@ -424,7 +424,7 @@
             <label class="tl-ed-img" title="Заменить картинку файлом"><span class="tl-ed-th">${thumb(x)}</span><i>📁</i><input type="file" accept="image/*" hidden data-edfile="1"></label>
             <div class="tl-ed-f"><input class="tl-in" data-ef="t" value="${E(x.t)}" placeholder="Название" maxlength="120"><input class="tl-in" data-ef="sub" value="${E(x.sub || '')}" placeholder="Исполнитель / подпись" maxlength="120"></div>
             <div class="tl-ed-b"><button class="tl-b" data-a="edfind">🔎 Другая обложка</button><button class="tl-b" data-a="edclr" title="Убрать картинку">🚫</button><button class="tl-b" data-a="edrm" title="Удалить карточку">🗑</button></div>
-            <div class="tl-ed-res"></div></div>`).join('') || '<div class="tl-empty">Пока пусто. Добавьте картинки во вкладке «🖼 Своё» или импортируйте Spotify.</div>';
+            <div class="tl-ed-res"></div></div>`).join('') || '<div class="tl-empty">Пока пусто. Добавьте картинки во вкладке «🖼️ Своё» или импортируйте Spotify.</div>';
     }
 
     function renderTab() {
@@ -455,7 +455,7 @@
                 <div class="tl-row2"><label class="tl-b main" style="cursor:pointer">📁 Выбрать .json<input type="file" id="tl-sp" accept=".json,application/json" multiple hidden></label>
                 <select class="tl-sel" id="tl-spm"><option value="artist">Топ исполнителей</option><option value="track">Топ треков</option><option value="album">Топ альбомов</option></select>
                 <select class="tl-sel" id="tl-spn"><option>30</option><option selected>50</option><option>100</option><option>200</option></select></div>
-                <div class="tl-row2"><button class="tl-b" data-a="covers">🖼 Подтянуть обложки (iTunes)</button><span class="tl-hint" id="tl-spst"></span></div>
+                <div class="tl-row2"><button class="tl-b" data-a="covers">🖼️ Подтянуть обложки (iTunes)</button><span class="tl-hint" id="tl-spst"></span></div>
                 <div class="tl-hint">В Spotify-выгрузке нет картинок, поэтому карточки сначала без обложек. Кнопка выше ищет обложки в iTunes (лимит около 20 запросов в минуту — если остановится, нажмите ещё раз через минуту). Если нашлась не та обложка — поправьте её во вкладке «Мои карточки». Для «Топ альбомов» нужен расширенный файл Streaming_History_Audio.</div>`;
         }
     }
@@ -504,7 +504,7 @@
         if (!sorted.length) { toast(mode === 'album' ? 'Альбомов не найдено — нужен файл Streaming_History_Audio или YourLibrary' : 'В файлах ничего не нашлось', 'error'); return; }
         const n = addItems(L(), sorted.map(a => ({ src: 'custom', t: a.t, sub: a.sub, img: '', kind: mode, key: 'sp:' + mode + ':' + (a.t + '|' + a.sub).toLowerCase() })));
         save(); render();
-        toast(`Добавлено: <b>${n}</b>. Теперь можно подтянуть обложки 🖼`, 'success');
+        toast(`Добавлено: <b>${n}</b>. Теперь можно подтянуть обложки 🖼️`, 'success');
     }
 
     let covering = false;
@@ -830,7 +830,7 @@
             const u = URL.createObjectURL(b), a = document.createElement('a');
             a.href = u; a.download = (l.name || 'tierlist').replace(/[^\p{L}\p{N}_-]+/gu, '_') + '.png';
             document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1500);
-            toast(missed ? `PNG сохранён. Картинок с чужих сайтов не загрузилось: ${missed} — загрузите их файлом` : 'PNG сохранён 🖼', missed ? 'info' : 'success');
+            toast(missed ? `PNG сохранён. Картинок с чужих сайтов не загрузилось: ${missed} — загрузите их файлом` : 'PNG сохранён 🖼️', missed ? 'info' : 'success');
         }, 'image/png');
     }
 
