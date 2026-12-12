@@ -1,0 +1,157 @@
+/* =========================================================
+   MIRVEL HUB — era.css (v20.94) · «Новая эра»
+   Отдельный слой оформления. Работает только когда у <html> есть класс .era-new
+   (его ставит скрипт в <head> и js/76-new-era.js; переключатель — Настройки → Внешний вид → «Эра оформления»
+   и Ctrl+K). Без класса сайт выглядит как раньше («Классика»). Разметку и данные не трогает.
+   Идея: живой фон-аврора с зерном, «стеклянное» меню, свет под курсором, градиентные заголовки,
+   карточки с подсветкой кромки и пятном света, которое идёт за мышкой.
+   ========================================================= */
+
+/* число 0…1 для плавной подсветки карточки под курсором (поддерживается всеми актуальными браузерами; если нет — свет просто включается сразу) */
+@property --sp { syntax: '<number>'; inherits: false; initial-value: 0; }
+
+html.era-new {
+    --era-a: var(--theme-rgb, 139, 92, 246);   /* цвет выбранной темы */
+    --era-b: 34, 211, 238;                     /* бирюзовый */
+    --era-c: 236, 72, 153;                     /* розовый */
+    scrollbar-width: thin;
+    scrollbar-color: rgba(var(--era-a), .55) transparent;
+}
+html.era-new ::selection { background: rgba(var(--era-a), .45); color: #fff; }
+html.era-new ::-webkit-scrollbar { width: 8px; height: 8px; }
+html.era-new ::-webkit-scrollbar-track { background: transparent; }
+html.era-new ::-webkit-scrollbar-thumb { background: rgba(var(--era-a), .4); border-radius: 999px; border: 2px solid transparent; background-clip: content-box; }
+html.era-new ::-webkit-scrollbar-thumb:hover { background: rgba(var(--era-a), .75); background-clip: content-box; }
+
+/* ---------- живой фон: аврора + зерно + свет за курсором ---------- */
+#mh-aurora, #mh-cursor-glow { display: none; }
+html.era-new #mh-aurora { display: block; position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; contain: strict; }
+#mh-aurora i { position: absolute; display: block; width: 64vmax; height: 64vmax; border-radius: 50%; will-change: transform;
+    background: radial-gradient(circle at 50% 50%, rgba(var(--c), .3), rgba(var(--c), 0) 62%); }
+#mh-aurora i:nth-child(1) { --c: var(--era-a); left: -22vmax; top: -30vmax; animation: eraDrift1 38s ease-in-out infinite alternate; }
+#mh-aurora i:nth-child(2) { --c: var(--era-b); right: -26vmax; top: 4vmax; width: 56vmax; height: 56vmax; opacity: .75; animation: eraDrift2 46s ease-in-out infinite alternate; }
+#mh-aurora i:nth-child(3) { --c: var(--era-c); left: 22vmax; bottom: -38vmax; width: 60vmax; height: 60vmax; opacity: .6; animation: eraDrift3 54s ease-in-out infinite alternate; }
+#mh-aurora::after { content: ''; position: absolute; inset: 0; opacity: .05;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .6 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+@keyframes eraDrift1 { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(14vmax, 10vmax, 0) scale(1.18); } }
+@keyframes eraDrift2 { from { transform: translate3d(0, 0, 0) scale(1.1); } to { transform: translate3d(-16vmax, 12vmax, 0) scale(.92); } }
+@keyframes eraDrift3 { from { transform: translate3d(0, 0, 0) scale(.95); } to { transform: translate3d(-10vmax, -14vmax, 0) scale(1.2); } }
+html.era-new.no-aurora #mh-aurora { display: none; }
+/* пока идёт прокрутка, фон замирает: стеклянные панели не пересчитывают размытие каждый кадр */
+html.era-new.is-scrolling #mh-aurora i { animation-play-state: paused; }
+html.era-new.is-scrolling #mh-aurora::after { visibility: hidden; }
+
+html.era-new #mh-cursor-glow { display: block; position: fixed; left: 0; top: 0; z-index: -1; width: 560px; height: 560px; margin: -280px 0 0 -280px; pointer-events: none; opacity: 0;
+    background: radial-gradient(circle, rgba(var(--era-a), .13), rgba(var(--era-a), 0) 62%); transition: opacity .5s; will-change: transform; }
+html.era-new #mh-cursor-glow.is-on { opacity: 1; }
+html.era-new.no-glow #mh-cursor-glow { display: none; }
+@media (hover: none) { #mh-cursor-glow { display: none !important; } }
+
+/* ---------- заголовки страниц ---------- */
+html.era-new main .page h2.text-4xl {
+    font-family: var(--font-display, 'Unbounded', 'Inter', sans-serif); font-weight: 800; letter-spacing: -0.03em;
+    font-size: clamp(1.55rem, 2.7vw, 2.15rem); line-height: 1.15;
+    background: linear-gradient(100deg, #fff 25%, rgba(var(--era-a), 1) 130%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;
+}
+html.era-new main .page h2.text-4xl + p, html.era-new main .page h2.text-4xl ~ p.text-gray-400 { color: #9ca3af; }
+
+/* ---------- стеклянные панели ---------- */
+html.era-new .glass {
+    background-image: linear-gradient(150deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .012) 58%);
+    border-color: rgba(255, 255, 255, .095);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .11), 0 18px 44px -24px rgba(0, 0, 0, .8);
+}
+/* цифры в плитках статистики — мягкое свечение цветом самого текста */
+html.era-new #home .glass.rounded-3xl > h3.font-black { letter-spacing: -.02em; text-shadow: 0 0 26px color-mix(in srgb, currentColor 50%, transparent); }
+
+/* ---------- боковое меню (ПК): стекло, плашка-свечение у активной вкладки ---------- */
+@media (min-width: 768px) {
+    html.era-new .sidebar {
+        background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .012) 62%), rgba(6, 6, 14, .5);
+        -webkit-backdrop-filter: blur(26px) saturate(1.5); backdrop-filter: blur(26px) saturate(1.5);
+        border-right: 1px solid rgba(255, 255, 255, .09);
+        box-shadow: 22px 0 70px -34px rgba(var(--era-a), .5);
+    }
+    html.era-new .nav-btn { border-left: 0; border: 1px solid transparent; border-radius: 18px; }
+    html.era-new .nav-btn:hover { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .08); }
+    html.era-new .nav-btn.is-active {
+        background: linear-gradient(135deg, rgba(var(--era-a), .36), rgba(var(--era-b), .1));
+        border-color: rgba(var(--era-a), .55);
+        box-shadow: 0 10px 28px -10px rgba(var(--era-a), .75), inset 0 1px 0 rgba(255, 255, 255, .2);
+    }
+}
+
+/* ---------- карточки: подсвеченная кромка + пятно света под курсором ---------- */
+html.era-new :is(.game-card, .release-card, .mh-st-card) {
+    --sp: 0; border-radius: 26px; border-color: rgba(255, 255, 255, .1);
+    background-image:
+        radial-gradient(380px circle at var(--mx, 50%) var(--my, 0%), rgba(var(--era-a), calc(var(--sp) * .24)), transparent 62%),
+        linear-gradient(155deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .02) 50%, rgba(var(--era-b), .035));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .15), 0 22px 44px -26px rgba(0, 0, 0, .9);
+    transition: --sp .35s ease, transform .35s var(--ease-out, ease), box-shadow .35s, border-color .3s;
+}
+html.era-new :is(.game-card, .release-card, .mh-st-card):hover {
+    --sp: 1; border-color: rgba(var(--era-a), .5);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 32px 60px -26px rgba(var(--era-a), .55), 0 0 0 1px rgba(var(--era-a), .25);
+}
+/* обложки — чуть мягче по краям и «живее» при наведении */
+html.era-new .game-card img, html.era-new .release-card img { transition: transform .5s var(--ease-out, ease), filter .4s; }
+html.era-new .game-card:hover img, html.era-new .release-card:hover img { filter: saturate(1.12) contrast(1.03); }
+
+/* ---------- кнопки ---------- */
+html.era-new .mh-tb-main {
+    background: linear-gradient(135deg, #fff 30%, #ede9fe); color: #111;
+    box-shadow: 0 10px 30px -8px rgba(var(--era-a), .75), inset 0 -2px 0 rgba(var(--era-a), .18);
+    transition: transform .25s var(--ease-out, ease), box-shadow .25s;
+}
+html.era-new .mh-tb-main:hover { box-shadow: 0 16px 40px -8px rgba(var(--era-a), .95), inset 0 -2px 0 rgba(var(--era-a), .25); }
+html.era-new .btn-neon { box-shadow: 0 10px 30px -10px rgba(var(--era-a), .8); }
+
+/* ---------- поля ввода ---------- */
+html.era-new :is(input[type="search"], input[type="text"], input:not([type]), textarea, select):focus-visible {
+    outline: none; box-shadow: 0 0 0 3px rgba(var(--era-a), .28);
+}
+
+/* ---------- плавное появление списков ---------- */
+@keyframes eraRise { from { opacity: 0; translate: 0 14px; } to { opacity: 1; translate: 0 0; } }
+html.era-new #games-grid > :nth-child(-n+12), html.era-new #cd-grid > :nth-child(-n+12), html.era-new #vinyl-grid > :nth-child(-n+12), html.era-new #stuff-grid > :nth-child(-n+12) { animation: eraRise .55s var(--ease-out, ease) both; }
+html.era-new #games-grid > :nth-child(2), html.era-new #cd-grid > :nth-child(2), html.era-new #vinyl-grid > :nth-child(2), html.era-new #stuff-grid > :nth-child(2) { animation-delay: .04s; }
+html.era-new #games-grid > :nth-child(3), html.era-new #cd-grid > :nth-child(3), html.era-new #vinyl-grid > :nth-child(3), html.era-new #stuff-grid > :nth-child(3) { animation-delay: .08s; }
+html.era-new #games-grid > :nth-child(4), html.era-new #cd-grid > :nth-child(4), html.era-new #vinyl-grid > :nth-child(4), html.era-new #stuff-grid > :nth-child(4) { animation-delay: .12s; }
+html.era-new #games-grid > :nth-child(n+5):nth-child(-n+8), html.era-new #cd-grid > :nth-child(n+5):nth-child(-n+8), html.era-new #vinyl-grid > :nth-child(n+5):nth-child(-n+8), html.era-new #stuff-grid > :nth-child(n+5):nth-child(-n+8) { animation-delay: .18s; }
+html.era-new #games-grid > :nth-child(n+9):nth-child(-n+12), html.era-new #cd-grid > :nth-child(n+9):nth-child(-n+12), html.era-new #vinyl-grid > :nth-child(n+9):nth-child(-n+12), html.era-new #stuff-grid > :nth-child(n+9):nth-child(-n+12) { animation-delay: .26s; }
+
+/* ---------- карточка-переключатель в настройках ---------- */
+#era-card > h3::before { content: none !important; }
+#era-card .era-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+#era-card .era-tile { position: relative; text-align: left; padding: 14px; border-radius: 20px; cursor: pointer; color: #d1d5db;
+    background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .12); transition: border-color .2s, background .2s, transform .25s var(--ease-out, ease), box-shadow .25s; }
+#era-card .era-tile:hover { background: rgba(255, 255, 255, .08); }
+#era-card .era-tile.is-on { color: #fff; border-color: rgba(var(--theme-rgb, 139, 92, 246), .85); background: rgba(var(--theme-rgb, 139, 92, 246), .14); box-shadow: 0 10px 30px -12px rgba(var(--theme-rgb, 139, 92, 246), .8); }
+#era-card .era-tile b { display: block; font-size: 14px; font-weight: 900; margin: 10px 0 2px; }
+#era-card .era-tile small { display: block; font-size: 12px; color: #9ca3af; line-height: 1.35; }
+#era-card .era-prev { height: 64px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .1); position: relative; overflow: hidden; }
+#era-card .era-prev.is-new { background: radial-gradient(circle at 20% 15%, rgba(139, 92, 246, .75), transparent 55%), radial-gradient(circle at 85% 90%, rgba(34, 211, 238, .55), transparent 55%), radial-gradient(circle at 70% 10%, rgba(236, 72, 153, .45), transparent 50%), #07070f; }
+#era-card .era-prev.is-old { background: #030307; }
+#era-card .era-prev::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 10px; height: 20px; border-radius: 8px; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .16); }
+#era-card .era-prev.is-old::after { background: rgba(255, 255, 255, .04); border-color: rgba(255, 255, 255, .08); }
+#era-card .era-sw { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; font-size: 14px; color: #d1d5db; cursor: pointer; border-top: 1px solid rgba(255, 255, 255, .06); }
+#era-card .era-sw small { display: block; font-size: 12px; color: #6b7280; }
+#era-card .era-sw input { appearance: none; -webkit-appearance: none; flex: 0 0 auto; width: 42px; height: 24px; border-radius: 999px; background: rgba(255, 255, 255, .14); position: relative; cursor: pointer; transition: background .2s; }
+#era-card .era-sw input::after { content: ''; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .2s var(--ease-out, ease); }
+#era-card .era-sw input:checked { background: var(--theme-btn, #8b5cf6); }
+#era-card .era-sw input:checked::after { transform: translateX(18px); }
+#era-card .era-sw input:disabled { opacity: .4; cursor: default; }
+
+/* ---------- телефон: фон легче, без тяжёлых эффектов ---------- */
+@media (max-width: 767px) {
+    #mh-aurora i { width: 90vmax; height: 90vmax; }
+    html.era-new #mh-aurora::after { display: none; }
+    html.era-new :is(.game-card, .release-card, .mh-st-card) { border-radius: 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #mh-aurora i { animation: none !important; }
+    html.era-new :is(#games-grid, #cd-grid, #vinyl-grid, #stuff-grid) > * { animation: none !important; }
+}
+@media print { #mh-aurora, #mh-cursor-glow { display: none !important; } }
