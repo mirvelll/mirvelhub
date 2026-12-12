@@ -151,7 +151,9 @@
             todo.push([card, id]);
         }
         if (!todo.length) return;
-        const needRel = todo.map(([card]) => getComputedStyle(card).position === 'static');   // фаза чтения: раскладка считается один раз
+        // карточки с классом Tailwind `relative` (у игр он всегда есть) уже позиционированы — getComputedStyle для них не нужен,
+        // а на 500 карточках он принудительно считал стили и раскладку всей сетки (десятки мс)
+        const needRel = todo.map(([card]) => !card.classList.contains('relative') && getComputedStyle(card).position === 'static');   // фаза чтения
         todo.forEach(([card, id], i) => {                                                      // фаза записи
             const b = document.createElement('button');
             b.type = 'button'; b.className = 'mh-fav'; b.dataset.k = key; b.dataset.id = id;
@@ -207,9 +209,16 @@
             if (t) openItem(t.dataset.fk, t.dataset.fid);
         });
     }
+    /* Блок «Любимое» живёт на главной. Пока главная скрыта, перерисовывать его незачем (раньше он собирался заново при каждой
+       перерисовке «Игр» / «CD» / «Винила» — с картинками-base64 внутри). Запоминаем, что он устарел, и строим при возвращении на главную. */
+    let favStale = false;
     function renderFavRow() {
         const box = $('mh-fav-row');
         if (!box) return;
+        const homeEl = $('home');
+        // пока грузятся модули, страница из адреса (#games) ещё не показана — главная выглядит открытой; строим блок после mirvel-ready
+        if ((homeEl && homeEl.classList.contains('hidden')) || (window.MirvelStore && window.MirvelStore.booting)) { favStale = true; return; }
+        favStale = false;
         const favs = [];
         ['cds', 'vinyls', 'games', 'stuff'].forEach(k => (data[k] || []).forEach(i => { if (i && i.fav) favs.push({ k, i }); }));
         box.hidden = !favs.length;
@@ -591,6 +600,8 @@
         Object.keys(PAGES).forEach(p => { buildPanel(p); applyPage(p); });
         watchDetail();
         renderFavRow();
+        const homeEl = $('home');
+        if (homeEl) new MutationObserver(() => { if (favStale && !homeEl.classList.contains('hidden')) renderFavRow(); }).observe(homeEl, { attributes: true, attributeFilter: ['class'] });
         regear();
         const gp = $('games');
         if (gp) new MutationObserver(regear).observe(gp, { childList: true, subtree: true, characterData: true });

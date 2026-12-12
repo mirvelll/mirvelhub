@@ -111,7 +111,8 @@
 
     /* Переход между страницами */
     const showPageBase = showPage;
-    showPage = function (...args) { const r = showPageBase.apply(this, args); play('rustle'); return r; };
+    // звук — уже после того, как страница нарисована: первое создание AudioContext стоит десятки мс и раньше задерживало показ страницы
+    showPage = function (...args) { const r = showPageBase.apply(this, args); requestAnimationFrame(() => setTimeout(() => play('rustle'), 0)); return r; };
 
     document.addEventListener('mirvel-ready', () => setTimeout(() => { armed = true; }, 1200), { once: true });
 

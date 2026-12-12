@@ -981,6 +981,7 @@
         pending = true;
         requestAnimationFrame(() => { pending = false; refreshAll(); });
     }
+    document.addEventListener('mh-game-cards-ready', schedule);   // достроенные при прокрутке карточки игр получают кнопку ⋯
 
     function init() {
         applyCardMenu();

@@ -14,7 +14,18 @@
     const gameById = id => (data.games || []).find(x => x.id === Number(id));
     const num = v => Math.max(0, Number(v) || 0);
     const hrs = h => `${Math.round(num(h) * 10) / 10} ч`;
-    const normT = t => String(t || '').replace(/[™®©℠]/g, '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, ' and ').replace(/[^\p{L}\p{N}]+/gu, '');
+    /* normT вызывается на каждую пару игр (siblings → O(n²)); результат зависит только от строки, поэтому кэшируем */
+    const NORM_CACHE = new Map();
+    const normT = t => {
+        const raw = String(t || '');
+        let v = NORM_CACHE.get(raw);
+        if (v === undefined) {
+            v = raw.replace(/[™®©℠]/g, '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, ' and ').replace(/[^\p{L}\p{N}]+/gu, '');
+            if (NORM_CACHE.size > 20000) NORM_CACHE.clear();
+            NORM_CACHE.set(raw, v);
+        }
+        return v;
+    };
     const dlcsOf = g => (Array.isArray(g?.dlcs) ? g.dlcs : []);
 
     const opts = g => ({ hours: true, dlcs: true, trophies: false, prio: false, links: [], ignore: [], ...(g?.sync || {}) });

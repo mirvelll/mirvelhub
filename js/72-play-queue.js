@@ -245,10 +245,30 @@
     // обложка; если картинки нет (или она не загрузилась) — цветная плашка с первой буквой
     const hueOf = t => { let h = 0; for (const c of String(t || '')) h = (h * 31 + c.codePointAt(0)) % 360; return h; };
     const initialOf = g => (String(g.title || '?').trim().match(/[\p{L}\p{N}]/u) || ['?'])[0].toUpperCase();
+    /* Обложка 32×44 px, а в памяти лежит 480-пиксельный JPEG в base64. Если вставлять картинки сразу у всех строк очереди
+       (их бывают сотни, а на экране в колонке видно ~5), браузер зря разбирает и декодирует мегабайты. Поэтому у строки
+       сначала пустая плашка, а <img> создаётся, когда она подъезжает к экрану (IntersectionObserver). */
+    let covIO = null;
+    function hydrateCov(span) {
+        const g = byId(span.dataset.qsrc);
+        span.removeAttribute('data-qsrc');
+        const src = g && imgOf(g);
+        if (!src) return;
+        const im = document.createElement('img');
+        im.alt = ''; im.draggable = false; im.decoding = 'async'; im.src = src;
+        span.appendChild(im);
+    }
+    function hydrateCovers(root) {
+        const spans = root.querySelectorAll('.mq-cov[data-qsrc]');
+        if (!spans.length) return;
+        if (!('IntersectionObserver' in window)) { spans.forEach(hydrateCov); return; }
+        if (!covIO) covIO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { covIO.unobserve(e.target); if (e.target.hasAttribute('data-qsrc')) hydrateCov(e.target); } }), { rootMargin: '120px' });
+        spans.forEach(sp => covIO.observe(sp));
+    }
     function coverHTML(g) {
         const src = imgOf(g);
         return src
-            ? `<span class="mq-cov"><img src="${E(src)}" alt="" loading="lazy" draggable="false"></span>`
+            ? `<span class="mq-cov" data-qsrc="${g.id}"></span>`
             : `<span class="mq-cov is-ph" style="--h:${hueOf(g.title)}">${E(initialOf(g))}</span>`;
     }
     const metaOf = g => (G().platMeta ? G().platMeta(g.platform) : { code: '', color: '#9ca3af' });
@@ -384,6 +404,7 @@
 
         b.querySelectorAll('.mq-list').forEach(l => { if (keep[l.dataset.tier]) l.scrollTop = keep[l.dataset.tier]; });
         const nl = b.querySelector('.mq-candlist'); if (nl && candTop) nl.scrollTop = candTop;
+        hydrateCovers(b);
         if (searchHad) { const q = $('mq-q'); if (q) { q.focus({ preventScroll: true }); try { q.setSelectionRange(searchHad[0], searchHad[1]); } catch (_) {} } }
 
         if (landedId != null) {                                 // «приземление» только что перенесённой игры
@@ -399,7 +420,7 @@
     }
 
     /* ---------- события ---------- */
-    function refreshCands() { const c = $('mq-cands'); if (c) c.innerHTML = candInner(); }
+    function refreshCands() { const c = $('mq-cands'); if (c) { c.innerHTML = candInner(); hydrateCovers(c); } }
 
     function bind() {
         box.addEventListener('click', e => {

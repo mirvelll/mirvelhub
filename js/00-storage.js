@@ -32,9 +32,9 @@
         '06-crate-digger.js', '07-purchase.js', '08-core.js', '09-collections.js', '10-analytics.js',
         '11-render.js', '12-app.js', '13-extras.js', '14-listen.js', '15-price.js', '16-games.js',
         '17-convenience.js', 'i18n-dict.js', 'i18n.js', '18-hub2.js', '19-features.js', '20-music-detail.js', '21-optimize.js', '22-wishlist.js', '23-sounds.js',
-        '24-share-collection.js', '25-bulk.js', '27-design.js', '28-appearance.js', '29-games-page.js', '30-collection-ui.js', '31-analytics-charts.js', '32-game-bundles.js', '33-hidden-games.js', '34-platform-logos.js', '35-copy-games.js', '36-tierlist.js', '37-game-dlc.js', '38-game-sync.js', '39-game-editor.js', '40-games-extras.js', '41-fav-carousel.js', '42-platform-settings.js', '43-ui-custom.js', '44-steam-page.js', '45-wishlist-games.js', '46-game-achievements.js', '47-prompts.js', '48-dialogs.js', '49-picker.js', '50-toolbar.js', '51-recap.js', '52-stuff.js', '53-forms.js', '54-tags.js', '55-wish-cats.js', '56-wish-groups.js', '57-wish-budget.js', '58-wish-extra.js', '59-link-import.js', '60-home-layout.js', '61-nudges.js', '62-musicbrainz.js', '63-wish-price.js', '64-showcase.js', '65-auto-backup.js', '66-mobile.js', '67-lazy-lists.js', '68-view-transitions.js', '69-release-calendar.js', '70-print-catalog.js', '71-game-covers.js', '72-play-queue.js', '73-compact-ui.js'
+        '24-share-collection.js', '25-bulk.js', '27-design.js', '28-appearance.js', '29-games-page.js', '30-collection-ui.js', '31-analytics-charts.js', '32-game-bundles.js', '33-hidden-games.js', '34-platform-logos.js', '35-copy-games.js', '36-tierlist.js', '37-game-dlc.js', '38-game-sync.js', '39-game-editor.js', '40-games-extras.js', '41-fav-carousel.js', '42-platform-settings.js', '43-ui-custom.js', '44-steam-page.js', '45-wishlist-games.js', '46-game-achievements.js', '47-prompts.js', '48-dialogs.js', '49-picker.js', '50-toolbar.js', '51-recap.js', '52-stuff.js', '53-forms.js', '54-tags.js', '55-wish-cats.js', '56-wish-groups.js', '57-wish-budget.js', '58-wish-extra.js', '59-link-import.js', '60-home-layout.js', '61-nudges.js', '62-musicbrainz.js', '63-wish-price.js', '64-showcase.js', '65-auto-backup.js', '66-mobile.js', '67-lazy-lists.js', '68-view-transitions.js', '69-release-calendar.js', '70-print-catalog.js', '71-game-covers.js', '72-play-queue.js', '73-compact-ui.js', '74-comfort.js', '75-settings-plus.js', '76-new-era.js'
     ];
-    const BUILD = '20.87';
+    const BUILD = '20.94';
 
     /* Ускорение загрузки: все скрипты начинают скачиваться СРАЗУ и параллельно (preload),
        а выполняются по-прежнему строго по порядку. Раньше каждый следующий файл начинал качаться
@@ -317,7 +317,9 @@
             try { const v = document.createElement('div'); v.id = 'mh-build-badge'; v.textContent = 'v' + BUILD; v.title = 'Версия сайта — если цифра новая, обновление применилось';
                 v.style.cssText = 'position:fixed;left:8px;bottom:6px;z-index:40;font:600 10px/1 system-ui,sans-serif;letter-spacing:.04em;color:#fff;opacity:.35;background:rgba(0,0,0,.35);padding:3px 6px;border-radius:6px;pointer-events:none';
                 document.body.appendChild(v); } catch (_) {}
-            store.booting = false; armFlush(); document.dispatchEvent(new Event('mirvel-ready')); return;
+            store.booting = false; armFlush(); document.dispatchEvent(new Event('mirvel-ready'));
+            requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('mh-booting')));   // показываем уже готовую страницу
+            return;
         }
         const s = document.createElement('script');
         s.src = 'js/' + SCRIPTS[i] + '?v=' + BUILD;

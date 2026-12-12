@@ -46,6 +46,22 @@
     function sigOf(cards) { return cards.slice(0, 6).map(c => c.dataset.gid || c.dataset.mid).join('|'); }
 
     function apply(id) {
+        try { apply0(id); }
+        finally { if (id === 'games-grid' && window.mhFillGameImgs) window.mhFillGameImgs($(id)); }   // карточки игр рождаются без картинок — подставляем у тех, что стали видны
+    }
+
+    /* Для отрисовки: сколько карточек показывать в первой порции (0 = без порций). Игры используют это, чтобы сразу
+       создавать скрытые карточки лёгкими, а не строить все и потом прятать. Правила те же, что в apply(). */
+    function plan(id, sig, total) {
+        const p = prefs();
+        if (!p.on || !p.size || !total || total <= p.size) return 0;
+        const s = st[id] || (st[id] = { limit: 0, sig: '', sentinel: null, io: null, mo: null, mo2: null });
+        if (!s.limit || sig !== s.sig) { s.limit = p.size; s.sig = sig; }
+        if (s.limit < p.size) s.limit = p.size;
+        return s.limit >= total ? 0 : s.limit;
+    }
+
+    function apply0(id) {
         const g = $(id);
         if (!g) return;
         const s = st[id] || (st[id] = { limit: 0, sig: '', sentinel: null, io: null, mo: null, mo2: null });
@@ -173,5 +189,5 @@
         }
     }
     document.addEventListener('mirvel-ready', init, { once: true });
-    window.MirvelLazy = { apply: applyAll, reveal };
+    window.MirvelLazy = { apply: applyAll, reveal, plan };
 })();

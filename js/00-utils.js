@@ -5,8 +5,12 @@
 const STORAGE_KEY = 'mirvel_data';
 
 /** Экранирование пользовательского текста для вставки в innerHTML / атрибуты */
+const _ESC_TEST = /[&<>"']/;
 function esc(value) {
-    return String(value ?? '')
+    const str = String(value ?? '');
+    // быстрый путь: в большинстве строк (в том числе в base64-обложках на десятки КБ) нечего экранировать — пять проходов по строке не нужны
+    if (!_ESC_TEST.test(str)) return str;
+    return str
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')

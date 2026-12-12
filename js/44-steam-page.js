@@ -16,7 +16,13 @@
     const css = document.createElement('style');
     css.textContent = `
     #game-detail-modal .stm-hero{display:none}
-    #game-detail-modal .stm-switch{position:absolute;left:14px;top:12px;z-index:5;padding:6px 12px;border-radius:999px;font-size:11px;font-weight:800;color:#d1d5db;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(10px);cursor:pointer;transition:background .2s,color .2s}
+    #game-detail-modal .stm-tools{position:absolute;left:14px;top:12px;z-index:5;display:flex;gap:6px;flex-wrap:nowrap}
+    @media(max-width:640px){#game-detail-modal .stm-ban-btn .lbl{display:none}}
+    #game-detail-modal .stm-ban-btn{display:none}
+    #game-detail-modal.mh-steam .stm-ban-btn{display:block}
+    #game-detail-modal .stm-switch,#game-detail-modal .stm-ban-btn{position:static;padding:6px 12px;border-radius:999px;font-size:11px;font-weight:800;color:#d1d5db;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(10px);cursor:pointer;transition:background .2s,color .2s}
+    #game-detail-modal .stm-ban-btn:hover{background:rgba(0,0,0,.75);color:#fff}
+    #game-detail-modal .stm-switch{padding:6px 12px;border-radius:999px;font-size:11px;font-weight:800;color:#d1d5db;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(10px);cursor:pointer;transition:background .2s,color .2s}
     #game-detail-modal .stm-switch:hover{background:rgba(0,0,0,.75);color:#fff}
     #game-detail-modal.mh-steam{--stm-rgb:139,92,246;--stm-acc:color-mix(in srgb,rgb(var(--stm-rgb)) 62%,#fff)}
     #game-detail-modal.mh-steam .gd-panel{position:relative;padding:0!important;overflow-x:hidden;background:#0b0b12!important}
@@ -71,10 +77,26 @@
     #game-detail-modal.mh-steam .gd-sec{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:18px;padding:18px 20px}
     #game-detail-modal.mh-steam .gd-sec-title{display:flex;align-items:center;gap:10px}
     #game-detail-modal.mh-steam .gd-sec-title::before{content:'';width:4px;height:16px;border-radius:3px;background:linear-gradient(180deg,rgb(var(--stm-rgb)),transparent);flex:0 0 auto}
+
+    /* ---------- настройка баннера ---------- */
+    .stm-pop{position:absolute;left:14px;top:50px;z-index:8;width:min(340px,calc(100% - 28px));max-height:calc(100% - 70px);overflow:auto;padding:14px;border-radius:18px;background:rgba(12,12,20,.94);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(18px);box-shadow:0 20px 60px rgba(0,0,0,.7);display:none;font-size:12px;color:#d1d5db}
+    .stm-pop.is-open{display:block}
+    .stm-pop h4{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#9ca3af;font-weight:800;margin:12px 0 6px}
+    .stm-pop h4:first-child{margin-top:0}
+    .stm-pop .sp-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+    .stm-pop .sp-b{padding:6px 11px;border-radius:999px;font-weight:700;font-size:12px;color:#d1d5db;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);cursor:pointer}
+    .stm-pop .sp-b.is-on{color:#fff;border-color:rgb(var(--stm-rgb));background:rgba(var(--stm-rgb),.3)}
+    .stm-pop .sp-b:disabled{opacity:.4;cursor:default}
+    .stm-pop .sp-sl{display:grid;grid-template-columns:92px 1fr 34px;gap:8px;align-items:center;margin:6px 0}
+    .stm-pop .sp-sl.is-off{opacity:.35;pointer-events:none}
+    .stm-pop input[type=range]{width:100%;accent-color:rgb(var(--stm-rgb))}
+    .stm-pop input[type=color]{width:38px;height:28px;padding:0;border:0;background:none;cursor:pointer}
+    .stm-pop .sp-note{color:#6b7280;font-size:11px;margin-top:6px;line-height:1.35}
+    .stm-pop .sp-x{position:absolute;right:10px;top:8px;background:none;border:0;color:#9ca3af;font-size:16px;cursor:pointer}
     `;
     document.head.appendChild(css);
 
-    let hero, bg, sw;
+    let hero, bg, sw, pop;
 
     function build() {
         const m = $('game-detail-modal');
@@ -87,7 +109,14 @@
         bg = hero.firstElementChild;
         sw = document.createElement('button'); sw.type = 'button'; sw.className = 'stm-switch';
         sw.addEventListener('click', () => { try { localStorage.setItem(KEY, on() ? '0' : '1'); } catch (_) {} apply(); });
-        panel.prepend(sw); panel.prepend(hero);
+        const tools = document.createElement('div'); tools.className = 'stm-tools';
+        const bb = document.createElement('button'); bb.type = 'button'; bb.className = 'stm-ban-btn'; bb.innerHTML = '🖼<span class="lbl"> Баннер</span>'; bb.setAttribute('aria-label', 'Настроить баннер'); bb.title = 'Настроить баннер';
+        bb.addEventListener('click', e => { e.stopPropagation(); togglePop(); });
+        tools.append(sw, bb);
+        pop = document.createElement('div'); pop.className = 'stm-pop'; pop.addEventListener('click', e => e.stopPropagation());
+        panel.prepend(pop); panel.prepend(tools); panel.prepend(hero);
+        wirePop();
+        panel.addEventListener('click', e => { if (pop.classList.contains('is-open') && !pop.contains(e.target)) pop.classList.remove('is-open'); });
         apply();
         return true;
     }
@@ -98,7 +127,8 @@
         if (!m || !body || !hero || !m.classList.contains('mh-steam')) return;
         const hdr = body.firstElementChild;
         if (!hdr) return;
-        hero.style.height = Math.min(560, Math.max(250, hdr.offsetTop + hdr.offsetHeight + 36)) + 'px';
+        const extra = [0, 90, 200][(curItem() || {}).bannerH | 0] || 0;   // «выше» / «максимум» из настроек баннера
+        hero.style.height = Math.min(560 + extra, Math.max(250, hdr.offsetTop + hdr.offsetHeight + 36 + extra)) + 'px';
     }
 
     function apply() {
@@ -109,8 +139,11 @@
     }
 
     // средний насыщенный цвет обложки → акцент страницы
+    const hexToRgb = h => { const x = /^#?([0-9a-f]{6})$/i.exec(h || ''); if (!x) return ''; const n = parseInt(x[1], 16); return `${n >> 16},${(n >> 8) & 255},${n & 255}`; };
     function tint(src) {
         const m = $('game-detail-modal'); if (!m) return;
+        const own = hexToRgb((curItem() || {}).accent);
+        if (own) { m.style.setProperty('--stm-rgb', own); return; }      // свой цвет акцента перебивает авто-цвет обложки
         m.style.removeProperty('--stm-rgb');
         const im = new Image();
         if (/^https?:/i.test(src)) im.crossOrigin = 'anonymous';
@@ -137,13 +170,129 @@
 
     function sync() {
         if (!build()) return;
-        const body = $('gd-body'); if (!body) return;
-        const img = body.querySelector('.gd-cover img');
-        if (img && img.src) { if (bg.getAttribute('src') !== img.src) { bg.src = img.src; tint(img.src); } bg.style.display = ''; }
-        else { bg.removeAttribute('src'); bg.style.display = 'none'; $('game-detail-modal').style.removeProperty('--stm-rgb'); }
+        if (!$('gd-body')) return;
+        paintBanner();
         // остальные скрипты достраивают страницу чуть позже — ждём
         setTimeout(decorate, 80);
     }
+
+    /* =====================================================
+       Свой баннер: режим (обложка / своя размытая / своя чёткая), размытие, затемнение, позиция, высота, цвет акцента.
+       Всё хранится в самой игре (banner, bannerMode, bannerBlur, bannerDim, bannerPos, bannerH, accent) и уходит в бэкап вместе с ней.
+       ===================================================== */
+    const curItem = () => { try { const id = window.mhDetailGameId && window.mhDetailGameId(); return ((typeof data !== 'undefined' && data && data.games) || []).find(g => g.id === id) || null; } catch (_) { return null; } };
+    const persist = () => { try { if (typeof save === 'function') save(); } catch (_) {} };
+    let lastKey = '';
+    function paintBanner() {
+        const body = $('gd-body'), m = $('game-detail-modal'); if (!body || !bg) return;
+        const it = curItem() || {};
+        const img = body.querySelector('.gd-cover img');
+        const cover = img && img.getAttribute('src') || '';
+        const mode = it.bannerMode === 'blur' || it.bannerMode === 'sharp' ? it.bannerMode : 'auto';
+        const custom = mode !== 'auto' && it.banner;
+        const src = custom ? it.banner : cover;
+        const dim = Math.min(80, Math.max(0, Number(it.bannerDim) || 0)) / 100;
+        const st = bg.style;
+        if (src) {
+            if (bg.getAttribute('src') !== src) bg.src = src;
+            bg.style.display = '';
+            if (custom && mode === 'sharp') {
+                st.filter = dim ? `brightness(${(1 - dim).toFixed(2)})` : 'none';
+                st.transform = 'none';
+                st.objectPosition = `50% ${Math.min(100, Math.max(0, it.bannerPos == null ? 50 : Number(it.bannerPos)))}%`;
+            } else if (custom) {
+                const b = Math.min(60, Math.max(0, it.bannerBlur == null ? 18 : Number(it.bannerBlur)));
+                st.filter = `blur(${b}px) saturate(1.3) brightness(${(.85 * (1 - dim)).toFixed(2)})`;
+                st.transform = `scale(${(1 + Math.max(.04, b / 90)).toFixed(2)})`;
+                st.objectPosition = `50% ${Math.min(100, Math.max(0, it.bannerPos == null ? 50 : Number(it.bannerPos)))}%`;
+            } else {   // прежний вид: размытая обложка
+                st.filter = dim ? `blur(30px) saturate(1.5) brightness(${(.8 * (1 - dim)).toFixed(2)})` : '';
+                st.transform = ''; st.objectPosition = '';
+            }
+        } else { bg.removeAttribute('src'); bg.style.display = 'none'; }
+        const key = (it.id || '') + '|' + (cover.length) + '|' + (it.accent || '');
+        if (key !== lastKey) { lastKey = key; if (cover || it.accent) tint(cover); else m.style.removeProperty('--stm-rgb'); }
+        fit();
+        if (pop && pop.classList.contains('is-open')) fillPop();
+    }
+
+    function togglePop() {
+        if (!pop) return;
+        const open = !pop.classList.contains('is-open');
+        pop.classList.toggle('is-open', open);
+        if (open) fillPop();
+    }
+    function fileToBanner(file) {
+        return new Promise((res, rej) => {
+            const url = URL.createObjectURL(file), im = new Image();
+            im.onload = () => {
+                try {
+                    const sc = Math.min(1, 1800 / im.width), c = document.createElement('canvas');
+                    c.width = Math.max(1, Math.round(im.width * sc)); c.height = Math.max(1, Math.round(im.height * sc));
+                    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+                    res(c.toDataURL('image/jpeg', 0.82));
+                } catch (e) { rej(e); } finally { URL.revokeObjectURL(url); }
+            };
+            im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('bad image')); };
+            im.src = url;
+        });
+    }
+    function fillPop() {
+        const it = curItem(); if (!it) { pop.innerHTML = ''; return; }
+        const mode = it.bannerMode === 'blur' || it.bannerMode === 'sharp' ? it.bannerMode : 'auto';
+        const has = !!it.banner, num = (v, d) => (v == null || v === '' ? d : Number(v));
+        const dim = num(it.bannerDim, 0), blur = num(it.bannerBlur, 18), pos = num(it.bannerPos, 50), bh = it.bannerH | 0;
+        const accHex = /^#[0-9a-f]{6}$/i.test(it.accent || '') ? it.accent : '#8b5cf6';
+        const modeBtn = (k, label, dis) => `<button type="button" class="sp-b${mode === k ? ' is-on' : ''}" data-m="${k}"${dis ? ' disabled' : ''}>${label}</button>`;
+        const slider = (k, label, v, min, max, off) => `<label class="sp-sl${off ? ' is-off' : ''}"><span>${label}</span><input type="range" data-s="${k}" min="${min}" max="${max}" value="${v}"><b data-v="${k}">${v}</b></label>`;
+        pop.innerHTML = `<button type="button" class="sp-x" data-a="close" aria-label="Закрыть">×</button>
+            <h4>Баннер</h4>
+            <div class="sp-row">${modeBtn('auto', '🌫 Обложка, размыта')}${modeBtn('blur', '🖼 Своя, размытая', !has)}${modeBtn('sharp', '🏞 Своя, чёткая', !has)}</div>
+            <div class="sp-row" style="margin-top:8px"><button type="button" class="sp-b" data-a="upload">${has ? '📤 Заменить картинку' : '📤 Загрузить свою картинку'}</button>${has ? '<button type="button" class="sp-b" data-a="remove">🗑 Убрать</button>' : ''}<input type="file" accept="image/*" hidden data-a="file"></div>
+            ${has ? '' : '<div class="sp-note">Загрузи картинку — режимы «своя» станут доступны.</div>'}
+            <h4>Вид</h4>
+            ${slider('bannerBlur', 'Размытие', blur, 0, 60, mode !== 'blur')}
+            ${slider('bannerDim', 'Затемнение', dim, 0, 80, false)}
+            ${slider('bannerPos', 'Позиция', pos, 0, 100, mode === 'auto')}
+            <div class="sp-row" style="margin-top:6px"><span style="width:92px">Высота</span>${['Авто', 'Выше', 'Максимум'].map((l, i) => `<button type="button" class="sp-b${bh === i ? ' is-on' : ''}" data-h="${i}">${l}</button>`).join('')}</div>
+            <h4>Цвет акцента</h4>
+            <div class="sp-row"><input type="color" value="${accHex}" data-a="accent"><button type="button" class="sp-b${it.accent ? '' : ' is-on'}" data-a="accent-auto">Авто (по обложке)</button></div>
+            <div class="sp-row" style="margin-top:12px"><button type="button" class="sp-b" data-a="reset">↺ Сбросить всё</button></div>`;
+    }
+    function wirePop() {
+        let t = null;
+        const later = () => { clearTimeout(t); t = setTimeout(persist, 400); };
+        pop.addEventListener('click', async e => {
+            const it = curItem(); if (!it) return;
+            const b = e.target.closest('button'); if (!b) return;
+            if (b.dataset.m) { it.bannerMode = b.dataset.m; persist(); paintBanner(); fillPop(); }
+            else if (b.dataset.h != null) { it.bannerH = Number(b.dataset.h); persist(); paintBanner(); fillPop(); }
+            else if (b.dataset.a === 'close') pop.classList.remove('is-open');
+            else if (b.dataset.a === 'upload') pop.querySelector('input[type=file]').click();
+            else if (b.dataset.a === 'remove') { delete it.banner; it.bannerMode = 'auto'; persist(); paintBanner(); fillPop(); }
+            else if (b.dataset.a === 'accent-auto') { delete it.accent; lastKey = ''; persist(); paintBanner(); fillPop(); }
+            else if (b.dataset.a === 'reset') { ['banner', 'bannerMode', 'bannerBlur', 'bannerDim', 'bannerPos', 'bannerH', 'accent'].forEach(k => delete it[k]); lastKey = ''; persist(); paintBanner(); fillPop(); }
+        });
+        pop.addEventListener('input', e => {
+            const it = curItem(); if (!it) return;
+            const r = e.target;
+            if (r.dataset.s) { it[r.dataset.s] = Number(r.value); const o = pop.querySelector(`[data-v="${r.dataset.s}"]`); if (o) o.textContent = r.value; paintBannerLight(); later(); }
+            else if (r.dataset.a === 'accent') { it.accent = r.value; lastKey = ''; paintBannerLight(); later(); }
+        });
+        pop.addEventListener('change', async e => {
+            const f = e.target;
+            if (f.dataset.a !== 'file' || !f.files || !f.files[0]) return;
+            const it = curItem(); if (!it) return;
+            try {
+                it.banner = await fileToBanner(f.files[0]);
+                it.bannerMode = it.bannerMode === 'sharp' ? 'sharp' : 'blur';
+                persist(); paintBanner(); fillPop();
+            } catch (_) { alert('Не удалось прочитать картинку'); }
+            f.value = '';
+        });
+    }
+    // во время перетаскивания ползунка popover не перерисовываем (иначе ползунок «слетает»)
+    function paintBannerLight() { const open = pop.classList.contains('is-open'); pop.classList.remove('is-open'); paintBanner(); if (open) pop.classList.add('is-open'); }
 
     function decorate() {
         const body = $('gd-body'); if (!body || !body.firstElementChild) return;

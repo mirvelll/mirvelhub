@@ -568,14 +568,47 @@
         return `<span class="gd-chip">🎯 ${total ? `${done}/${total}` : 'ачивки'}</span>`;
     }
 
-    function cardHTML(i, covers) {
+    /* Обложка — это data:image/…;base64 на десятки КБ. esc() прогонял её через 5 регулярок на каждую карточку;
+       в base64 нет символов & < > " ', поэтому одной быстрой проверкой обходимся без экранирования.
+       lazy = карточка за пределами первой порции: <img> без src (src подставит fillGameImgs, когда карточка станет видна) —
+       так браузер не разбирает десятки мегабайт HTML ради скрытых карточек. */
+    const safeAttr = v => (/["&<>']/.test(v) ? esc(v) : v);
+    const imgTag = (src, cls) => `<img src="${safeAttr(src)}" alt="" loading="lazy" decoding="async" class="${cls}">`;
+
+    /* Карточки за пределами первой порции рождаются «заглушками»: только внешний тег (data-gid, класс, aria) без содержимого.
+       Содержимое достраивается, когда карточка становится видна (67-lazy-lists.js → apply → mhFillGameImgs).
+       Раньше строились и разбирались браузером все карточки целиком (≈40 узлов и картинка-base64 на каждую), а потом прятались. */
+    function fillGameImgs(grid) {
+        grid = grid || $('games-grid');
+        if (!grid) return;
+        const stubs = grid.querySelectorAll('[data-stub]:not([data-lz])');
+        if (!stubs.length) return;
+        const covers = data.gameViewMode === 'covers';
+        const byId = new Map((data.games || []).map(x => [x.id, x]));
+        stubs.forEach(card => {
+            card.removeAttribute('data-stub');
+            const g = byId.get(Number(card.dataset.gid));
+            if (g) card.insertAdjacentHTML('afterbegin', cardInner(g, covers));   // afterbegin: кнопки, добавленные другими модулями (⭐ и т. п.), остаются на месте
+        });
+        document.dispatchEvent(new CustomEvent('mh-game-cards-ready'));          // 19-features / 73-compact-ui докладывают свои кнопки на новые карточки
+    }
+    window.mhFillGameImgs = fillGameImgs;
+
+    function cardHTML(i, covers, lazy) {
+        const tag = covers ? 'div' : 'article';
+        const open = covers
+            ? `<div class="game-card${i.hidden ? ' is-hidden-game' : ''} relative aspect-square group rounded-2xl overflow-hidden glass border border-white/10 hover:border-[var(--theme-btn)] hover:scale-105 transition-all" data-gid="${i.id}"${lazy ? ' data-lz="1" data-stub="1"' : ''} tabindex="0" role="button" aria-label="Открыть: ${esc(i.title)}">`
+            : `<article class="game-card${i.hidden ? ' is-hidden-game' : ''} glass p-4 rounded-3xl relative group border border-white/5 hover:border-[var(--theme-btn)] transition-all" data-gid="${i.id}"${lazy ? ' data-lz="1" data-stub="1"' : ''} tabindex="0" role="button" aria-label="Открыть: ${esc(i.title)}">`;
+        return open + (lazy ? '' : cardInner(i, covers)) + `</${tag}>`;
+    }
+
+    function cardInner(i, covers) {
         const st = stOf(i);
         const src = imgSrc(i.img);
         const stInfo = st ? STATUS[st] : null;
         if (covers) {
             return `
-            <div class="game-card${i.hidden ? ' is-hidden-game' : ''} relative aspect-square group rounded-2xl overflow-hidden glass border border-white/10 hover:border-[var(--theme-btn)] hover:scale-105 transition-all" data-gid="${i.id}" tabindex="0" role="button" aria-label="Открыть: ${esc(i.title)}">
-                ${src ? `<img src="${esc(src)}" alt="" loading="lazy" class="w-full h-full object-cover">`
+                ${src ? imgTag(src, 'w-full h-full object-cover')
                       : `<div class="game-ph w-full h-full flex flex-col items-center justify-center bg-gradient-to-tr from-purple-900/40 to-cyan-900/40 p-2 text-center"><span class="text-3xl">🎮</span><span class="text-[10px] font-black truncate w-full mt-2">${esc(i.title)}</span></div>`}
                 <span class="game-tile-plat">${platBadge(i.platform)}</span>
                 ${i.hidden ? '<span class="game-hid-badge">🙈 Скрыта</span>' : ''}
@@ -586,8 +619,7 @@
                 <div class="game-ov absolute inset-0 bg-black/85 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity p-2 flex flex-col justify-between text-[10px]">
                     <div><p class="font-black truncate">${esc(i.title)}</p><p class="text-gray-400">${fmtPrice(i)}</p>${st ? `<p class="st-${st}" style="color:var(--sc)">${stInfo.icon} ${stInfo.label}</p>` : ''}${resumeOf(i) ? `<p class="game-resume is-tile">⏸ ${esc(resumeOf(i))}</p>` : ''}</div>
                     <div class="flex gap-1 justify-end"><button type="button" data-act="hidegame" class="bg-white/10 rounded p-1" aria-label="${i.hidden ? 'Вернуть в список' : 'Скрыть игру'}" title="${i.hidden ? 'Вернуть в список' : 'Скрыть игру'}">${i.hidden ? '👁' : '🙈'}</button><button type="button" data-act="edit" class="bg-white/10 rounded p-1" aria-label="Изменить">✏️</button><button type="button" data-act="del" class="bg-red-500/20 text-red-300 rounded p-1" aria-label="Удалить">✕</button></div>
-                </div>
-            </div>`;
+                </div>`;
         }
         const extras = [
             i.hidden ? '<span class="gd-chip">🙈 Скрыта</span>' : '',
@@ -606,10 +638,9 @@
             Number(i.hours) ? `⏱ ${hoursText(i.hours)}` : ''
         ].filter(Boolean).join(' · ');
         return `
-        <article class="game-card${i.hidden ? ' is-hidden-game' : ''} glass p-4 rounded-3xl relative group border border-white/5 hover:border-[var(--theme-btn)] transition-all" data-gid="${i.id}" tabindex="0" role="button" aria-label="Открыть: ${esc(i.title)}">
             <div class="flex gap-4">
                 <div class="w-24 h-24 rounded-2xl overflow-hidden shrink-0 border border-white/10 bg-gradient-to-tr from-purple-900/40 to-cyan-900/40 flex items-center justify-center text-3xl">
-                    ${src ? `<img src="${esc(src)}" alt="" loading="lazy" class="w-full h-full object-cover">` : '🎮'}
+                    ${src ? imgTag(src, 'w-full h-full object-cover') : '🎮'}
                 </div>
                 <div class="min-w-0 flex-1">
                     <div class="flex flex-wrap items-center gap-1.5">${platBadge(i.platform)}${extras}</div>
@@ -631,8 +662,7 @@
                 <button type="button" data-act="hidegame" class="bg-black/80 p-1.5 rounded-xl border border-white/10" aria-label="${i.hidden ? 'Вернуть в список' : 'Скрыть игру'}" title="${i.hidden ? 'Вернуть в список' : 'Скрыть игру'}">${i.hidden ? '👁' : '🙈'}</button>
                 <button type="button" data-act="edit" class="bg-black/80 p-1.5 rounded-xl border border-white/10" aria-label="Изменить">✏️</button>
                 <button type="button" data-act="del" class="bg-red-950/80 text-red-300 p-1.5 rounded-xl border border-red-500/20" aria-label="Удалить">✕</button>
-            </div>
-        </article>`;
+            </div>`;
     }
 
     /* Плитки над списком: «Платформ» считает 11-render.js; «Пройдено» и «Любимая платформа» — здесь */
@@ -676,14 +706,19 @@
 
         let html = '';
         let lastGroup = null, favN = -1;
-        items.forEach(i => {
+        // размер первой порции (67-lazy-lists.js): остальные карточки сразу рождаются скрытыми и без картинок, а не строятся целиком ради скрытия
+        const firstN = window.MirvelLazy && window.MirvelLazy.plan ? window.MirvelLazy.plan('games-grid', items.slice(0, 6).map(x => x.id).join('|'), items.length) : 0;
+        const groupN = gs.sort === 'platform' ? (() => { const m = {}; items.forEach(x => { const p = x.platform || 'Другое'; const g = m[p] || (m[p] = { n: 0, sum: 0 }); g.n++; g.sum += Number(x.price) || 0; }); return m; })() : null;   // раньше на каждую группу заново фильтровался весь список
+        items.forEach((i, idx) => {
+            const lazy = !!firstN && idx >= firstN;
+            const lzAttr = lazy ? ' data-lz="1"' : '';
             if (gs.sort === 'platform') {
                 const p = i.platform || 'Другое';
                 if (p !== lastGroup) {
                     lastGroup = p;
-                    const group = items.filter(x => (x.platform || 'Другое') === p);
-                    const sum = group.reduce((s, x) => s + (Number(x.price) || 0), 0);
-                    html += `<div class="col-span-full flex items-center gap-3 mt-2">${platBadge(p, true)}<span class="text-sm font-black">${esc(p)}</span><span class="text-xs text-gray-500">${group.length} шт. · ${sum} ₴</span><span class="h-px flex-1 bg-white/10"></span></div>`;
+                    const group = groupN[p];
+                    const sum = group.sum;
+                    html += `<div class="col-span-full flex items-center gap-3 mt-2"${lzAttr}>${platBadge(p, true)}<span class="text-sm font-black">${esc(p)}</span><span class="text-xs text-gray-500">${group.n} шт. · ${sum} ₴</span><span class="h-px flex-1 bg-white/10"></span></div>`;
                 }
             }
             if (gs.sort === 'fav') {
@@ -693,13 +728,14 @@
                     const g = i.fav ? 'fav' : 'rest';
                     if (g !== lastGroup) {
                         lastGroup = g;
-                        html += `<div class="col-span-full flex items-center gap-3 mt-2"><span class="text-sm font-black">${g === 'fav' ? '⭐ Любимые' : 'Остальные'}</span><span class="text-xs text-gray-500">${g === 'fav' ? favN : items.length - favN} шт.</span><span class="h-px flex-1 bg-white/10"></span></div>`;
+                        html += `<div class="col-span-full flex items-center gap-3 mt-2"${lzAttr}><span class="text-sm font-black">${g === 'fav' ? '⭐ Любимые' : 'Остальные'}</span><span class="text-xs text-gray-500">${g === 'fav' ? favN : items.length - favN} шт.</span><span class="h-px flex-1 bg-white/10"></span></div>`;
                     }
                 }
             }
-            html += cardHTML(i, covers);
+            html += cardHTML(i, covers, lazy);
         });
         grid.innerHTML = html;
+        fillGameImgs(grid);   // видимые карточки получают картинки сразу
     }
 
     renderGames = renderGamesX;
@@ -1084,6 +1120,7 @@
         detail.classList.remove('hidden');
     }
     window.openGameDetail = openGameDetail;
+    window.mhDetailGameId = () => dId;   // какая игра открыта на странице (нужно 44-steam-page.js для своего баннера)
 
     function flushFields() {
         clearTimeout(noteTimer);
