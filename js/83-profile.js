@@ -11,6 +11,8 @@
    Блок — обычный ребёнок #home: выключается в «Настройки: Главная», двигается в «Раскладке главной» (ключ 'sprofile').
    v21.11: карточка визуально сливается с приветствием в одну панель (только когда они стоят рядом, без «Раскладки главной»);
    у значков своя подсказка в стиле сайта вместо системной title (название, ступень, сколько осталось до следующей).
+   v21.12: профиль окончательно слит с приветствием — одна панель: рамка аватара с уровнем, фон профиля, витрина значков и цифры живут внутри блока приветствия
+   (отдельной карточки больше нет); подсказка значка стала богаче: как получить, лесенка ступеней с порогами, прогресс до следующей.
    Откат: убрать '83-profile.js' из SCRIPTS.
    ========================================================= */
 (() => {
@@ -42,6 +44,12 @@
             return min ? Math.floor((now - min) / 86400000) : 0;
         } }
     ];
+    const DESC = {
+        games: 'Все игры, добавленные в твою коллекцию.', vinyl: 'Пластинки на твоей полке.', cd: 'Компакт-диски в коллекции.',
+        stuff: 'Предметы из раздела «Вещи».', perf: 'Игры, где собраны все достижения — 100%.', done: 'Игры со статусом «Пройдено».',
+        hours: 'Сумма часов во всех твоих играх.', ach: 'Открытые достижения хаба.', critic: 'Релизы и игры, которым ты поставил оценку.',
+        wish: 'Позиции в списке желаемого.', vet: 'Дней с первой добавленной позиции в хаб.'
+    };
     function badgeState(b) {
         const v = Math.max(0, Number(b.val()) || 0);
         let tier = 0; b.tiers.forEach((r, i) => { if (v >= r) tier = i + 1; });
@@ -92,13 +100,15 @@
         if (dirty) { try { persistData(); } catch (_) {} }
     }
 
-    /* ---------- карточка на главной ---------- */
+/* ---------- профиль внутри приветствия ---------- */
     function host() {
-        let b = $('home-sprofile'); if (b) return b;
-        const anchor = $('greeting-banner'); if (!anchor || !anchor.parentElement) return null;
-        b = document.createElement('div'); b.id = 'home-sprofile'; b.className = 'spf';
-        anchor.insertAdjacentElement('afterend', b);
-        try { if (data.pageView && data.pageView.home && data.pageView.home.hide && data.pageView.home.hide.sprofile) b.setAttribute('data-mh-hidden', ''); } catch (_) {}
+        const ban = $('greeting-banner'); if (!ban) return null;
+        let b = $('home-sprofile');
+        if (!b) {
+            b = document.createElement('div'); b.id = 'home-sprofile'; b.className = 'spf';
+            try { if (data.pageView && data.pageView.home && data.pageView.home.hide && data.pageView.home.hide.sprofile) b.setAttribute('data-mh-hidden', ''); } catch (_) {}
+        }
+        if (b.parentElement !== ban) ban.appendChild(b);          // всегда последний ребёнок приветствия — нижняя полоса панели
         return b;
     }
     function featured(st) {
@@ -107,41 +117,54 @@
         return earned.slice().sort((a, b) => b.tier - a.tier || b.v - a.v).slice(0, 5);
     }
     const badgeEl = (s, cls = '') => `<div class="spf-b spt${s.tier} ${cls}" tabindex="0" data-spf-tip="${s.b.id}" aria-label="${E(s.b.t)} — ${TIER_NAMES[s.tier]} (${nf(s.v)} ${E(s.b.u)})"><span>${s.b.ico}</span><i>${ROMAN[s.tier]}</i></div>`;
+    function nextUnlock(lvl) {
+        return FRAMES.map(f => ({ n: '🖼️ рамка «' + f.t + '»', l: f.lvl })).concat(BGS.map(f => ({ n: '🎨 фон «' + f.t + '»', l: f.lvl }))).filter(x => x.l > lvl).sort((a, b) => a.l - b.l)[0];
+    }
     function render() {
         const b = host(); if (!b) return;
-        const ban = $('greeting-banner'); if (ban && b.previousElementSibling !== ban) ban.insertAdjacentElement('afterend', b);   // «Игра и пластинка дня» вставляется после приветствия позже — держим профиль сразу под ним
         if (!b.isConnected || !($('home') && $('home').getClientRects().length)) return;
+        const ban = $('greeting-banner');
         const lvl = level(), st = states(), p = sp();
         if (tipFor && !tipFor.isConnected) tipHide();
         announce(lvl, st);
         const frame = pickOk(FRAMES, p.frame, lvl), bg = pickOk(BGS, p.bg, lvl);
-        const xp = (Number(data.xp) || 0) % XP_PER_LVL, name = data.name || 'Коллекционер';
+        const name = data.name || 'Коллекционер';
         const feat = featured(st), slots = [];
         for (let i = 0; i < 5; i++) slots.push(feat[i] ? badgeEl(feat[i]) : `<div class="spf-b empty" data-spf="edit" data-spf-tip="empty" aria-label="Выбрать значки">＋</div>`);
-        const unl = FRAMES.map(f => ({ n: '🖼️ рамка «' + f.t + '»', l: f.lvl })).concat(BGS.map(f => ({ n: '🎨 фон «' + f.t + '»', l: f.lvl }))).filter(x => x.l > lvl).sort((a, b) => a.l - b.l)[0];
         let ach = '—'; try { const tot = (typeof visibleAchievements === 'function' ? visibleAchievements() : ACHIEVEMENTS_LIST).length; ach = `${arr('unlockedAchievements').length}<small>/${tot}</small>`; } catch (_) { ach = String(arr('unlockedAchievements').length); }
-        b.innerHTML = `<div class="spf-card spf-bg-${bg}">
-            <div class="spf-ava spf-fr-${frame}"><span class="spf-img"></span></div>
-            <div class="spf-main">
-                <div class="spf-name"><b>${E(name)}</b><span class="spf-lvl ${lvlColor(lvl)}" title="Уровень ${lvl}">${lvl}</span></div>
-                ${data.description ? `<div class="spf-desc">${E(data.description)}</div>` : ''}
-                <div class="spf-xp"><div class="spf-bar"><i style="width:${Math.round(xp / XP_PER_LVL * 100)}%"></i></div><span>${xp} / ${XP_PER_LVL} XP</span></div>
-                ${unl ? `<div class="spf-next">Дальше: ${E(unl.n)} — на уровне ${unl.l}</div>` : ''}
-                <div class="spf-show">${slots.join('')}</div>
+
+        /* фон профиля — слой под приветствием */
+        let bgl = $('spf-bgl');
+        if (!bgl) { bgl = document.createElement('div'); bgl.id = 'spf-bgl'; bgl.setAttribute('aria-hidden', 'true'); const bb = $('banner-bg'); bb ? bb.insertAdjacentElement('afterend', bgl) : ban.insertBefore(bgl, ban.firstChild); }
+        bgl.className = 'spf-bgl spf-bg-' + bg;
+
+        /* аватар с рамкой и уровнем — вместо простого аватара справа */
+        const col = $('main-avatar') && $('main-avatar').parentElement;
+        let ava = $('spf-ava');
+        if (!ava && col) { ava = document.createElement('div'); ava.id = 'spf-ava'; col.insertBefore(ava, col.firstChild); }
+        if (ava) {
+            ava.className = 'spf-ava spf-fr-' + frame;
+            ava.innerHTML = `<span class="spf-img"></span><span class="spf-lvl ${lvlColor(lvl)}" tabindex="0" data-spf-tip="level" aria-label="Уровень ${lvl}">${lvl}</span>`;
+            const holder = ava.querySelector('.spf-img');
+            if (data.avatar) { const im = document.createElement('img'); im.alt = ''; im.src = data.avatar; holder.replaceWith(im); im.className = 'spf-img'; }
+            else holder.textContent = (name.trim()[0] || '?').toUpperCase();
+        }
+
+        b.innerHTML = `<div class="spf-strip">
+            <div class="spf-showw"><span class="spf-cap">Витрина значков</span><div class="spf-show">${slots.join('')}</div></div>
+            <div class="spf-right">
+                <div class="spf-stats">
+                    <div><b>${nf(arr('games').length)}</b><span>игр</span></div>
+                    <div><b>${nf(Math.round(hoursOf()))}</b><span>часов</span></div>
+                    <div><b>${ach}</b><span>ачивок</span></div>
+                    <div><b>${st.filter(s => s.tier > 0).length}</b><span>значков</span></div>
+                </div>
+                <button type="button" class="spf-edit" data-spf="edit">✏️ Оформить</button>
             </div>
-            <div class="spf-stats">
-                <div><b>${nf(arr('games').length)}</b><span>игр</span></div>
-                <div><b>${nf(Math.round(hoursOf()))}</b><span>часов</span></div>
-                <div><b>${ach}</b><span>ачивок</span></div>
-                <div><b>${st.filter(s => s.tier > 0).length}</b><span>значков</span></div>
-            </div>
-            <button type="button" class="spf-edit" data-spf="edit">✏️ Оформить</button>
         </div>`;
-        const holder = b.querySelector('.spf-img');
-        if (data.avatar) { const im = document.createElement('img'); im.alt = ''; im.src = data.avatar; holder.replaceWith(im); im.className = 'spf-img'; }
-        else holder.textContent = (name.trim()[0] || '?').toUpperCase();
     }
 
+    
     /* ---------- окно «Оформить» ---------- */
     function closeM() { const m = $('spf-ov'); if (m) m.remove(); }
     function openM() {
@@ -203,13 +226,27 @@
     let tipEl = null, tipFor = null, tipT = 0;
     function tipHtml(id) {
         if (id === 'empty') return { tier: 0, html: '<div class="spf-tp-simple">＋ Выбрать значки для витрины</div>' };
+        if (id === 'level') {
+            const lvl = level(), xp = (Number(data.xp) || 0) % XP_PER_LVL, nu = nextUnlock(lvl), pct = Math.round(xp / XP_PER_LVL * 100);
+            return { tier: 3, html: `<div class="spf-tp-head"><span class="spf-tp-ico spf-tp-lv">${lvl}</span><div class="spf-tp-t"><b>Уровень ${lvl}</b><em>Профиль</em></div></div>
+                <div class="spf-tp-val"><b>${xp}</b> / ${XP_PER_LVL} XP</div>
+                <div class="spf-tp-bar"><i style="width:${pct}%"></i></div>
+                <div class="spf-tp-next"><span>Ещё <b>${XP_PER_LVL - xp}</b> XP до уровня ${lvl + 1}</span></div>
+                ${nu ? `<div class="spf-tp-unl">Дальше: ${E(nu.n)}<br><span>на уровне ${nu.l}</span></div>` : '<div class="spf-tp-max">✨ Всё оформление открыто</div>'}` };
+        }
         const s = states().find(x => x.b.id === id); if (!s) return null;
         const left = s.next ? Math.max(0, s.next - s.v) : 0;
+        const ladder = s.b.tiers.map((th, i) => {
+            const n = i + 1, cls = n <= s.tier ? 'done' : (n === s.tier + 1 ? 'cur' : '');
+            return `<div class="spf-lad spt${n} ${cls}"><span class="spf-lad-dot">${n <= s.tier ? '✓' : ROMAN[n]}</span><b>${nf(th)}</b><small>${TIER_NAMES[n]}</small></div>`;
+        }).join('');
         const nextLine = s.next
             ? `<div class="spf-tp-bar"><i style="width:${s.pct}%"></i></div><div class="spf-tp-next"><span>Ещё <b>${nf(left)}</b> до «${TIER_NAMES[s.tier + 1]}»</span><span>${nf(s.v)} / ${nf(s.next)}</span></div>`
-            : '<div class="spf-tp-max">✨ Максимальная ступень</div>';
-        return { tier: s.tier, html: `<div class="spf-tp-head"><span class="spf-tp-ico">${s.b.ico}</span><div class="spf-tp-t"><b>${E(s.b.t)}</b><em>${TIER_NAMES[s.tier]} ${ROMAN[s.tier]}</em></div></div>
-            <div class="spf-tp-val"><b>${nf(s.v)}</b> ${E(s.b.u)}</div>${nextLine}` };
+            : '<div class="spf-tp-max">✨ Максимальная ступень — так держать!</div>';
+        return { tier: s.tier, html: `<div class="spf-tp-head"><span class="spf-tp-ico">${s.b.ico}</span><div class="spf-tp-t"><b>${E(s.b.t)}</b><em>${TIER_NAMES[s.tier] || 'Не получен'} ${ROMAN[s.tier]}</em></div></div>
+            ${DESC[s.b.id] ? `<div class="spf-tp-d">${E(DESC[s.b.id])}</div>` : ''}
+            <div class="spf-tp-val"><b>${nf(s.v)}</b> ${E(s.b.u)}</div>
+            <div class="spf-ladder">${ladder}</div>${nextLine}` };
     }
     function tipShow(target) {
         const t = tipHtml(target.dataset.spfTip); if (!t) return;
@@ -255,38 +292,37 @@
     /* ---------- стили ---------- */
     const css = document.createElement('style');
     css.textContent = `
-    .spf{margin:0 0 2.5rem}
-    /* v21.11: приветствие и профиль — одна панель (только когда стоят рядом; в «Раскладке главной» блоки остаются отдельными) */
-    #home:not(.mh-lay) > #greeting-banner:not([data-mh-hidden]):has(+ #home-sprofile:not([data-mh-hidden])){margin-bottom:0!important;border-bottom-left-radius:0!important;border-bottom-right-radius:0!important;border-bottom-color:transparent!important;box-shadow:none!important}
-    #home:not(.mh-lay) > #greeting-banner:not([data-mh-hidden]) + #home-sprofile:not([data-mh-hidden]) .spf-card{border-top-left-radius:0;border-top-right-radius:0;border-top:0}
-    #home:not(.mh-lay) > #greeting-banner:not([data-mh-hidden]) + #home-sprofile:not([data-mh-hidden]) .spf-card::after{content:'';position:absolute;left:24px;right:24px;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.16),rgba(var(--theme-rgb,139,92,246),.35),rgba(255,255,255,.16),transparent);pointer-events:none}
-    .spf-card{position:relative;display:flex;align-items:center;gap:22px;padding:20px 24px;border-radius:24px;border:1px solid rgba(255,255,255,.1);overflow:hidden;isolation:isolate}
-    .spf-card::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(8,8,14,.55),rgba(8,8,14,.2))}
-    .spf-main{flex:1 1 auto;min-width:0}
-    .spf-name{display:flex;align-items:center;gap:10px}
-    .spf-name b{font-size:22px;font-weight:900;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .spf-lvl{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 8px;border-radius:999px;font-weight:900;font-size:14px;color:#fff;border:2px solid var(--c);box-shadow:0 0 12px -2px var(--c);background:rgba(0,0,0,.4)}
+    /* v21.12: профиль — нижняя полоса приветствия (одна панель) */
+    @media(min-width:768px){#greeting-banner:has(#home-sprofile:not([data-mh-hidden])){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;column-gap:1.5rem;row-gap:22px}}
+    .spf{position:relative;z-index:10;flex:0 0 100%;width:100%;grid-column:1/-1;margin:0}
+    .spf-strip{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 32px;padding-top:20px;border:0 solid transparent;border-top-width:1px;border-image:linear-gradient(90deg,transparent,rgba(255,255,255,.18),rgba(var(--theme-rgb,139,92,246),.4),rgba(255,255,255,.18),transparent) 1}
+    .spf-cap{display:block;margin-bottom:8px;font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#94a3b8}
+    .spf-right{display:flex;flex-wrap:wrap;align-items:center;gap:14px 26px}
+    .spf-lvl{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 8px;border-radius:999px;font-weight:900;font-size:14px;color:#fff;border:2px solid var(--c);box-shadow:0 0 12px -2px var(--c);background:rgba(8,8,14,.85);cursor:default}
     .spf-lvl.spl0{--c:#94a3b8}.spf-lvl.spl1{--c:#34d399}.spf-lvl.spl2{--c:#60a5fa}.spf-lvl.spl3{--c:#a78bfa}.spf-lvl.spl4{--c:#facc15}.spf-lvl.spl5{--c:#f472b6}
-    .spf-desc{margin-top:2px;font-size:12px;font-style:italic;color:#cbd5e1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .spf-xp{display:flex;align-items:center;gap:10px;margin-top:10px;max-width:380px}
-    .spf-xp span{font:700 11px ui-monospace,Menlo,Consolas,monospace;color:#67e8f9;white-space:nowrap}
     .spf-bar{flex:1 1 auto;height:7px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
     .spf-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#a855f7,#ec4899,#22d3ee)}
-    .spf-next{margin-top:5px;font-size:11px;color:#94a3b8;font-weight:600}
-    .spf-show{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
-    .spf-b{position:relative;width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:23px;background:rgba(0,0,0,.35);border:2px solid var(--tc,rgba(255,255,255,.14))}
+    .spf-show{display:flex;gap:10px;flex-wrap:wrap}
+    .spf-b{position:relative;width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px;background:rgba(0,0,0,.35);border:2px solid var(--tc,rgba(255,255,255,.14));cursor:default;transition:transform .22s cubic-bezier(.34,1.56,.64,1),box-shadow .2s,background .2s}
+    .spf-b:not(.empty):hover{transform:translateY(-4px) scale(1.09);background:rgba(0,0,0,.5);box-shadow:0 10px 22px -8px var(--tc),0 0 18px -4px var(--tc)}
     .spf-b i,.spf-bi i{position:absolute;right:-5px;bottom:-6px;font:900 9px Inter,sans-serif;font-style:normal;padding:1px 5px;border-radius:99px;background:var(--tc);color:#111}
     .spf-b.empty{cursor:pointer;border-style:dashed;color:#64748b;font-size:20px;font-weight:700}.spf-b.empty:hover{color:#fff;border-color:#a78bfa}
     .spt1{--tc:#cd7f32}.spt2{--tc:#c0c7d1}.spt3{--tc:#facc15}.spt4{--tc:#67e8f9}
     .spf-b.spt4,.spf-bi.spt4{box-shadow:0 0 14px -2px #67e8f9}
-    .spf-stats{display:grid;grid-template-columns:repeat(2,minmax(70px,1fr));gap:12px 22px;flex:0 0 auto}
+    .spf-stats{display:flex;gap:10px 26px;flex:0 0 auto}
     .spf-stats div{text-align:center}.spf-stats b{display:block;font-size:20px;font-weight:900;color:#fff;line-height:1.1}.spf-stats b small{font-size:12px;color:#94a3b8}
     .spf-stats span{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#94a3b8;font-weight:800}
-    .spf-edit{position:absolute;top:12px;right:14px;padding:6px 11px;border-radius:11px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.35);color:#e5e7eb;font-size:12px;font-weight:800;cursor:pointer}
-    .spf-edit:hover{background:rgba(255,255,255,.16)}
-    .spf-stats{margin-top:22px}
+    .spf-edit{padding:8px 13px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.35);color:#e5e7eb;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;transition:background .2s,transform .2s}
+    .spf-edit:hover{background:rgba(255,255,255,.16);transform:translateY(-1px)}
+    /* фон профиля — слой под содержимым приветствия */
+    .spf-bgl{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.55}
+    .spf-bgl::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,8,14,.55),rgba(8,8,14,.15))}
+    .spf-bgl.spf-bg-classic{display:none}
+    #spf-ava{display:none}
+    @media(min-width:768px){#greeting-banner:has(#home-sprofile:not([data-mh-hidden])) #main-avatar{display:none!important}#greeting-banner:has(#home-sprofile:not([data-mh-hidden])) #spf-ava{display:block}}
     /* аватар и рамки */
-    .spf-ava{position:relative;flex:0 0 auto;width:104px;height:104px;border-radius:50%;padding:6px}
+    .spf-ava{position:relative;flex:0 0 auto;width:96px;height:96px;border-radius:50%;padding:6px}
+    .spf-ava>.spf-lvl{position:absolute;right:-6px;bottom:-4px;z-index:3}
     .spf-ava::before{content:'';position:absolute;inset:0;border-radius:50%;background:var(--ring,rgba(255,255,255,.2))}
     .spf-ava .spf-img{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;object-fit:cover;background:#151521;font-size:38px;font-weight:900;color:#c4b5fd}
     .spf-fr-plain{--ring:rgba(255,255,255,.22)}
@@ -326,7 +362,7 @@
     .spf-op{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 8px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);cursor:pointer;color:#e5e7eb}
     .spf-op b{font-size:12px;color:#fff}.spf-op small{font-size:10px;color:#9ca3af}
     .spf-op:hover:not(.lock){border-color:#a78bfa}.spf-op.on{border-color:#22d3ee;background:rgba(34,211,238,.1)}.spf-op.lock{opacity:.45;cursor:default}
-    @media(max-width:767px){.spf{margin:0 0 2rem}.spf-card{flex-direction:column;align-items:flex-start;padding:18px}.spf-stats{margin-top:0;width:100%;grid-template-columns:repeat(4,1fr);gap:8px}.spf-edit{top:10px;right:10px}.spf-ava{width:88px;height:88px}}
+    @media(max-width:767px){.spf-strip{flex-direction:column;align-items:flex-start}.spf-right{width:100%;justify-content:space-between}.spf-stats{gap:10px 18px;flex-wrap:wrap}}
     /* подсказка значка */
     #spf-tip{position:fixed;z-index:9500;width:240px;padding:13px 15px 14px;border-radius:16px;background:rgba(14,14,24,.95);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.13);box-shadow:0 18px 40px -12px rgba(0,0,0,.85),0 0 26px -8px var(--tc,#8b5cf6);color:#e5e7eb;pointer-events:none;opacity:0;transform:translateY(6px) scale(.97);transition:opacity .16s ease,transform .22s cubic-bezier(.2,.9,.3,1.15)}
     #spf-tip.is-below{transform:translateY(-6px) scale(.97)}
@@ -343,6 +379,21 @@
     .spf-tp-next{display:flex;justify-content:space-between;gap:8px;margin-top:6px;font-size:11px;color:#9ca3af}.spf-tp-next b{color:#e5e7eb}.spf-tp-next span:last-child{font:700 10px ui-monospace,Menlo,Consolas,monospace;color:#6b7280}
     .spf-tp-max{margin-top:9px;font-size:11px;font-weight:800;color:var(--tc,#a78bfa)}
     .spf-tp-simple{font-size:12px;font-weight:700;color:#e5e7eb;text-align:center}
+    #spf-tip{width:264px}
+    .spf-tp-d{margin-top:10px;font-size:11.5px;line-height:1.4;color:#94a3b8}
+    .spf-tp-val{margin-top:10px}
+    .spf-ladder{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:12px 0 2px;padding:10px 6px 8px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);position:relative}
+    .spf-lad{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;opacity:.5}
+    .spf-lad:not(:last-child)::after{content:'';position:absolute;top:11px;left:calc(50% + 14px);right:calc(-50% + 14px);height:2px;border-radius:2px;background:rgba(255,255,255,.12)}
+    .spf-lad.done:not(:last-child)::after{background:var(--tc)}
+    .spf-lad.done,.spf-lad.cur{opacity:1}
+    .spf-lad-dot{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:900 10px Inter,sans-serif;color:var(--tc);border:2px solid var(--tc);background:rgba(0,0,0,.4)}
+    .spf-lad.done .spf-lad-dot{background:var(--tc);color:#111}
+    .spf-lad.cur .spf-lad-dot{box-shadow:0 0 10px -1px var(--tc)}
+    .spf-lad b{margin-top:3px;font-size:11px;font-weight:900;color:#fff}
+    .spf-lad small{font-size:8.5px;text-transform:uppercase;letter-spacing:.06em;color:#94a3b8;font-weight:800}
+    .spf-tp-lv{font-size:17px;font-weight:900;color:#fff;--tc:#a78bfa}
+    .spf-tp-unl{margin-top:10px;padding:8px 10px;border-radius:10px;background:rgba(167,139,250,.1);border:1px solid rgba(167,139,250,.22);font-size:11px;font-weight:700;color:#e5e7eb;line-height:1.35}.spf-tp-unl span{color:#a78bfa;font-weight:800}
     .spf-b:focus-visible{outline:2px solid #a78bfa;outline-offset:2px}
     @media(prefers-reduced-motion:reduce){#spf-tip{transition:opacity .1s}}
     `;
