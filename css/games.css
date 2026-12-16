@@ -599,3 +599,30 @@ body.mq-grabbing { user-select: none; -webkit-user-select: none; }
 :is(#games-grid, #cd-grid, #vinyl-grid, #stuff-grid, #wishlist-grid) > .glass {
     -webkit-backdrop-filter: none; backdrop-filter: none; background-color: rgba(255, 255, 255, 0.05);
 }
+
+/* ---------- v21.11: свечение карточек игр ----------
+   «Пройдено» — спокойный изумрудный ореол; «100% ачивок» — золотая переливающаяся рамка + двойное свечение.
+   --era-a переопределён, поэтому в «Новой эре» свет за курсором на таких карточках тоже зелёный / золотой. */
+.game-card.gc-done { --era-a: 52, 211, 153; --era-b: 16, 185, 129; }
+:root .game-card.gc-done { border-color: rgba(52, 211, 153, .42); box-shadow: 0 0 0 1px rgba(52, 211, 153, .12), 0 10px 30px -14px rgba(52, 211, 153, .6); }
+:root .game-card.gc-done:hover { border-color: rgba(52, 211, 153, .75); box-shadow: 0 0 0 1px rgba(52, 211, 153, .3), 0 18px 44px -16px rgba(52, 211, 153, .8); }
+
+.game-card.gc-plat { --era-a: 250, 204, 21; --era-b: 34, 211, 238; }
+:root .game-card.gc-plat { border-color: rgba(250, 204, 21, .5); box-shadow: 0 0 0 1px rgba(250, 204, 21, .16), 0 0 24px -4px rgba(250, 204, 21, .5), 0 0 44px -12px rgba(34, 211, 238, .45); }
+:root .game-card.gc-plat:hover { border-color: rgba(250, 204, 21, .85); box-shadow: 0 0 0 1px rgba(250, 204, 21, .4), 0 0 32px -2px rgba(250, 204, 21, .7), 0 0 60px -10px rgba(34, 211, 238, .6); }
+@property --gc-ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes gcSpin { to { --gc-ang: 360deg; } }
+.game-card.gc-plat::before {
+    content: ''; position: absolute; inset: 0; z-index: 3; border-radius: inherit; padding: 2px; pointer-events: none;
+    background: conic-gradient(from var(--gc-ang), #fde68a, #f59e0b, #fb7185, #a78bfa, #22d3ee, #fde68a);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude;
+    animation: gcSpin 7s linear infinite;
+}
+.game-card.gc-plat:hover::before { animation-duration: 3s; }
+@media (prefers-reduced-motion: reduce) { .game-card.gc-plat::before { animation: none; } }
+
+/* превью при наведении (#mh-peek, 77-fx.js) — в тон карточки */
+#mh-peek.pk-done { border-color: rgba(52, 211, 153, .5); box-shadow: 0 18px 44px -14px rgba(0, 0, 0, .8), 0 0 28px -8px rgba(52, 211, 153, .6); }
+#mh-peek.pk-plat { border-color: rgba(250, 204, 21, .65); box-shadow: 0 18px 44px -14px rgba(0, 0, 0, .8), 0 0 30px -6px rgba(250, 204, 21, .6), 0 0 50px -14px rgba(34, 211, 238, .5); }
+#mh-peek.pk-plat .pk-bar i { background: linear-gradient(90deg, #fde68a, #f59e0b, #fb7185, #a78bfa, #22d3ee); }
