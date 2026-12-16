@@ -557,6 +557,14 @@
     .fr-ava.is-big{--s:84px}
     .fr-ava.is-mini{--s:22px;box-shadow:none}
     .fr-from .fr-row{display:flex;gap:8px;align-items:stretch}
+    /* v21.11: блок «От кого» в форме игры — карточка, а не «пилюля» от .price-flags label (текст вылезал за поле) */
+    .price-flags > .pf-from-card{flex:1 1 100%;box-sizing:border-box;min-width:0;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09)}
+    .pf-from-card .pf-from-t{display:flex;align-items:baseline;gap:8px;font-size:12px;font-weight:800;color:#e5e7eb;line-height:1.2}
+    .pf-from-card .pf-from-t em{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#6b7280}
+    .pf-from-card .pf-from-h{margin:2px 0 8px;font-size:11px;line-height:1.35;color:#6b7280}
+    .pf-from-card .fr-row input{height:38px;min-width:0;text-overflow:ellipsis}
+    .pf-from-card .fr-open{white-space:nowrap}
+    @media(max-width:480px){.pf-from-card .fr-row{flex-wrap:wrap}.pf-from-card .fr-open{flex:1 1 100%;justify-content:center}}
     .fr-from .fr-row input{flex:1;min-width:0}
     .fr-open,.fr-pick button{display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:12px;font-weight:800;color:#e5e7eb;border:1px solid rgba(255,255,255,.14);transition:transform .25s cubic-bezier(.34,1.56,.64,1),background .2s}
     .fr-open{flex:0 0 auto;padding:6px 13px;border-radius:12px;background:rgba(var(--theme-rgb),.3)}

@@ -601,11 +601,15 @@
     }
     window.mhFillGameImgs = fillGameImgs;
 
+    /* v21.11: «пройдено» светится изумрудным, «100% ачивок» — золотой переливающейся рамкой (стили в css/games.css) */
+    const gcClass = i => trophyState(i) === 'full' ? ' gc-plat' : (stOf(i) === 'completed' ? ' gc-done' : '');
+    window.mhGameGlow = gcClass;
+
     function cardHTML(i, covers, lazy) {
         const tag = covers ? 'div' : 'article';
         const open = covers
-            ? `<div class="game-card${i.hidden ? ' is-hidden-game' : ''} relative aspect-square group rounded-2xl overflow-hidden glass border border-white/10 hover:border-[var(--theme-btn)] hover:scale-105 transition-all" data-gid="${i.id}"${lazy ? ' data-lz="1" data-stub="1"' : ''} tabindex="0" role="button" aria-label="Открыть: ${esc(i.title)}">`
-            : `<article class="game-card${i.hidden ? ' is-hidden-game' : ''} glass p-4 rounded-3xl relative group border border-white/5 hover:border-[var(--theme-btn)] transition-all" data-gid="${i.id}"${lazy ? ' data-lz="1" data-stub="1"' : ''} tabindex="0" role="button" aria-label="Открыть: ${esc(i.title)}">`;
+            ? `<div class="game-card${i.hidden ? ' is-hidden-game' : ''}${gcClass(i)} relative aspect-square group rounded-2xl overflow-hidden glass border border-white/10 hover:border-[var(--theme-btn)] hover:scale-105 transition-all" data-gid="${i.id}"${lazy ? ' data-lz="1" data-stub="1"' : ''} tabindex="0" role="button" aria-label="Открыть: ${esc(i.title)}">`
+            : `<article class="game-card${i.hidden ? ' is-hidden-game' : ''}${gcClass(i)} glass p-4 rounded-3xl relative group border border-white/5 hover:border-[var(--theme-btn)] transition-all" data-gid="${i.id}"${lazy ? ' data-lz="1" data-stub="1"' : ''} tabindex="0" role="button" aria-label="Открыть: ${esc(i.title)}">`;
         return open + (lazy ? '' : cardInner(i, covers)) + `</${tag}>`;
     }
 

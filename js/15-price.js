@@ -38,7 +38,7 @@
                 return k === 'psplus' ? `<label id="${key}-psplus-wrap" class="hidden">${cb}</label>` : `<label>${cb}</label>`;
             }).join('');
         if (key === 'pf-game') {
-            box.insertAdjacentHTML('beforeend', `<label id="${key}-from-wrap" class="hidden" style="flex-basis:100%;display:none!important"><span style="display:block;font-size:11px;color:#9ca3af;margin-bottom:4px">От кого (необязательно) — покажется при наведении на цену</span><input type="text" id="${key}-from" maxlength="60" placeholder="например: брат, Вася, Steam-друг" class="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm"></label>`);
+            box.insertAdjacentHTML('beforeend', `<div id="${key}-from-wrap" class="hidden pf-from-card" style="flex-basis:100%;display:none!important"><div class="pf-from-t">От кого <em>необязательно</em></div><div class="pf-from-h">Покажется при наведении на цену</div><input type="text" id="${key}-from" maxlength="60" placeholder="Брат, Вася, друг из Steam" class="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm"></div>`);
         }
         // под строкой с полями цены (если поле лежит в сетке — после неё)
         const anchor = input.parentElement.tagName === 'DIV' && input.parentElement.children.length > 1

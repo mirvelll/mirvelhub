@@ -102,6 +102,8 @@
         const nt = String(g.note || '').trim().replace(/\s+/g, ' ');
         const noteH = nt ? `<div class="pk-note">“${esc(nt.length > 110 ? nt.slice(0, 108) + '…' : nt)}”</div>` : '';
         const el = ensure();
+        el.classList.toggle('pk-plat', typeof window.mhGameGlow === 'function' && window.mhGameGlow(g) === ' gc-plat');   // v21.11
+        el.classList.toggle('pk-done', typeof window.mhGameGlow === 'function' && window.mhGameGlow(g) === ' gc-done');
         el.innerHTML = `<div class="pk-ban"${src ? '' : ' style="background:linear-gradient(135deg,#4c1d95,#0e7490)"'}>${src ? `<img src="${esc(src)}" alt="" style="${window.mhFitCss(g.imgFit?.bn)}">` : ''}</div>
             <div class="pk-body"><h4>${esc(g.title)}</h4><div class="pk-row">${chips || '<span>Пока без отметок</span>'}</div>${ach}${tm}${factsH}${noteH}</div>`;
         const r = card.getBoundingClientRect(), w = 300, gap = 14;

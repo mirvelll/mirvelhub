@@ -1,5 +1,5 @@
 /* =========================================================
-   MIRVEL HUB — 83-profile.js (v21.10)
+   MIRVEL HUB — 83-profile.js (v21.11)
    «🪪 Профиль» как в Steam: карточка на главной под приветствием.
    • Уровень — тот же, что в приветствии: data.xp (ачивки дают XP, а ачивки уже считают часы, размер коллекции и т. д.), 500 XP = уровень.
    • Значки: считаются на лету из твоих данных (ничего не хранится): Коллекционер игр, Виниломан, CD-коллекционер, Хранитель вещей,
@@ -9,6 +9,8 @@
    • Витрина значков — до 5 любимых; пока не выбрал, показываются лучшие из полученных.
    Хранение (всё необязательно): data.sprofile = { frame, bg, feat: [id значков], seenLvl, tiers: { id: ступень } }.
    Блок — обычный ребёнок #home: выключается в «Настройки: Главная», двигается в «Раскладке главной» (ключ 'sprofile').
+   v21.11: карточка визуально сливается с приветствием в одну панель (только когда они стоят рядом, без «Раскладки главной»);
+   у значков своя подсказка в стиле сайта вместо системной title (название, ступень, сколько осталось до следующей).
    Откат: убрать '83-profile.js' из SCRIPTS.
    ========================================================= */
 (() => {
@@ -104,17 +106,18 @@
         if (Array.isArray(p.feat)) { const out = p.feat.map(id => earned.find(s => s.b.id === id)).filter(Boolean).slice(0, 5); return out; }
         return earned.slice().sort((a, b) => b.tier - a.tier || b.v - a.v).slice(0, 5);
     }
-    const badgeEl = (s, cls = '') => `<div class="spf-b spt${s.tier} ${cls}" title="${E(s.b.t)} — ${TIER_NAMES[s.tier]} (${nf(s.v)} ${E(s.b.u)})"><span>${s.b.ico}</span><i>${ROMAN[s.tier]}</i></div>`;
+    const badgeEl = (s, cls = '') => `<div class="spf-b spt${s.tier} ${cls}" tabindex="0" data-spf-tip="${s.b.id}" aria-label="${E(s.b.t)} — ${TIER_NAMES[s.tier]} (${nf(s.v)} ${E(s.b.u)})"><span>${s.b.ico}</span><i>${ROMAN[s.tier]}</i></div>`;
     function render() {
         const b = host(); if (!b) return;
         const ban = $('greeting-banner'); if (ban && b.previousElementSibling !== ban) ban.insertAdjacentElement('afterend', b);   // «Игра и пластинка дня» вставляется после приветствия позже — держим профиль сразу под ним
         if (!b.isConnected || !($('home') && $('home').getClientRects().length)) return;
         const lvl = level(), st = states(), p = sp();
+        if (tipFor && !tipFor.isConnected) tipHide();
         announce(lvl, st);
         const frame = pickOk(FRAMES, p.frame, lvl), bg = pickOk(BGS, p.bg, lvl);
         const xp = (Number(data.xp) || 0) % XP_PER_LVL, name = data.name || 'Коллекционер';
         const feat = featured(st), slots = [];
-        for (let i = 0; i < 5; i++) slots.push(feat[i] ? badgeEl(feat[i]) : `<div class="spf-b empty" data-spf="edit" title="Выбрать значки">＋</div>`);
+        for (let i = 0; i < 5; i++) slots.push(feat[i] ? badgeEl(feat[i]) : `<div class="spf-b empty" data-spf="edit" data-spf-tip="empty" aria-label="Выбрать значки">＋</div>`);
         const unl = FRAMES.map(f => ({ n: '🖼️ рамка «' + f.t + '»', l: f.lvl })).concat(BGS.map(f => ({ n: '🎨 фон «' + f.t + '»', l: f.lvl }))).filter(x => x.l > lvl).sort((a, b) => a.l - b.l)[0];
         let ach = '—'; try { const tot = (typeof visibleAchievements === 'function' ? visibleAchievements() : ACHIEVEMENTS_LIST).length; ach = `${arr('unlockedAchievements').length}<small>/${tot}</small>`; } catch (_) { ach = String(arr('unlockedAchievements').length); }
         b.innerHTML = `<div class="spf-card spf-bg-${bg}">
@@ -196,6 +199,50 @@
         paintM(); render();
     });
 
+    /* ---------- своя подсказка у значков (вместо системной title) ---------- */
+    let tipEl = null, tipFor = null, tipT = 0;
+    function tipHtml(id) {
+        if (id === 'empty') return { tier: 0, html: '<div class="spf-tp-simple">＋ Выбрать значки для витрины</div>' };
+        const s = states().find(x => x.b.id === id); if (!s) return null;
+        const left = s.next ? Math.max(0, s.next - s.v) : 0;
+        const nextLine = s.next
+            ? `<div class="spf-tp-bar"><i style="width:${s.pct}%"></i></div><div class="spf-tp-next"><span>Ещё <b>${nf(left)}</b> до «${TIER_NAMES[s.tier + 1]}»</span><span>${nf(s.v)} / ${nf(s.next)}</span></div>`
+            : '<div class="spf-tp-max">✨ Максимальная ступень</div>';
+        return { tier: s.tier, html: `<div class="spf-tp-head"><span class="spf-tp-ico">${s.b.ico}</span><div class="spf-tp-t"><b>${E(s.b.t)}</b><em>${TIER_NAMES[s.tier]} ${ROMAN[s.tier]}</em></div></div>
+            <div class="spf-tp-val"><b>${nf(s.v)}</b> ${E(s.b.u)}</div>${nextLine}` };
+    }
+    function tipShow(target) {
+        const t = tipHtml(target.dataset.spfTip); if (!t) return;
+        if (!tipEl) { tipEl = document.createElement('div'); tipEl.id = 'spf-tip'; tipEl.setAttribute('role', 'tooltip'); document.body.appendChild(tipEl); }
+        tipFor = target;
+        tipEl.className = 'spt' + t.tier; tipEl.innerHTML = t.html;
+        tipEl.style.left = '0px'; tipEl.style.top = '0px';
+        const r = target.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+        const left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
+        let top = r.top - h - 12, below = false;
+        if (top < 8) { top = r.bottom + 12; below = true; }
+        tipEl.style.left = left + 'px'; tipEl.style.top = top + 'px';
+        tipEl.style.setProperty('--ax', Math.max(16, Math.min(w - 16, r.left + r.width / 2 - left)) + 'px');
+        if (below) tipEl.classList.add('is-below');
+        requestAnimationFrame(() => { if (tipEl && tipFor === target) tipEl.classList.add('is-in'); });
+    }
+    function tipHide() { clearTimeout(tipT); tipFor = null; if (tipEl) tipEl.classList.remove('is-in'); }
+    document.addEventListener('mouseover', e => {
+        if (!matchMedia('(hover:hover)').matches) return;
+        const t = e.target.closest && e.target.closest('[data-spf-tip]');
+        if (t === tipFor) return;
+        tipHide(); if (t) tipShow(t);
+    }, { passive: true });
+    document.addEventListener('focusin', e => { const t = e.target.closest && e.target.closest('[data-spf-tip]'); if (t) { tipHide(); tipShow(t); } });
+    document.addEventListener('focusout', e => { if (e.target.closest && e.target.closest('[data-spf-tip]')) tipHide(); });
+    document.addEventListener('pointerdown', e => {            // на телефоне подсказка показывается по нажатию и сама гаснет
+        if (e.pointerType !== 'touch') return;
+        const t = e.target.closest && e.target.closest('[data-spf-tip]:not(.empty)');
+        if (!t) return void tipHide();
+        tipHide(); tipShow(t); tipT = setTimeout(tipHide, 2800);
+    }, { passive: true });
+    ['scroll', 'wheel', 'keydown'].forEach(ev => document.addEventListener(ev, tipHide, { passive: true, capture: true }));
+
     /* ---------- подключение к перерисовке сайта ---------- */
     if (typeof renderAll === 'function') {
         const base = renderAll;
@@ -208,7 +255,11 @@
     /* ---------- стили ---------- */
     const css = document.createElement('style');
     css.textContent = `
-    .spf{margin:-1.4rem 0 2.5rem}
+    .spf{margin:0 0 2.5rem}
+    /* v21.11: приветствие и профиль — одна панель (только когда стоят рядом; в «Раскладке главной» блоки остаются отдельными) */
+    #home:not(.mh-lay) > #greeting-banner:not([data-mh-hidden]):has(+ #home-sprofile:not([data-mh-hidden])){margin-bottom:0!important;border-bottom-left-radius:0!important;border-bottom-right-radius:0!important;border-bottom-color:transparent!important;box-shadow:none!important}
+    #home:not(.mh-lay) > #greeting-banner:not([data-mh-hidden]) + #home-sprofile:not([data-mh-hidden]) .spf-card{border-top-left-radius:0;border-top-right-radius:0;border-top:0}
+    #home:not(.mh-lay) > #greeting-banner:not([data-mh-hidden]) + #home-sprofile:not([data-mh-hidden]) .spf-card::after{content:'';position:absolute;left:24px;right:24px;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.16),rgba(var(--theme-rgb,139,92,246),.35),rgba(255,255,255,.16),transparent);pointer-events:none}
     .spf-card{position:relative;display:flex;align-items:center;gap:22px;padding:20px 24px;border-radius:24px;border:1px solid rgba(255,255,255,.1);overflow:hidden;isolation:isolate}
     .spf-card::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(8,8,14,.55),rgba(8,8,14,.2))}
     .spf-main{flex:1 1 auto;min-width:0}
@@ -275,7 +326,25 @@
     .spf-op{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 8px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);cursor:pointer;color:#e5e7eb}
     .spf-op b{font-size:12px;color:#fff}.spf-op small{font-size:10px;color:#9ca3af}
     .spf-op:hover:not(.lock){border-color:#a78bfa}.spf-op.on{border-color:#22d3ee;background:rgba(34,211,238,.1)}.spf-op.lock{opacity:.45;cursor:default}
-    @media(max-width:767px){.spf{margin:-1rem 0 2rem}.spf-card{flex-direction:column;align-items:flex-start;padding:18px}.spf-stats{margin-top:0;width:100%;grid-template-columns:repeat(4,1fr);gap:8px}.spf-edit{top:10px;right:10px}.spf-ava{width:88px;height:88px}}
+    @media(max-width:767px){.spf{margin:0 0 2rem}.spf-card{flex-direction:column;align-items:flex-start;padding:18px}.spf-stats{margin-top:0;width:100%;grid-template-columns:repeat(4,1fr);gap:8px}.spf-edit{top:10px;right:10px}.spf-ava{width:88px;height:88px}}
+    /* подсказка значка */
+    #spf-tip{position:fixed;z-index:9500;width:240px;padding:13px 15px 14px;border-radius:16px;background:rgba(14,14,24,.95);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.13);box-shadow:0 18px 40px -12px rgba(0,0,0,.85),0 0 26px -8px var(--tc,#8b5cf6);color:#e5e7eb;pointer-events:none;opacity:0;transform:translateY(6px) scale(.97);transition:opacity .16s ease,transform .22s cubic-bezier(.2,.9,.3,1.15)}
+    #spf-tip.is-below{transform:translateY(-6px) scale(.97)}
+    #spf-tip.is-in{opacity:1;transform:none}
+    #spf-tip::before{content:'';position:absolute;left:16px;right:16px;top:0;height:2px;border-radius:0 0 4px 4px;background:var(--tc,#8b5cf6);opacity:.9}
+    #spf-tip::after{content:'';position:absolute;left:var(--ax,50%);bottom:-6px;width:10px;height:10px;margin-left:-5px;background:#0e0e18;border-right:1px solid rgba(255,255,255,.13);border-bottom:1px solid rgba(255,255,255,.13);transform:rotate(45deg)}
+    #spf-tip.is-below::after{bottom:auto;top:-6px;transform:rotate(225deg)}
+    .spf-tp-head{display:flex;align-items:center;gap:11px}
+    .spf-tp-ico{flex:0 0 auto;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:21px;background:rgba(0,0,0,.4);border:2px solid var(--tc,rgba(255,255,255,.2));box-shadow:0 0 14px -3px var(--tc,transparent)}
+    .spf-tp-t{min-width:0}.spf-tp-t b{display:block;font-size:14px;font-weight:900;color:#fff;line-height:1.2}
+    .spf-tp-t em{display:inline-block;margin-top:3px;padding:1px 8px;border-radius:99px;font:900 10px Inter,sans-serif;font-style:normal;letter-spacing:.08em;text-transform:uppercase;color:#111;background:var(--tc,#94a3b8)}
+    .spf-tp-val{margin-top:11px;font-size:12px;color:#9ca3af}.spf-tp-val b{font-size:20px;font-weight:900;color:#fff;margin-right:2px}
+    .spf-tp-bar{height:5px;border-radius:99px;background:rgba(255,255,255,.1);margin-top:8px;overflow:hidden}.spf-tp-bar i{display:block;height:100%;border-radius:99px;background:var(--tc,#8b5cf6)}
+    .spf-tp-next{display:flex;justify-content:space-between;gap:8px;margin-top:6px;font-size:11px;color:#9ca3af}.spf-tp-next b{color:#e5e7eb}.spf-tp-next span:last-child{font:700 10px ui-monospace,Menlo,Consolas,monospace;color:#6b7280}
+    .spf-tp-max{margin-top:9px;font-size:11px;font-weight:800;color:var(--tc,#a78bfa)}
+    .spf-tp-simple{font-size:12px;font-weight:700;color:#e5e7eb;text-align:center}
+    .spf-b:focus-visible{outline:2px solid #a78bfa;outline-offset:2px}
+    @media(prefers-reduced-motion:reduce){#spf-tip{transition:opacity .1s}}
     `;
     document.head.appendChild(css);
 })();
