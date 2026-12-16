@@ -177,8 +177,17 @@ function perHourTag(item, where) {
 function priceTip(item) {
     if (!item || !item.priceFrom || !(item.priceGift || item.priceFamily || item.priceCode || item.priceFree)) return '';
     const who = (item.priceGift ? 'Подарок от: ' : item.priceFamily ? 'Семья — от: ' : 'От: ') + String(item.priceFrom).replace(/[<>&"']/g, '');
-    return ` title="${who}" style="cursor:help;text-decoration:underline dotted rgba(255,255,255,.4);text-underline-offset:3px"`;
+    // у кого указано имя — вместо системной подсказки показываем мини-профиль друга (78-social-look.js)
+    return ` class="mh-friend" data-friend="${String(item.priceFrom).trim().replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}" aria-label="${who}"`;
 }
+
+/** Кадрирование обложки (game.imgFit.sq / .bn): сдвиг и масштаб без изменения самой картинки */
+window.mhFitCss = f => {
+    if (!f) return '';
+    const x = Math.max(0, Math.min(100, Number(f.x))), y = Math.max(0, Math.min(100, Number(f.y))), z = Math.max(1, Math.min(3, Number(f.z) || 1));
+    if (!isFinite(x) || !isFinite(y)) return '';
+    return `object-position:${x}% ${y}%;transform:scale(${z});transform-origin:${x}% ${y}%`;
+};
 
 /** Цена для показа: «PS Plus» (игра из подписки), «650 ₴», «~650 ₴» (примерная),
  *  «Бесплатно», «Подарок», «Семья», «Активировано кодом», «В наборе» или «Не помню» (цену не помню) */

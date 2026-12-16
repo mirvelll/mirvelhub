@@ -151,6 +151,9 @@
     function tabOf(b) {
         if (b.id === 'plat-settings-card') return 'games';
         if (b.id === 'prompts-card') return 'prompts';
+        if (b.id === 'friends-card' || b.id === 'account-card') return 'profile';
+        if (b.id === 'magnet-card') return 'look';
+        if (b.id === 'audit-card') return 'data';
         if (b.id === 'appearance-card' || b.id === 'ui-custom-card') return 'look';
         const t = ((b.querySelector('h3, h2')?.textContent) || '') + ' ' + b.id;
         if (/Артист месяца|Альбом месяца/i.test(t)) return 'none';   // блоки больше не нужны — скрыты (поля остаются в DOM)

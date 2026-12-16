@@ -45,7 +45,12 @@
     *:hover > .mh-fav,.mh-fav:focus-visible,.mh-fav.is-on{opacity:1;transform:none}
     .mh-fav.is-on{color:#facc15;border-color:rgba(250,204,21,.65);box-shadow:0 0 14px rgba(250,204,21,.35)}
     @media (hover:none){.mh-fav{opacity:1;transform:none}}
-    .game-card > .mh-fav{top:34px;left:6px}
+    /* v21.04: звёздочка сидит в самом углу карточки и не закрывает обложку */
+    .game-card > .mh-fav{top:3px;left:3px;width:26px;height:26px;font-size:14px}
+    .game-card > .mh-fav:hover{color:#fde047;border-color:#facc15;background:rgba(40,30,0,.85);animation:mhFavHover .7s cubic-bezier(.3,1.4,.5,1) both,mhFavGlow 1.3s ease-in-out .7s infinite}
+    .game-card > .mh-fav:hover::after{animation:mhFavRing .8s ease-out}
+    @keyframes mhFavHover{0%{transform:scale(1) rotate(0)}55%{transform:scale(1.32) rotate(230deg)}80%{transform:scale(1.1) rotate(372deg)}100%{transform:scale(1.18) rotate(360deg)}}
+    @keyframes mhFavGlow{0%,100%{transform:scale(1.18);box-shadow:0 0 8px rgba(250,204,21,.45)}50%{transform:scale(1.26);box-shadow:0 0 20px rgba(250,204,21,.85)}}
     /* плитки-обложки: звёздка в правом верхнем углу, не поверх названия и кнопок */
     .game-card.aspect-square > .mh-fav{top:6px;right:6px;left:auto;width:26px;height:26px;font-size:14px}
     /* анимация: звёздка «выпрыгивает» с вращением и кольцом-вспышкой; при снятии — сжимается */
@@ -58,7 +63,7 @@
     @keyframes mhFavPop{0%{transform:scale(.5) rotate(-50deg)}45%{transform:scale(1.5) rotate(18deg)}70%{transform:scale(.9) rotate(-6deg)}100%{transform:scale(1) rotate(0)}}
     @keyframes mhFavRing{0%{opacity:.95;transform:scale(.6)}100%{opacity:0;transform:scale(2)}}
     @keyframes mhFavOff{0%{transform:scale(1)}40%{transform:scale(.7) rotate(25deg)}100%{transform:scale(1)}}
-    @media (prefers-reduced-motion:reduce){.mh-fav.is-pop,.mh-fav.is-unpop,.mh-fav.is-pop::after{animation:none}}
+    @media (prefers-reduced-motion:reduce){.game-card > .mh-fav:hover,.mh-fav.is-pop,.mh-fav.is-unpop,.mh-fav.is-pop::after{animation:none}}
     .mh-fav-row-box{padding:1.25rem 1.4rem;border-radius:1.5rem;margin-bottom:2.5rem}
     .mh-fav-scroll{display:flex;gap:.8rem;overflow-x:auto;padding:.3rem .1rem .6rem;scrollbar-width:thin}
     .mh-fav-tile{flex:0 0 auto;width:112px;text-align:left;background:none;border:0;padding:0;cursor:pointer;color:inherit}
@@ -246,7 +251,7 @@
             <div class="mh-fav-scroll">${favs.map(({ k, i }) => {
                 const src = imgOk(i.img), sub = i.artist || i.platform || SECTIONS[k].label;
                 return `<button type="button" class="mh-fav-tile" data-fk="${k}" data-fid="${i.id}" title="${E(i.title)}">
-                    <div class="cv">${src ? `<img src="${E(src)}" alt="" loading="lazy">` : SECTIONS[k].ico}</div>
+                    <div class="cv">${src ? `<img src="${E(src)}" alt="" loading="lazy" style="${window.mhFitCss(i.imgFit?.sq)}">` : SECTIONS[k].ico}</div>
                     <b>${E(i.title || 'Без названия')}</b><small>${E(sub)}</small></button>`;
             }).join('')}</div>`;
     }

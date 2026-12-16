@@ -580,7 +580,7 @@
        lazy = карточка за пределами первой порции: <img> без src (src подставит fillGameImgs, когда карточка станет видна) —
        так браузер не разбирает десятки мегабайт HTML ради скрытых карточек. */
     const safeAttr = v => (/["&<>']/.test(v) ? esc(v) : v);
-    const imgTag = (src, cls) => `<img src="${safeAttr(src)}" alt="" loading="lazy" decoding="async" class="${cls}">`;
+    const imgTag = (src, cls, fit) => `<img src="${safeAttr(src)}" alt="" loading="lazy" decoding="async" class="${cls}"${fit ? ` style="${window.mhFitCss(fit)}"` : ''}>`;
 
     /* Карточки за пределами первой порции рождаются «заглушками»: только внешний тег (data-gid, класс, aria) без содержимого.
        Содержимое достраивается, когда карточка становится видна (67-lazy-lists.js → apply → mhFillGameImgs).
@@ -615,7 +615,7 @@
         const stInfo = st ? STATUS[st] : null;
         if (covers) {
             return `
-                ${src ? imgTag(src, 'w-full h-full object-cover')
+                ${src ? imgTag(src, 'w-full h-full object-cover', i.imgFit?.sq)
                       : `<div class="game-ph w-full h-full flex flex-col items-center justify-center bg-gradient-to-tr from-purple-900/40 to-cyan-900/40 p-2 text-center"><span class="text-3xl">🎮</span><span class="text-[10px] font-black truncate w-full mt-2">${esc(i.title)}</span></div>`}
                 <span class="game-tile-plat">${platBadge(i.platform)}</span>
                 ${i.hidden ? '<span class="game-hid-badge">🙈 Скрыта</span>' : ''}
@@ -647,7 +647,7 @@
         return `
             <div class="flex gap-4">
                 <div class="w-24 h-24 rounded-2xl overflow-hidden shrink-0 border border-white/10 bg-gradient-to-tr from-purple-900/40 to-cyan-900/40 flex items-center justify-center text-3xl">
-                    ${src ? imgTag(src, 'w-full h-full object-cover') : '🎮'}
+                    ${src ? imgTag(src, 'w-full h-full object-cover', i.imgFit?.sq) : '🎮'}
                 </div>
                 <div class="min-w-0 flex-1">
                     <div class="flex flex-wrap items-center gap-1.5">${platBadge(i.platform)}${extras}</div>
@@ -1000,7 +1000,7 @@
 
         return `
         <div class="flex items-start gap-4 sm:gap-5 flex-col sm:flex-row">
-            <div class="gd-cover">${src ? `<img src="${esc(src)}" alt="Обложка: ${esc(i.title)}">` : '🎮'}</div>
+            <div class="gd-cover">${src ? `<img src="${esc(src)}" alt="Обложка: ${esc(i.title)}" style="${window.mhFitCss(i.imgFit?.sq)}">` : '🎮'}</div>
             <div class="min-w-0 flex-1 w-full space-y-2.5">
                 <div class="flex flex-wrap items-center gap-2">
                     ${platBadge(i.platform, true)}

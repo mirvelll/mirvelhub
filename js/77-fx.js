@@ -85,7 +85,7 @@
         ].join('');
         const ach = total ? `<div class="pk-ach"><span>🏆 Достижения</span><span>${done} / ${total}</span></div><div class="pk-bar"><i style="width:${Math.min(100, done / total * 100)}%"></i></div>` : '';
         const el = ensure();
-        el.innerHTML = `<div class="pk-ban" style="${src ? `background-image:url('${esc(src).replace(/'/g, '%27')}')` : 'background:linear-gradient(135deg,#4c1d95,#0e7490)'}"></div>
+        el.innerHTML = `<div class="pk-ban"${src ? '' : ' style="background:linear-gradient(135deg,#4c1d95,#0e7490)"'}>${src ? `<img src="${esc(src)}" alt="" style="${window.mhFitCss(g.imgFit?.bn)}">` : ''}</div>
             <div class="pk-body"><h4>${esc(g.title)}</h4><div class="pk-row">${chips || '<span>Пока без отметок</span>'}</div>${ach}</div>`;
         const r = card.getBoundingClientRect(), w = 300, gap = 14;
         const h = el.offsetHeight || 160;
@@ -100,8 +100,8 @@
 
     document.addEventListener('mouseover', e => {
         if (!matchMedia('(hover:hover)').matches) return;
-        const card = e.target.closest && e.target.closest('.game-card[data-gid]');
-        if (card === curCard) return;
+        const card = e.target.closest && !e.target.closest('.mh-friend') && e.target.closest('.game-card[data-gid]');
+        if ((card || null) === curCard) return;
         hide();
         if (!card) return;
         curCard = card;
@@ -274,17 +274,22 @@
     (() => {
         const pb = document.querySelector('.dk-plate-btn');
         if (pb && !pb.querySelector('.dk-eq')) { const eq = document.createElement('span'); eq.className = 'dk-eq'; eq.setAttribute('aria-hidden', 'true'); eq.innerHTML = '<i></i><i></i><i></i><i></i>'; pb.appendChild(eq); }
-        // кнопки справа слегка тянутся к курсору, когда он рядом
-        const btns = [...document.querySelectorAll('.dk-wrap button.dk-btn')];
-        if (btns.length && matchMedia('(hover:hover)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        // кнопки справа тянутся к курсору, когда он рядом; каждую можно выключить (data.magnet, настройка в 78-social-look.js)
+        const items = [['deck', $('cozy-turntable-deck')], ['add', document.querySelector('.dk-wrap button.fab-add')], ['notes', document.querySelector('.dk-wrap button.notes-fab')]]
+            .filter(x => x[1]).map(([key, el]) => ({ key, el, x: 0, y: 0 }));
+        if (items.length && matchMedia('(hover:hover)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            const set = (it, x, y) => { it.x = x; it.y = y; it.el.style.translate = x || y ? x.toFixed(1) + 'px ' + y.toFixed(1) + 'px' : ''; };
+            const off = k => { try { return !!(data.magnet && data.magnet[k] === false); } catch (_) { return false; } };
             document.addEventListener('pointermove', e => {
-                btns.forEach(b => {
-                    const r = b.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, dx = e.clientX - cx, dy = e.clientY - cy, d = Math.hypot(dx, dy);
-                    if (d < 90 && !b.matches(':hover')) b.style.translate = (dx * 0.18).toFixed(1) + 'px ' + (dy * 0.18).toFixed(1) + 'px';
-                    else if (b.style.translate) b.style.translate = '';
+                items.forEach(it => {
+                    if (off(it.key)) { if (it.x || it.y) set(it, 0, 0); return; }
+                    if (it.key === 'deck' && it.el.matches(':hover')) return;      // панель плеера открыта — не дёргаем её под рукой
+                    const r = it.el.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2 - it.x), dy = e.clientY - (r.top + r.height / 2 - it.y);
+                    if (Math.hypot(dx, dy) < 110) set(it, Math.max(-16, Math.min(16, dx * 0.28)), Math.max(-16, Math.min(16, dy * 0.28)));
+                    else if (it.x || it.y) set(it, 0, 0);
                 });
             }, { passive: true });
-            document.addEventListener('mouseleave', () => btns.forEach(b => { b.style.translate = ''; }));
+            document.documentElement.addEventListener('mouseleave', () => items.forEach(it => set(it, 0, 0)));
         }
         // секрет: 5 быстрых кликов по логотипу
         const logo = document.querySelector('.logo'); let n = 0, t = 0;
