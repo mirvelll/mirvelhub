@@ -11,6 +11,8 @@
    Блок — обычный ребёнок #home: выключается в «Настройки: Главная», двигается в «Раскладке главной» (ключ 'sprofile').
    v21.11: карточка визуально сливается с приветствием в одну панель (только когда они стоят рядом, без «Раскладки главной»);
    у значков своя подсказка в стиле сайта вместо системной title (название, ступень, сколько осталось до следующей).
+   v21.16: подсказка больше не гаснет от прокрутки внутренних лент (бегущая «Любимое») и от перерисовок; гаснет только при прокрутке страницы.
+   v21.15: в цифрах профиля две отдельные — «ачивок сайта» (72/92) и «ачивок игр» (сумма по играм со списком).
    v21.14: «ачивок» в профиле считаются так же, как на странице «Достижения» (было 72/53, стало 72/92).
    v21.13: подсказка значков показывается всегда при наведении мыши (раньше не работала там, где браузер не сообщает hover:hover).
    v21.12: профиль окончательно слит с приветствием — одна панель: рамка аватара с уровнем, фон профиля, витрина значков и цифры живут внутри блока приветствия
@@ -135,6 +137,7 @@
         for (let i = 0; i < 5; i++) slots.push(feat[i] ? badgeEl(feat[i]) : `<div class="spf-b empty" data-spf="edit" data-spf-tip="empty" aria-label="Выбрать значки">＋</div>`);
         let ach = '—'; try { const as = getAchievementStats(); ach = `${as.count}<small>/${as.total}</small>`; }   /* то же число, что на странице «Достижения» (ступени считаются отдельно) */ catch (_) { ach = String(arr('unlockedAchievements').length); }
 
+        let gach = '—'; try { const g = window.mhGameAchTotals ? window.mhGameAchTotals() : null; if (g) gach = `${nf(g.done)}<small>/${nf(g.total)}</small>`; } catch (_) {}
         /* фон профиля — слой под приветствием */
         let bgl = $('spf-bgl');
         if (!bgl) { bgl = document.createElement('div'); bgl.id = 'spf-bgl'; bgl.setAttribute('aria-hidden', 'true'); const bb = $('banner-bg'); bb ? bb.insertAdjacentElement('afterend', bgl) : ban.insertBefore(bgl, ban.firstChild); }
@@ -152,18 +155,20 @@
             else holder.textContent = (name.trim()[0] || '?').toUpperCase();
         }
 
-        b.innerHTML = `<div class="spf-strip">
+        const html = `<div class="spf-strip">
             <div class="spf-showw"><span class="spf-cap">Витрина значков</span><div class="spf-show">${slots.join('')}</div></div>
             <div class="spf-right">
                 <div class="spf-stats">
                     <div><b>${nf(arr('games').length)}</b><span>игр</span></div>
                     <div><b>${nf(Math.round(hoursOf()))}</b><span>часов</span></div>
-                    <div><b>${ach}</b><span>ачивок</span></div>
+                    <div><b>${ach}</b><span>ачивок сайта</span></div>
+                    <div><b>${gach}</b><span>ачивок игр</span></div>
                     <div><b>${st.filter(s => s.tier > 0).length}</b><span>значков</span></div>
                 </div>
                 <button type="button" class="spf-edit" data-spf="edit">✏️ Оформить</button>
             </div>
         </div>`;
+        if (b.__spfHtml !== html) { b.innerHTML = html; b.__spfHtml = html; }   // не пересобираем значки, пока ничего не изменилось — наведённый значок и его подсказка не «моргают»
     }
 
     
@@ -279,7 +284,9 @@
         if (!t) return void tipHide();
         tipHide(); tipShow(t); tipT = setTimeout(tipHide, 2800);
     }, { passive: true });
-    ['scroll', 'wheel', 'keydown'].forEach(ev => document.addEventListener(ev, tipHide, { passive: true, capture: true }));
+    ['wheel', 'keydown'].forEach(ev => document.addEventListener(ev, tipHide, { passive: true, capture: true }));
+    /* скролл гасит подсказку только когда прокручивается сама страница: внутренние ленты (бегущая «Любимое», карусели) скроллятся постоянно и раньше убирали подсказку сразу после появления */
+    document.addEventListener('scroll', e => { const t = e.target; if (t === document || t === document.documentElement || t === document.body || (t && t.id === 'main')) tipHide(); }, { passive: true, capture: true });
 
     /* ---------- подключение к перерисовке сайта ---------- */
     if (typeof renderAll === 'function') {

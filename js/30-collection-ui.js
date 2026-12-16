@@ -417,6 +417,7 @@
                     { k: 'fav', t: 'Ряд «Любимое»', el: $('mh-fav-row') },
                     { k: 'goal', t: '🎯 Цели (день и месяц)', el: $('home-goal') },
                     { k: 'ygoals', t: '🗓️ Цели на год', el: $('home-ygoals') },
+                    { k: 'activity', t: '🕒 Лента активности', el: $('home-activity') },
                     { k: 'plat', t: '🏆 Платины', el: $('home-ach'), soft: true },
                     { k: 'prog', t: '🎯 В процессе (ачивки)', el: $('home-ach'), soft: true },
                     { k: 'otd', t: '📅 Этот день в прошлом', el: $('home-ach'), soft: true },

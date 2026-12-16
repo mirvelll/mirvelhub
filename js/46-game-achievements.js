@@ -946,15 +946,32 @@
         const o = e.target.closest && e.target.closest('[data-gbopen]');
         if (o) open(o.dataset.gbopen);
     });
-    /* v21.15: «Достижения» разделены на два раздела — сайта и игр (вкладки; выбор помнится в localStorage) */
+    /* v21.15: над «Достижениями» — переключатель «сайта / игр»: страница одна, «игр» прокручивает вниз к блоку ачивок игр */
+    let achSpy = null;
+    function achTabsSet(k) { document.querySelectorAll('[data-achtab]').forEach(b => { const on = b.dataset.achtab === k; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); }); }
     function achTabsSync() {
-        let k = 'site'; try { k = localStorage.getItem('mh_ach_tab') === 'games' ? 'games' : 'site'; } catch (_) {}
-        document.querySelectorAll('[data-achtab]').forEach(b => { const on = b.dataset.achtab === k; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
-        const ps = $('ach-pane-site'), pg = $('ach-pane-games'); if (ps) ps.hidden = k !== 'site'; if (pg) pg.hidden = k !== 'games';
         try { const st = typeof getAchievementStats === 'function' ? getAchievementStats() : null; const a = $('ach-tab-n-site'); if (a && st) a.textContent = st.count + ' / ' + st.total; } catch (_) {}
         try { const n = (data.games || []).filter(g => listOf(g).length).length; const b = $('ach-tab-n-games'); if (b) b.textContent = n; } catch (_) {}
+        const blk = $('ach-games-block');
+        if (blk && !achSpy && 'IntersectionObserver' in window) {   // подсвечиваем раздел, который сейчас на экране
+            achSpy = new IntersectionObserver(es => es.forEach(e => achTabsSet(e.isIntersecting ? 'games' : 'site')), { rootMargin: '0px 0px -55% 0px' });
+            achSpy.observe(blk);
+        }
     }
-    window.achTab = k => { try { localStorage.setItem('mh_ach_tab', k === 'games' ? 'games' : 'site'); } catch (_) {} achTabsSync(); };
+    window.achTab = k => {
+        achTabsSet(k);
+        const el = k === 'games' ? $('ach-games-block') : $('achievements');
+        if (!el) return;
+        const rm = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
+        if (k === 'games' && !el.children.length) return;       // игр со списком нет — прокручивать некуда
+        el.scrollIntoView({ behavior: rm ? 'auto' : 'smooth', block: 'start' });
+    };
+    /** Сумма по всем играм со списком ачивок — для профиля на главной */
+    window.mhGameAchTotals = () => {
+        let done = 0, total = 0, games = 0;
+        (data.games || []).forEach(g => { if (!listOf(g).length) return; const s = stats(g); games++; done += s.done; total += s.total; });
+        return { done, total, games };
+    };
     if (typeof window.renderAchievementsPage === 'function') {
         const base = window.renderAchievementsPage;
         window.renderAchievementsPage = function () { const r = base.apply(this, arguments); try { renderGamesBlock(); } catch (_) {} try { achTabsSync(); } catch (_) {} try { renderHomeAch(); } catch (_) {} try { renderGoal(); } catch (_) {} return r; };
