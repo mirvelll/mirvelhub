@@ -61,6 +61,8 @@
         const anchor = $('home-goal'); if (!anchor || !anchor.parentElement) return null;
         b = document.createElement('div'); b.id = 'home-ygoals'; b.className = 'yg';
         anchor.insertAdjacentElement('afterend', b);
+        /* «Настройки: Главная» → «Цели на год»: если блок выключен, прячем сразу при создании */
+        try { if (data.pageView && data.pageView.home && data.pageView.home.hide && data.pageView.home.hide.ygoals) b.setAttribute('data-mh-hidden', ''); } catch (_) {}
         return b;
     }
     function render() {

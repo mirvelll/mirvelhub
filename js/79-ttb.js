@@ -67,8 +67,38 @@
         } finally { b.disabled = false; b.textContent = label; }
     });
 
+    /* ---------- переключатель в «Настройки → Игры» (v21.09) ----------
+       data.ttbOn === true — на странице игры показываются поле «Время прохождения» и кнопки поиска.
+       По умолчанию выключено. Сами часы (game.ttb) не трогаются: очередь прохождения и превью их продолжают использовать. */
+    function addSettings() {
+        if ($('ttb-card')) return true;
+        const host = document.querySelector('#profile .grid > div.space-y-6:not(.glass)');
+        if (!host) return false;
+        const card = document.createElement('div');
+        card.id = 'ttb-card'; card.className = 'glass p-8 rounded-3xl space-y-4'; card.dataset.stab = 'games';
+        card.innerHTML = `<h3 class="font-bold text-xl">⏳ Время прохождения</h3>
+            <p class="text-sm text-gray-400">Поле «Время прохождения, часов» и кнопки «Найти (RAWG)» / «HowLongToBeat» на странице игры. Если выключить — поле скрыто, а уже введённые часы остаются и дальше работают в очереди прохождения и в превью.</p>
+            <label class="ttb-sw"><span>Показывать на странице игры<small>Откроется при следующем заходе на страницу игры</small></span><input type="checkbox" id="ttb-on" ${data.ttbOn === true ? 'checked' : ''}></label>`;
+        host.appendChild(card);
+        $('ttb-on').addEventListener('change', e => { data.ttbOn = e.target.checked; try { persistData(); } catch (_) {} toast(e.target.checked ? '⏳ Время прохождения включено' : 'Время прохождения скрыто'); });
+        return true;
+    }
+    document.addEventListener('mirvel-ready', () => setTimeout(() => {
+        if (!addSettings()) {
+            const prof = $('profile');
+            if (prof) { const mo = new MutationObserver(() => { if (addSettings()) mo.disconnect(); }); mo.observe(prof, { childList: true, subtree: true }); }
+        }
+    }, 0), { once: true });
+
     const css = document.createElement('style');
     css.textContent = `
+    #ttb-card .ttb-sw{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid rgba(255,255,255,.08);cursor:pointer}
+    #ttb-card .ttb-sw > span{font-size:14px;font-weight:700;color:#fff}
+    #ttb-card .ttb-sw small{display:block;font-size:11px;font-weight:500;color:#6b7280;margin-top:2px}
+    #ttb-card .ttb-sw input{appearance:none;-webkit-appearance:none;flex:0 0 auto;width:46px;height:26px;border-radius:99px;background:rgba(255,255,255,.14);position:relative;cursor:pointer;transition:background .2s}
+    #ttb-card .ttb-sw input::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
+    #ttb-card .ttb-sw input:checked{background:var(--theme-btn,#8b5cf6)}
+    #ttb-card .ttb-sw input:checked::after{transform:translateX(20px)}
     .mh-ttb{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px}
     .mh-ttb label{flex:1 1 220px}
     .mh-ttb-btns{display:flex;flex-wrap:wrap;gap:8px}

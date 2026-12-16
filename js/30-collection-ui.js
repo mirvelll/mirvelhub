@@ -413,8 +413,10 @@
                 const g = $('stat-music-col-val')?.closest('.grid');
                 const out = [
                     { k: 'banner', t: 'Приветствие, уровень, кнопки', el: $('greeting-banner') },
+                    { k: 'sprofile', t: '🪪 Профиль (значки, рамка)', el: $('home-sprofile') },
                     { k: 'fav', t: 'Ряд «Любимое»', el: $('mh-fav-row') },
                     { k: 'goal', t: '🎯 Цели (день и месяц)', el: $('home-goal') },
+                    { k: 'ygoals', t: '🗓️ Цели на год', el: $('home-ygoals') },
                     { k: 'plat', t: '🏆 Платины', el: $('home-ach'), soft: true },
                     { k: 'prog', t: '🎯 В процессе (ачивки)', el: $('home-ach'), soft: true },
                     { k: 'otd', t: '📅 Этот день в прошлом', el: $('home-ach'), soft: true },

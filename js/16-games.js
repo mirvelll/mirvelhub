@@ -1040,11 +1040,11 @@
                 <label class="text-xs text-gray-400">Код диска / серийный номер
                     <input id="gd-disc" data-field maxlength="40" value="${esc(i.discCode || '')}" class="gd-input mt-1" placeholder="SLES-50382"></label>
             </div>
-            <div class="mh-ttb mt-3" data-ttb-box>
+            ${data.ttbOn === true ? `            <div class="mh-ttb mt-3" data-ttb-box>
                 <label class="text-xs text-gray-400">⏳ Время прохождения, часов <span class="text-gray-600">· сколько нужно, чтобы пройти</span>
                     <input id="gd-ttb" data-field type="number" min="0" step="any" value="${Number(i.ttb) || ''}" class="gd-input mt-1" placeholder="например, 35"></label>
                 <div class="mh-ttb-btns"><button type="button" class="gx-status" data-ttb="rawg" title="Среднее время по данным RAWG (нужен бесплатный ключ в Настройках → Игры → Обложки)">🔎 Найти (RAWG)</button><button type="button" class="gx-status" data-ttb="hltb" title="Откроет HowLongToBeat — впиши число вручную">HowLongToBeat ↗</button></div>
-            </div>
+            </div>`: ''}
             ${dates ? `<p class="text-xs text-gray-500 mt-2">${dates}</p>` : ''}
             <div class="mt-4 pt-3 border-t border-white/5">
                 <div class="flex flex-wrap items-center gap-2">

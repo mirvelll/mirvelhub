@@ -9,6 +9,7 @@
     const home = () => $('home');
     const BLOCKS = [
         { k: 'banner',  t: '👋 Приветствие',           get: () => $('greeting-banner') },
+        { k: 'sprofile', t: '🪪 Профиль',             get: () => $('home-sprofile') },
         { k: 'daily',   t: '🎮 Игра и пластинка дня',  get: () => document.querySelector('#home > .daily-row') },
         { k: 'stats',   t: '📊 Карточки статистики',   get: () => $('stat-music-col-val')?.closest('.grid') },
         { k: 'fav',     t: '⭐ Любимое',               get: () => $('mh-fav-row') },
