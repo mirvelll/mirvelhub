@@ -66,7 +66,7 @@
             <p class="cvf-t">${name}</p>${inner}
             <label class="cvf-zoom"><span>Выше / ниже</span><input type="range" min="0" max="100" step="0.5" value="50" data-y="${k}"><b></b></label>
             <label class="cvf-zoom"><span>Масштаб</span><input type="range" min="1" max="3" step="0.01" value="1" data-z="${k}"><b></b></label>
-            ${k === 'bn' ? '<div class="cvf-own"><button type="button" class="sl-btn" data-a="pickban">🖼️ Своя картинка</button><button type="button" class="sl-btn" data-a="noban">↩ Взять обложку</button><small>или просто Ctrl+V</small></div><input type="file" id="cvf-file" accept="image/*" class="hidden">' : ''}</div>`;
+            ${k === 'bn' ? '<div class="cvf-own"><button type="button" class="sl-btn" data-a="steamban">🎮 Из Steam</button><button type="button" class="sl-btn" data-a="pickban">🖼️ Своя картинка</button><button type="button" class="sl-btn" data-a="noban">↩ Взять обложку</button><small>или просто Ctrl+V</small></div><input type="file" id="cvf-file" accept="image/*" class="hidden">' : ''}</div>`;
         m.innerHTML = `<div class="sl-box cvf-box" role="dialog" aria-label="Настроить вид обложки">
             <div class="sl-head"><h3>🔍 Как будет выглядеть обложка</h3><button type="button" data-a="close" aria-label="Закрыть">✕</button></div>
             <p class="sl-sub">Тяни картинку мышкой, колёсиком приближай. Сама картинка не обрезается — всегда можно переделать.</p>
@@ -113,6 +113,7 @@
             if (!a) return;
             if (a === 'pickban') { $('cvf-file').click(); return; }
             if (a === 'noban') { useBanner(''); return; }
+            if (a === 'steamban') { steamBanner(e.target.closest('[data-a]')); return; }
             if (a === 'reset') { work = copyFit(); paintFit(); return; }
             if (a === 'ok') {
                 const round = f => ({ x: Math.round(f.x * 10) / 10, y: Math.round(f.y * 10) / 10, z: Math.round(f.z * 100) / 100 });
@@ -128,7 +129,21 @@
         });
         return m;
     }
+    let banReq = 0;                                          // чтобы поздний ответ Steam не лёг в другое окно
+    async function steamBanner(btn) {
+        const req = ++banReq, title = $('game-title')?.value.trim() || '', id = (editingGame() || {}).steamAppId;
+        if (!id && !title) { toast('Сначала впиши название игры', 'error'); return; }
+        btn.disabled = true; btn.textContent = '⏳ Ищу…';
+        let found = null;
+        try { found = await window.mhSteamBanner(id, title); } catch (_) {}
+        btn.disabled = false; btn.textContent = '🎮 Из Steam';
+        if (req !== banReq || !isOpen('cvfit-modal')) return;
+        if (!found) { toast('В Steam не нашлось. Вставь картинку через Ctrl+V или выбери файл', 'error'); return; }
+        useBanner(found.url);
+        toast('Баннер из Steam: ' + E(found.name || title));
+    }
     function useBanner(src) {
+        banReq++;
         workBanner = src; work.bn = DEF();                  // другая картинка — кадрируем заново
         const m = $('cvfit-modal');
         m.querySelector('.cvf-bn img').src = imgSafe(src) || imgSafe(currentCover());
@@ -161,6 +176,7 @@
     function openFit() {
         const src = imgSafe(currentCover()); if (!src) return;
         const m = fitModal();
+        banReq++;
         work = copyFit(draft); workBanner = draftBanner;
         if (draftFor !== currentCover()) { work.sq = DEF(); if (!workBanner) work.bn = DEF(); }    // обложку сменили
         m.querySelector('.cvf-sq img').src = src;

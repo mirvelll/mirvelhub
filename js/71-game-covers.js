@@ -131,6 +131,20 @@
     }
     const SOURCES = [srcSteam, srcWiki, srcRawg];
 
+    /** Широкая картинка Steam для баннера (78-social-look.js): library_hero, иначе шапка. Без appid — поиск по названию */
+    window.mhSteamBanner = async (appid, title) => {
+        let id = Number(appid) || 0, name = title;
+        if (!id) {
+            const best = (await srcSteam({ title, platform: 'Steam' }, title)).sort((a, b) => b.score - a.score)[0];
+            if (!best || best.score < 0.5) return null;
+            id = best.appid; name = best.name;
+        }
+        const paths = HOSTS.flatMap(h => [`${h}/steam/apps/${id}`, `${h}/store_item_assets/steam/apps/${id}`]);
+        for (const u of paths.map(p => p + '/library_hero.jpg')) if (await imgOk(u, 4000)) return { url: u, name };
+        const url = await resolveKeep({ appid: id, src: paths[0] + '/header.jpg', alts: paths.slice(1).map(p => p + '/header.jpg') });
+        return url ? { url, name } : null;
+    };
+
     /** Автопоиск: первая «уверенная» находка по порядку источников, иначе лучшая неуверенная (≥0.5) */
     async function findAuto(g, stop) {
         let best = null;

@@ -1530,4 +1530,8 @@ window.MIRVEL_DICT = [
   ,["🖼️ Своя картинка", "🖼️ Own picture", "🖼️ Своя картинка"]
   ,["↩ Взять обложку", "↩ Use the cover", "↩ Взяти обкладинку"]
   ,["или просто Ctrl+V", "or just Ctrl+V", "або просто Ctrl+V"]
+  ,["🎮 Из Steam", "🎮 From Steam", "🎮 Зі Steam"]
+  ,["⏳ Ищу…", "⏳ Searching…", "⏳ Шукаю…"]
+  ,["Сначала впиши название игры", "Enter the game title first", "Спочатку впиши назву гри"]
+  ,["В Steam не нашлось. Вставь картинку через Ctrl+V или выбери файл", "Not found on Steam. Paste a picture with Ctrl+V or choose a file", "У Steam не знайшлося. Встав картинку через Ctrl+V або вибери файл"]
 ];
