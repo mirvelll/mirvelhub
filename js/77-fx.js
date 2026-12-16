@@ -72,7 +72,7 @@
         const g = ((typeof data !== 'undefined' && data && data.games) || []).find(x => String(x.id) === String(id));
         if (!g) return;
         const img = card.querySelector('img');
-        const src = img && (img.currentSrc || img.src);
+        const src = g.imgBanner || (img && (img.currentSrc || img.src));    // своя картинка баннера или обложка
         const hours = Number(g.hours) || 0;
         const rating = Math.round(Number(g.rating) || 0);
         const done = Number(g.trophyDone) || 0, total = Number(g.trophyTotal) || 0;

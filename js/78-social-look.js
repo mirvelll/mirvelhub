@@ -26,6 +26,7 @@
 
     let draft = null, draftFor = '';          // кадрирование в открытом редакторе игры и картинка, к которой оно относится
     const editingGame = () => { const id = Number($('game-edit-id')?.value) || 0; return id ? gameById(id) : null; };
+    let draftBanner = '', workBanner = '';    // своя картинка баннера (game.imgBanner); пусто — берётся обложка
     const currentCover = () => window.tempGameImg || (editingGame() || {}).img || '';
 
     function syncCoverUI() {
@@ -63,7 +64,9 @@
         m = document.createElement('div'); m.id = 'cvfit-modal'; m.className = 'sl-modal hidden';
         const stage = (k, name, inner) => `<div class="cvf-col" data-k="${k}">
             <p class="cvf-t">${name}</p>${inner}
-            <label class="cvf-zoom"><span>Масштаб</span><input type="range" min="1" max="3" step="0.01" value="1" data-z="${k}"><b></b></label></div>`;
+            <label class="cvf-zoom"><span>Выше / ниже</span><input type="range" min="0" max="100" step="0.5" value="50" data-y="${k}"><b></b></label>
+            <label class="cvf-zoom"><span>Масштаб</span><input type="range" min="1" max="3" step="0.01" value="1" data-z="${k}"><b></b></label>
+            ${k === 'bn' ? '<div class="cvf-own"><button type="button" class="sl-btn" data-a="pickban">🖼️ Своя картинка</button><button type="button" class="sl-btn" data-a="noban">↩ Взять обложку</button><small>или просто Ctrl+V</small></div><input type="file" id="cvf-file" accept="image/*" class="hidden">' : ''}</div>`;
         m.innerHTML = `<div class="sl-box cvf-box" role="dialog" aria-label="Настроить вид обложки">
             <div class="sl-head"><h3>🔍 Как будет выглядеть обложка</h3><button type="button" data-a="close" aria-label="Закрыть">✕</button></div>
             <p class="sl-sub">Тяни картинку мышкой, колёсиком приближай. Сама картинка не обрезается — всегда можно переделать.</p>
@@ -85,6 +88,7 @@
             const f = work[drag.k], im = drag.st.querySelector('img');
             if (!im.naturalWidth) return;
             const W = drag.st.clientWidth, H = drag.st.clientHeight, k = Math.max(W / im.naturalWidth, H / im.naturalHeight);
+            if (Math.abs(e.clientY - drag.y) > Math.abs(e.clientX - drag.x)) makeRoom(drag.k);
             const ox = im.naturalWidth * k * f.z - W, oy = im.naturalHeight * k * f.z - H;
             if (ox > 0.5) f.x = clamp(f.x - (e.clientX - drag.x) / ox * 100, 0, 100);
             if (oy > 0.5) f.y = clamp(f.y - (e.clientY - drag.y) / oy * 100, 0, 100);
@@ -97,34 +101,71 @@
             const f = work[st.closest('[data-k]').dataset.k];
             f.z = clamp(f.z * (e.deltaY < 0 ? 1.08 : 1 / 1.08), 1, 3); paintFit();
         }, { passive: false });
-        m.addEventListener('input', e => { const k = e.target.dataset.z; if (k) { work[k].z = Number(e.target.value); paintFit(); } });
+        m.addEventListener('input', e => {
+            const z = e.target.dataset.z, y = e.target.dataset.y;
+            if (z) work[z].z = Number(e.target.value);
+            else if (y) { makeRoom(y); work[y].y = Number(e.target.value); }
+            else return;
+            paintFit();
+        });
         m.addEventListener('click', e => {
             const a = e.target.closest('[data-a]')?.dataset.a || (e.target === m ? 'close' : '');
             if (!a) return;
+            if (a === 'pickban') { $('cvf-file').click(); return; }
+            if (a === 'noban') { useBanner(''); return; }
             if (a === 'reset') { work = copyFit(); paintFit(); return; }
             if (a === 'ok') {
                 const round = f => ({ x: Math.round(f.x * 10) / 10, y: Math.round(f.y * 10) / 10, z: Math.round(f.z * 100) / 100 });
-                draft = { sq: round(work.sq), bn: round(work.bn) }; draftFor = currentCover();
+                draft = { sq: round(work.sq), bn: round(work.bn) }; draftFor = currentCover(); draftBanner = workBanner;
                 syncCoverUI(); toast('Вид обложки настроен — не забудь сохранить игру');
             }
             m.classList.add('hidden');
         });
+        m.addEventListener('change', e => {
+            if (e.target.id !== 'cvf-file') return;
+            const file = e.target.files[0]; e.target.value = '';
+            if (file) loadBanner(file);
+        });
         return m;
+    }
+    function useBanner(src) {
+        workBanner = src; work.bn = DEF();                  // другая картинка — кадрируем заново
+        const m = $('cvfit-modal');
+        m.querySelector('.cvf-bn img').src = imgSafe(src) || imgSafe(currentCover());
+        m.querySelector('[data-a="noban"]').hidden = !src;
+        paintFit();
+    }
+    async function loadBanner(file) {
+        try { useBanner(await compressImage(file, { max: 900, quality: 0.75 })); }
+        catch (_) { toast('Не удалось прочитать картинку', 'error'); }
+    }
+    /* если по высоте двигать некуда (картинка ровно по рамке) — чуть приближаем, чтобы появился запас */
+    function makeRoom(k) {
+        const st = $('cvfit-modal').querySelector(`.cvf-col[data-k="${k}"] .cvf-stage`), im = st.querySelector('img');
+        const H = st.clientHeight;
+        if (!im.naturalWidth || !H) return;
+        const h = im.naturalHeight * Math.max(st.clientWidth / im.naturalWidth, H / im.naturalHeight);
+        if (h * work[k].z < H * 1.2) work[k].z = Math.min(3, H * 1.2 / h);
     }
     function paintFit() {
         const m = $('cvfit-modal');
         ['sq', 'bn'].forEach(k => {
             const col = m.querySelector(`.cvf-col[data-k="${k}"]`), f = work[k];
             col.querySelector('img').setAttribute('style', window.mhFitCss(f));
-            const r = col.querySelector('input[type=range]'); r.value = f.z; r.style.setProperty('--p', ((f.z - 1) / 2 * 100) + '%');
-            col.querySelector('.cvf-zoom b').textContent = Math.round(f.z * 100) + '%';
+            const r = col.querySelector('[data-z]'); r.value = f.z; r.style.setProperty('--p', ((f.z - 1) / 2 * 100) + '%');
+            r.nextElementSibling.textContent = Math.round(f.z * 100) + '%';
+            const v = col.querySelector('[data-y]'); v.value = f.y; v.style.setProperty('--p', f.y + '%');
+            v.nextElementSibling.textContent = f.y < 45 ? 'верх' : f.y > 55 ? 'низ' : 'центр';
         });
     }
     function openFit() {
         const src = imgSafe(currentCover()); if (!src) return;
         const m = fitModal();
-        work = copyFit(draftFor === currentCover() ? draft : null);
-        m.querySelectorAll('.cvf-stage img').forEach(i => { i.src = src; });
+        work = copyFit(draft); workBanner = draftBanner;
+        if (draftFor !== currentCover()) { work.sq = DEF(); if (!workBanner) work.bn = DEF(); }    // обложку сменили
+        m.querySelector('.cvf-sq img').src = src;
+        m.querySelector('.cvf-bn img').src = imgSafe(workBanner) || src;
+        m.querySelector('[data-a="noban"]').hidden = !workBanner;
         m.querySelectorAll('.cvf-name').forEach(n => { n.textContent = $('game-title')?.value || 'Название игры'; });
         m.querySelectorAll('.cvf-plat').forEach(n => { n.textContent = $('game-platform')?.value || ''; });
         m.classList.remove('hidden'); paintFit();
@@ -135,19 +176,26 @@
         openBase(id);
         const g = id ? gameById(id) : null;
         draft = g && g.imgFit ? copyFit(g.imgFit) : null; draftFor = g ? (g.img || '') : '';
-        mountCoverButton(); setTimeout(mountCoverButton, 80);
+        draftBanner = (g && g.imgBanner) || '';
+        const mount = () => { mountCoverButton(); mountFrom('pf-game-from'); };
+        mount(); setTimeout(mount, 80);
     };
     const saveGameBase = window.saveGameItem;
     window.saveGameItem = async (...args) => {
         const editId = Number($('game-edit-id')?.value) || 0;
         const before = new Set((data.games || []).map(x => x.id));
-        const img = currentCover(), fit = draft, fitFor = draftFor;
+        const img = currentCover(), fit = draft, fitFor = draftFor, banner = draftBanner;
         await saveGameBase(...args);
         if (isOpen('game-modal')) return;                                   // не сохранилось (нет названия)
         const g = editId ? gameById(editId) : (data.games || []).find(x => !before.has(x.id));
         if (!g) return;
-        const keep = fit && fitFor === img && !(isDef(fit.sq) && isDef(fit.bn));
-        if (keep) g.imgFit = fit; else if (g.imgFit) delete g.imgFit; else return;
+        let changed = false;
+        if ((g.imgBanner || '') !== banner) { if (banner) g.imgBanner = banner; else delete g.imgBanner; changed = true; }
+        // квадрат привязан к обложке, баннер — к своей картинке, если она есть
+        const next = fit ? { sq: fitFor === img ? fit.sq : DEF(), bn: banner || fitFor === img ? fit.bn : DEF() } : null;
+        if (next && !(isDef(next.sq) && isDef(next.bn))) { g.imgFit = next; changed = true; }
+        else if (g.imgFit) { delete g.imgFit; changed = true; }
+        if (!changed) return;
         commit(); try { updateUI(); } catch (_) {}
         if (isOpen('game-detail-modal') && typeof window.openGameDetail === 'function') window.openGameDetail(g.id);
     };
@@ -245,11 +293,11 @@
         m.innerHTML = '<div class="sl-box fr-box" role="dialog" aria-label="Профиль друга"></div><input type="file" id="fr-file" accept="image/*" class="hidden">';
         document.body.appendChild(m);
         m.addEventListener('click', e => {
-            if (e.target === m || e.target.closest('[data-a="close"]')) { m.classList.add('hidden'); return; }
+            if (e.target === m || e.target.closest('[data-a="close"]')) { m.classList.add('hidden'); if (isOpen('game-modal')) mountFrom('pf-game-from'); return; }
             if (e.target.closest('[data-a="ava"]')) { $('fr-file').click(); return; }
             if (e.target.closest('[data-a="noava"]')) { delete rec().avatar; commit(); paintFriend(); paintFriendsCard(); return; }
             const g = e.target.closest('[data-g]');
-            if (g && typeof window.openGameDetail === 'function') { m.classList.add('hidden'); showPage('games'); window.openGameDetail(Number(g.dataset.g)); }
+            if (g && !isOpen('game-modal') && typeof window.openGameDetail === 'function') { m.classList.add('hidden'); showPage('games'); window.openGameDetail(Number(g.dataset.g)); }
         });
         m.addEventListener('change', e => {
             if (e.target.id === 'fr-file') { const f = e.target.files[0]; e.target.value = ''; if (f) setAvatar(f); return; }
@@ -275,9 +323,11 @@
             <div class="fr-games">${f.items.map(x => `<button type="button" data-g="${x.g.id}"><span>${thumb(x.g)}</span><b>${E(x.g.title)}</b><small>${x.dlc ? '🧩 ' + E(x.dlc) : KIND[x.kind]}</small></button>`).join('') || '<p class="sl-sub">Игр от него пока нет.</p>'}</div>
             </div>`;
     }
-    function openFriend(k) {
+    function openFriend(k, name) {
         if (!k) return;
-        hidePop(); curFriend = k; paintFriend(); friendModal().classList.remove('hidden');
+        hidePop(); curFriend = k;
+        if (name && !friendsMap().has(k)) rec().name = name;      // новый друг: запоминаем имя, как его написали
+        paintFriend(); friendModal().classList.remove('hidden');
     }
 
     function paintFriendsCard() {
@@ -286,19 +336,48 @@
         const html = list.map(f => `<button type="button" class="fr-tile" data-open-friend="${E(f.key)}">${ava(f)}<b>${E(f.name)}</b><small>игр: ${uniqueGames(f).length}</small></button>`).join('')
             || '<p class="sl-sub">Друзья появятся сами: отметь у игры «Семья» или «Подарок» и впиши, от кого.</p>';
         if (body.dataset.sig !== html) { body.dataset.sig = html; body.innerHTML = html; }
-        // подсказки имён в полях «От кого»
-        let dl = $('fr-names'); if (!dl) { dl = document.createElement('datalist'); dl.id = 'fr-names'; document.body.appendChild(dl); }
-        const opts = list.map(f => `<option value="${E(f.name)}">`).join('');
-        if (dl.dataset.sig !== opts) { dl.dataset.sig = opts; dl.innerHTML = opts; }
-        ['pf-game-from', 'gdx-giftfrom'].forEach(id => $(id)?.setAttribute('list', 'fr-names'));
     }
-    document.addEventListener('focusin', e => { if (e.target.id === 'pf-game-from' || e.target.id === 'gdx-giftfrom') paintFriendsCard(); });
+
+    /* ---------- поле «От кого»: кнопка профиля и быстрый выбор друга ---------- */
+    function paintFrom(input) {
+        const box = input.closest('.fr-from'); if (!box) return;
+        const name = input.value.trim(), k = fkey(name), map = friendsMap();
+        const f = map.get(k) || { key: k, name: name || '?' };
+        const btn = box.querySelector('.fr-open');
+        btn.innerHTML = (name ? ava(f, 'is-mini') : '👤') + '<span>Профиль</span>';
+        const q = map.has(k) ? '' : k;                       // выбран существующий — показываем всех остальных
+        box.querySelector('.fr-pick').innerHTML = [...map.values()].filter(x => x.key !== k && x.key.includes(q)).slice(0, 8)
+            .map(x => `<button type="button" data-name="${E(x.name)}">${ava(x, 'is-mini')}<span>${E(x.name)}</span></button>`).join('');
+    }
+    function mountFrom(id) {
+        const input = $(id); if (!input) return;
+        if (!input.closest('.fr-from')) {
+            const box = document.createElement('div'); box.className = 'fr-from';
+            box.innerHTML = '<div class="fr-row"><button type="button" class="fr-open" title="Заполнить профиль друга: фото, заметка, ссылка"></button></div><div class="fr-pick"></div>';
+            input.before(box);
+            box.querySelector('.fr-row').prepend(input);
+            input.setAttribute('autocomplete', 'off');
+            input.addEventListener('input', () => paintFrom(input));
+            box.addEventListener('click', e => {
+                const pick = e.target.closest('[data-name]');
+                if (pick) { e.preventDefault(); input.value = pick.dataset.name; input.dispatchEvent(new Event('input', { bubbles: true })); return; }
+                if (e.target.closest('.fr-open')) {
+                    e.preventDefault();
+                    const name = input.value.trim();
+                    if (!name) { input.focus(); toast('Сначала впиши имя друга'); return; }
+                    openFriend(fkey(name), name);
+                }
+            });
+        }
+        paintFrom(input);
+    }
+    document.addEventListener('focusin', e => { if ((e.target.id === 'pf-game-from' || e.target.id === 'gdx-giftfrom') && !e.target.closest('.fr-from')) { mountFrom(e.target.id); e.target.focus(); } });
 
     /* ---------- Ctrl+V: обложка игры / релиза, аватарка друга ---------- */
     document.addEventListener('paste', e => {
         const file = clipImage(e); if (!file) return;
         if (isOpen('friend-modal')) { e.preventDefault(); setAvatar(file); return; }
-        if (isOpen('cvfit-modal')) return;
+        if (isOpen('cvfit-modal')) { e.preventDefault(); loadBanner(file); return; }
         const target = isOpen('game-modal') ? 'game' : isOpen('modal') ? 'item' : '';
         if (!target) return;
         e.preventDefault();
@@ -447,6 +526,10 @@
     .cvf-pbody{padding:0 14px 14px;margin-top:-20px;position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
     .cvf-pbody b{font-weight:900;font-size:16px;color:#fff}
     .cvf-pbody span{font-size:11px;font-weight:700;padding:3px 8px;border-radius:8px;background:rgba(255,255,255,.08)}
+    .cvf-own{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+    .cvf-own button[hidden]{display:none}
+    .cvf-own small{font-size:11px;color:#6b7280}
+    .cvf-zoom > span{flex:0 0 82px}
     .cvf-zoom{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:12px;color:#9ca3af}
     .cvf-zoom input{flex:1}
     .cvf-zoom b{min-width:42px;text-align:right;color:#e5e7eb}
@@ -456,6 +539,15 @@
     .fr-ava{--s:44px;width:var(--s);height:var(--s);flex:0 0 auto;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:calc(var(--s) * .42);color:#fff;
         background:linear-gradient(140deg,hsl(var(--h) 75% 58%),hsl(calc(var(--h) + 70) 70% 38%));box-shadow:0 0 0 2px rgba(255,255,255,.18),0 8px 18px rgba(0,0,0,.4)}
     .fr-ava.is-big{--s:84px}
+    .fr-ava.is-mini{--s:22px;box-shadow:none}
+    .fr-from .fr-row{display:flex;gap:8px;align-items:stretch}
+    .fr-from .fr-row input{flex:1;min-width:0}
+    .fr-open,.fr-pick button{display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:12px;font-weight:800;color:#e5e7eb;border:1px solid rgba(255,255,255,.14);transition:transform .25s cubic-bezier(.34,1.56,.64,1),background .2s}
+    .fr-open{flex:0 0 auto;padding:6px 13px;border-radius:12px;background:rgba(var(--theme-rgb),.3)}
+    .fr-pick{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+    .fr-pick:empty{display:none}
+    .fr-pick button{padding:3px 10px 3px 4px;border-radius:99px;background:rgba(255,255,255,.06)}
+    .fr-open:hover,.fr-pick button:hover{transform:translateY(-2px);background:rgba(var(--theme-rgb),.5)}
     .fr-ava img{width:100%;height:100%;object-fit:cover}
     #fr-pop{position:fixed;z-index:320;width:272px;padding:14px;border-radius:20px;pointer-events:none;color:#e5e7eb;
         background:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.03) 60%),rgba(15,15,26,.95);border:1px solid rgba(255,255,255,.17);
