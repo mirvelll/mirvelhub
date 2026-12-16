@@ -35,7 +35,7 @@
     <link rel="stylesheet" href="css/settings.css?v=20.49">
     <link rel="stylesheet" href="css/features.css?v=21.01">
     <link rel="stylesheet" href="css/wishlist.css?v=20.49">
-    <link rel="stylesheet" href="css/achievements.css?v=20.49">
+    <link rel="stylesheet" href="css/achievements.css?v=21.15">
     <link rel="stylesheet" href="css/tailwind.css?v=20.49">
     <link rel="stylesheet" href="css/motion.css?v=20.49">
     <link rel="stylesheet" href="css/dock.css?v=21.08">
@@ -306,6 +306,12 @@
                 </div>
             </div>
             
+            <div class="ach-tabs" role="tablist" aria-label="Раздел достижений">
+                <button type="button" role="tab" class="ach-tab is-on" data-achtab="site" onclick="achTab('site')" aria-selected="true"><span>🏆</span> Достижения сайта <em id="ach-tab-n-site"></em></button>
+                <button type="button" role="tab" class="ach-tab" data-achtab="games" onclick="achTab('games')" aria-selected="false"><span>🎮</span> Достижения игр <em id="ach-tab-n-games"></em></button>
+            </div>
+
+            <div id="ach-pane-site" class="ach-pane">
             <div class="glass p-6 rounded-3xl mb-10">
                 <div class="flex justify-between items-center mb-2">
                     <span class="text-sm font-bold text-gray-300">Прогресс открытий</span>
@@ -319,7 +325,11 @@
             <div id="achievements-summary" class="ach-summary"></div>
             <div id="achievements-filters" class="ach-filters"></div>
             <div id="achievements-grid" class="ach-grid"></div>
-            <div id="ach-games-block" class="agb"></div>
+            </div>
+
+            <div id="ach-pane-games" class="ach-pane" hidden>
+                <div id="ach-games-block" class="agb"></div>
+            </div>
         </section>
 
         <!-- СТРАНИЦА: CD КОЛЛЕКЦИЯ -->
@@ -1083,6 +1093,6 @@
 
     <!-- Скрипты подключаются по порядку (общая глобальная область видимости) -->
     <!-- 00-storage.js открывает IndexedDB, читает данные и сам подгружает остальные скрипты по порядку (список — в нём) -->
-    <script src="js/00-storage.js?v=21.12"></script>
+    <script src="js/00-storage.js?v=21.15"></script>
 </body>
 </html>
