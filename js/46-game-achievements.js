@@ -946,9 +946,18 @@
         const o = e.target.closest && e.target.closest('[data-gbopen]');
         if (o) open(o.dataset.gbopen);
     });
+    /* v21.15: «Достижения» разделены на два раздела — сайта и игр (вкладки; выбор помнится в localStorage) */
+    function achTabsSync() {
+        let k = 'site'; try { k = localStorage.getItem('mh_ach_tab') === 'games' ? 'games' : 'site'; } catch (_) {}
+        document.querySelectorAll('[data-achtab]').forEach(b => { const on = b.dataset.achtab === k; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+        const ps = $('ach-pane-site'), pg = $('ach-pane-games'); if (ps) ps.hidden = k !== 'site'; if (pg) pg.hidden = k !== 'games';
+        try { const st = typeof getAchievementStats === 'function' ? getAchievementStats() : null; const a = $('ach-tab-n-site'); if (a && st) a.textContent = st.count + ' / ' + st.total; } catch (_) {}
+        try { const n = (data.games || []).filter(g => listOf(g).length).length; const b = $('ach-tab-n-games'); if (b) b.textContent = n; } catch (_) {}
+    }
+    window.achTab = k => { try { localStorage.setItem('mh_ach_tab', k === 'games' ? 'games' : 'site'); } catch (_) {} achTabsSync(); };
     if (typeof window.renderAchievementsPage === 'function') {
         const base = window.renderAchievementsPage;
-        window.renderAchievementsPage = function () { const r = base.apply(this, arguments); try { renderGamesBlock(); } catch (_) {} try { renderHomeAch(); } catch (_) {} try { renderGoal(); } catch (_) {} return r; };
+        window.renderAchievementsPage = function () { const r = base.apply(this, arguments); try { renderGamesBlock(); } catch (_) {} try { achTabsSync(); } catch (_) {} try { renderHomeAch(); } catch (_) {} try { renderGoal(); } catch (_) {} return r; };
     }
     window.mhRenderGamesBlock = renderGamesBlock;
 
