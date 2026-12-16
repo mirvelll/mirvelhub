@@ -27,6 +27,7 @@
         if (typeof p.auto !== 'boolean') p.auto = false;
         if (typeof p.apply !== 'boolean') p.apply = false;
         if (typeof p.rawg !== 'string') p.rawg = '';
+        if (typeof p.sgdb !== 'string') p.sgdb = '';
         return p;
     };
     let saveT = 0;
@@ -129,7 +130,25 @@
         const j = await (await timed(`https://api.rawg.io/api/games?key=${encodeURIComponent(key)}&page_size=5&search=${encodeURIComponent(term)}`)).json();
         return ((j && j.results) || []).filter(r => r.background_image).map(r => ({ source: 'RAWG', name: r.name, src: r.background_image, score: sim(term, r.name) * 0.95 }));
     }
-    const SOURCES = [srcSteam, srcWiki, srcRawg];
+    /* SteamGridDB (необязательно, бесплатный ключ в настройках): обложки-«гриды» для игр не из Steam.
+       Запрос идёт напрямую с ключом (через прокси ключ не отдаём). Если сайт SteamGridDB не разрешает запросы из браузера — молча пропускаем. */
+    async function srcSgdb(g, q) {
+        const key = prefs().sgdb.trim(); if (!key) return [];
+        const term = q || g.title;
+        const H = { Authorization: 'Bearer ' + key };
+        const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 10000);
+        try {
+            const j = await (await fetch('https://www.steamgriddb.com/api/v2/search/autocomplete/' + encodeURIComponent(term), { headers: H, signal: ac.signal })).json();
+            const found = ((j && j.data) || []).slice(0, 3).map(x => ({ id: x.id, name: x.name, score: sim(term, x.name) })).filter(x => x.score >= 0.5);
+            const out = [];
+            for (const f of found) {
+                const r = await (await fetch(`https://www.steamgriddb.com/api/v2/grids/game/${f.id}?dimensions=600x900,342x482,660x930,512x512,1024x1024&types=static&nsfw=false&humor=false`, { headers: H, signal: ac.signal })).json();
+                ((r && r.data) || []).slice(0, 4).forEach(x => out.push({ source: 'SteamGridDB', name: f.name, src: x.url, alts: x.thumb ? [x.thumb] : [], score: f.score * 0.97 }));
+            }
+            return out;
+        } catch (_) { return []; } finally { clearTimeout(tm); }
+    }
+    const SOURCES = [srcSteam, srcWiki, srcRawg, srcSgdb];
 
     /** Широкая картинка Steam для баннера (78-social-look.js): library_hero, иначе шапка. Без appid — поиск по названию */
     window.mhSteamBanner = async (appid, title) => {
@@ -516,12 +535,14 @@
             <p class="text-sm text-gray-400">Кнопка «🖼️ Обложки» в разделе «Игры» ищет обложки для игр без обложки. Уже стоящие обложки она не трогает.</p>
             <label class="gcv-sw"><span>Искать обложки игр автоматически после добавления<small>Тихо, в фоне. Спорные находки остаются на проверку</small></span><input type="checkbox" id="gcv-auto"${p.auto ? ' checked' : ''}></label>
             <label class="gcv-sw"><span>Применять уверенные совпадения без вопросов<small>Только когда название найденной игры почти совпадает с твоим</small></span><input type="checkbox" id="gcv-apply"${p.apply ? ' checked' : ''}></label>
-            <div><div class="text-xs text-gray-500 font-bold mb-1">RAWG API ключ (необязательно)</div><input type="text" id="gcv-rawg" class="bg-black/40 border border-white/10 rounded-xl p-3 text-sm" placeholder="Бесплатный ключ с rawg.io/apidocs" value="${E(p.rawg)}" autocomplete="off"></div>`;
+            <div><div class="text-xs text-gray-500 font-bold mb-1">RAWG API ключ (необязательно)</div><input type="text" id="gcv-rawg" class="bg-black/40 border border-white/10 rounded-xl p-3 text-sm" placeholder="Бесплатный ключ с rawg.io/apidocs" value="${E(p.rawg)}" autocomplete="off"></div>
+            <div><div class="text-xs text-gray-500 font-bold mb-1">SteamGridDB API ключ (необязательно)</div><input type="text" id="gcv-sgdb" class="bg-black/40 border border-white/10 rounded-xl p-3 text-sm" placeholder="Ключ из steamgriddb.com → Preferences → API" value="${E(p.sgdb)}" autocomplete="off"><p class="text-[11px] text-gray-500 mt-1">Даёт вертикальные обложки для игр не из Steam. Если браузер заблокирует запрос — источник просто пропускается.</p></div>`;
         host.appendChild(card);
         const sv = () => { try { persistData(); } catch (_) {} };
         $('gcv-auto').addEventListener('change', e => { prefs().auto = e.target.checked; snapshot(); sv(); });
         $('gcv-apply').addEventListener('change', e => { prefs().apply = e.target.checked; sv(); });
         $('gcv-rawg').addEventListener('change', e => { prefs().rawg = e.target.value.trim(); sv(); });
+        $('gcv-sgdb').addEventListener('change', e => { prefs().sgdb = e.target.value.trim(); sv(); });
         return true;
     }
 

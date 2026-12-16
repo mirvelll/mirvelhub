@@ -56,6 +56,7 @@
         if (typeof p.open !== 'boolean') p.open = true;
         if (typeof p.plat !== 'string') p.plat = '';
         if (p.who !== 'solo' && p.who !== 'coop') p.who = '';
+        if (!(Number(p.pace) > 0)) p.pace = 10;                // сколько часов в неделю играю (для оценки «на сколько месяцев бэклог»)
         return p;
     };
     // в очередь попадают игры «В планах / Недопройдено / В процессе», а также любые, которые пользователь поставил сам
@@ -87,7 +88,12 @@
         Object.values(by).filter(a => a.length > 1).forEach(a => a.forEach(g => { dupMap[g.id] = a.filter(x => x.id !== g.id).map(x => metaOf(x).code || x.platform || '?'); }));
     }
     // оценка «сколько ещё играть» (часы): вводится в заметке как «~12ч», хранится в g.queueEta
-    const etaOf = g => { const n = Number(g.queueEta); return n > 0 ? n : 0; };
+    // если своей оценки нет — берём время прохождения игры (g.ttb) минус уже наигранное
+    const etaOf = g => {
+        const n = Number(g.queueEta); if (n > 0) return n;
+        const t = Number(g.ttb); if (!(t > 0)) return 0;
+        return Math.max(1, Math.round((t - (Number(g.hours) || 0)) * 10) / 10);
+    };
     const fmtH = n => (Math.round(n * 10) / 10).toString().replace('.', ',');
     const ETA_RE = /(?:^|\s)~\s*(\d+(?:[.,]\d+)?)\s*(?:ч|час\p{L}*|h)?\s*$/iu;
     // срок: в заметке «до 20.01», «до 20.01.2027» или «до 2027-01-20» → g.queueDue (ISO)
@@ -274,6 +280,24 @@
     const metaOf = g => (G().platMeta ? G().platMeta(g.platform) : { code: '', color: '#9ca3af' });
 
     // игры «В процессе» — отдельной полосой над колонками, независимо от того, стоят ли они в тирах
+    // «Бэклог = N ч, это ~M мес.»: сумма оценок по всем колонкам (время прохождения игры или своя «~12ч»)
+    function backlogHTML(sums, p) {
+        const sum = sums.reduce((a, c) => a + c, 0);
+        if (!sum) return '';
+        const per = Number(p.pace) > 0 ? Number(p.pace) : 10;
+        const weeks = sum / per, months = weeks / 4.345;
+        const when = months < 1 ? `~${Math.max(1, Math.round(weeks))} нед.` : months < 24 ? `~${fmtH(Math.round(months * 10) / 10)} мес.` : `~${fmtH(Math.round(months / 12 * 10) / 10)} лет`;
+        const noEta = shownAll().filter(g => !etaOf(g)).length;
+        return `<div class="mq-total" role="note"><span>📦 Бэклог ≈ <b>${fmtH(sum)} ч</b></span><button type="button" data-mq="pace" title="Сколько часов в неделю ты играешь — нажми, чтобы изменить">при <b>${fmtH(per)} ч/нед.</b> это ${when}</button>${noEta ? `<small title="Укажи «Время прохождения» на странице игры или «~12ч» в заметке очереди">без оценки: ${noEta}</small>` : ''}</div>`;
+    }
+    const shownAll = () => TIER_KEYS.flatMap(k => shownOf(k));
+    async function editPace() {
+        const p = prefs();
+        const v = await window.mhPrompt('Сколько часов в неделю ты обычно играешь?', { title: '⏱ Темп игры', value: String(p.pace), placeholder: '10', maxLength: 5, okText: 'Сохранить' });
+        if (v == null) return;
+        const n = parseFloat(String(v).replace(',', '.'));
+        if (n > 0 && n <= 168) { p.pace = n; save(); render(); }
+    }
     function nowHTML() {
         const list = games().filter(g => !g.hidden && g.status === 'playing' && passPlat(g));
         if (!list.length) return '';
@@ -390,6 +414,7 @@
                         <div class="mq-scopes mq-seg" role="group" aria-label="Какие игры показывать">${SCOPES.map(sc => `<button type="button" class="mq-chip${addScope === sc.k ? ' is-on' : ''}" data-mq="scope" data-v="${sc.k}" aria-pressed="${addScope === sc.k}">${sc.label}</button>`).join('')}</div>
                     </div>
                     <div class="mq-cands" id="mq-cands">${candInner()}</div></div>` : ''}
+                ${backlogHTML(sums, p)}
                 ${nowHTML()}
                 <div class="mq-cols">
                     ${TIERS.map((t, ti) => {
@@ -448,6 +473,7 @@
                     case 'start': start(id); break;
                     case 'finish': finish(id); break;
                     case 'dice': dice(); break;
+                    case 'pace': editPace(); break;
                     case 'remove': remove(id); break;
                 }
                 return;

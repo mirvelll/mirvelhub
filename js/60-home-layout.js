@@ -13,6 +13,7 @@
         { k: 'stats',   t: '📊 Карточки статистики',   get: () => $('stat-music-col-val')?.closest('.grid') },
         { k: 'fav',     t: '⭐ Любимое',               get: () => $('mh-fav-row') },
         { k: 'goal',    t: '🎯 Цели',                  get: () => $('home-goal') },
+        { k: 'ygoals',  t: '🗓️ Цели на год',           get: () => $('home-ygoals') },
         { k: 'ach',     t: '🏆 Достижения',            get: () => $('home-ach') },
         { k: 'release', t: '🎁 Ближайший релиз',        get: () => $('home-release') },
         { k: 'spot',    t: '✨ Избранное',             get: () => $('spot-section') },

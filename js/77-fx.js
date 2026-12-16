@@ -84,9 +84,26 @@
             Number(g.price) > 0 ? `<span>💰 ${esc(g.price)}</span>` : ''
         ].join('');
         const ach = total ? `<div class="pk-ach"><span>🏆 Достижения</span><span>${done} / ${total}</span></div><div class="pk-bar"><i style="width:${Math.min(100, done / total * 100)}%"></i></div>` : '';
+        // больше сведений: время прохождения, даты, разработчик, дополнения, очередь, заметка
+        const ttb = Number(g.ttb) || 0, nf = n => (Math.round(n * 10) / 10).toString().replace('.', ',');
+        const dmy = v => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || '')); return m ? `${m[3]}.${m[2]}.${m[1]}` : ''; };
+        const QT = { first: '🔥 Сначала', later: '⏳ Потом', someday: '💤 Когда-нибудь' };
+        const tm = ttb ? `<div class="pk-ach pk-tm"><span>⏳ Время прохождения</span><span>${hours ? nf(Math.min(hours, ttb)) + ' / ' : '~'}${nf(ttb)} ч</span></div>${hours ? `<div class="pk-bar pk-bar2"><i style="width:${Math.min(100, hours / ttb * 100)}%"></i></div>` : ''}${hours && hours < ttb && g.status !== 'completed' ? `<div class="pk-sub">Осталось ≈ ${nf(ttb - hours)} ч</div>` : ''}` : '';
+        const facts = [
+            g.developer ? ['🛠', g.developer] : null,
+            g.releaseDate ? ['📅', 'Выход: ' + (dmy(g.releaseDate) || g.releaseDate)] : null,
+            g.startedAt && dmy(g.startedAt) ? ['▶', 'Начато: ' + dmy(g.startedAt)] : null,
+            g.finishedAt && dmy(g.finishedAt) ? ['✅', 'Пройдено: ' + dmy(g.finishedAt)] : null,
+            Array.isArray(g.dlcs) && g.dlcs.length ? ['🧩', 'Дополнений: ' + g.dlcs.length] : null,
+            QT[g.queueTier] ? ['🎯', 'В очереди: ' + QT[g.queueTier].replace(/^\S+\s/, '')] : null,
+            g.coop ? ['🤝', 'Можно с другом'] : null
+        ].filter(Boolean);
+        const factsH = facts.length ? `<div class="pk-facts">${facts.map(f => `<span><i>${f[0]}</i>${esc(f[1])}</span>`).join('')}</div>` : '';
+        const nt = String(g.note || '').trim().replace(/\s+/g, ' ');
+        const noteH = nt ? `<div class="pk-note">“${esc(nt.length > 110 ? nt.slice(0, 108) + '…' : nt)}”</div>` : '';
         const el = ensure();
         el.innerHTML = `<div class="pk-ban"${src ? '' : ' style="background:linear-gradient(135deg,#4c1d95,#0e7490)"'}>${src ? `<img src="${esc(src)}" alt="" style="${window.mhFitCss(g.imgFit?.bn)}">` : ''}</div>
-            <div class="pk-body"><h4>${esc(g.title)}</h4><div class="pk-row">${chips || '<span>Пока без отметок</span>'}</div>${ach}</div>`;
+            <div class="pk-body"><h4>${esc(g.title)}</h4><div class="pk-row">${chips || '<span>Пока без отметок</span>'}</div>${ach}${tm}${factsH}${noteH}</div>`;
         const r = card.getBoundingClientRect(), w = 300, gap = 14;
         const h = el.offsetHeight || 160;
         let left = r.right + gap, side = 'left';
