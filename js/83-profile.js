@@ -11,6 +11,8 @@
    Блок — обычный ребёнок #home: выключается в «Настройки: Главная», двигается в «Раскладке главной» (ключ 'sprofile').
    v21.11: карточка визуально сливается с приветствием в одну панель (только когда они стоят рядом, без «Раскладки главной»);
    у значков своя подсказка в стиле сайта вместо системной title (название, ступень, сколько осталось до следующей).
+   v21.14: «ачивок» в профиле считаются так же, как на странице «Достижения» (было 72/53, стало 72/92).
+   v21.13: подсказка значков показывается всегда при наведении мыши (раньше не работала там, где браузер не сообщает hover:hover).
    v21.12: профиль окончательно слит с приветствием — одна панель: рамка аватара с уровнем, фон профиля, витрина значков и цифры живут внутри блока приветствия
    (отдельной карточки больше нет); подсказка значка стала богаче: как получить, лесенка ступеней с порогами, прогресс до следующей.
    Откат: убрать '83-profile.js' из SCRIPTS.
@@ -131,7 +133,7 @@
         const name = data.name || 'Коллекционер';
         const feat = featured(st), slots = [];
         for (let i = 0; i < 5; i++) slots.push(feat[i] ? badgeEl(feat[i]) : `<div class="spf-b empty" data-spf="edit" data-spf-tip="empty" aria-label="Выбрать значки">＋</div>`);
-        let ach = '—'; try { const tot = (typeof visibleAchievements === 'function' ? visibleAchievements() : ACHIEVEMENTS_LIST).length; ach = `${arr('unlockedAchievements').length}<small>/${tot}</small>`; } catch (_) { ach = String(arr('unlockedAchievements').length); }
+        let ach = '—'; try { const as = getAchievementStats(); ach = `${as.count}<small>/${as.total}</small>`; }   /* то же число, что на странице «Достижения» (ступени считаются отдельно) */ catch (_) { ach = String(arr('unlockedAchievements').length); }
 
         /* фон профиля — слой под приветствием */
         let bgl = $('spf-bgl');
@@ -265,8 +267,7 @@
     }
     function tipHide() { clearTimeout(tipT); tipFor = null; if (tipEl) tipEl.classList.remove('is-in'); }
     document.addEventListener('mouseover', e => {
-        if (!matchMedia('(hover:hover)').matches) return;
-        const t = e.target.closest && e.target.closest('[data-spf-tip]');
+        const t = e.target.closest && e.target.closest('[data-spf-tip]');      // без проверки (hover:hover): на сенсорных ноутбуках и в удалённом столе она даёт «нет», и подсказка не показывалась
         if (t === tipFor) return;
         tipHide(); if (t) tipShow(t);
     }, { passive: true });
