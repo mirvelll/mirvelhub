@@ -16,7 +16,7 @@ main .page:not(.hidden) { animation: mvPageIn 0.45s var(--ease-soft) both; }
 
 /* ---------- Карточки: каскадное появление + подъём + блик ---------- */
 .release-card, .game-card, .stat-card, .potd-card {
-    animation: mvCardIn 0.5s var(--ease-soft) both;
+    animation: mvCardIn 0.5s var(--ease-soft) backwards;
     transition: transform 0.35s var(--ease-soft), box-shadow 0.35s var(--ease-soft), border-color 0.25s;
     will-change: transform;
 }
@@ -48,7 +48,7 @@ main .page:not(.hidden) { animation: mvPageIn 0.45s var(--ease-soft) both; }
 /* ---------- Плитки статистики: появление при прокрутке (Chrome/Opera/Edge) ---------- */
 @supports (animation-timeline: view()) {
     main .page .glass.rounded-3xl:not(.no-hover) {
-        animation: mvReveal linear both;
+        animation: mvReveal linear backwards;
         animation-timeline: view();
         animation-range: entry 0% entry 35%;
     }

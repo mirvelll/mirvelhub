@@ -1,0 +1,42 @@
+/* MIRVEL HUB — hover.css: живые отклики на наведение. Подключается последним.
+   Использует translate/scale, чтобы не спорить с существующими transform. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    /* плитки и карточки: мягкий подъём */
+    :is(.an-card, .gdx-tile, .ax-tile, .cd-card, .opt-card, .mh-st-card, .gdx-card, .mh-fav-tile, .era-tile) {
+        transition: translate .3s var(--ease-soft), scale .3s var(--ease-soft), transform .3s var(--ease-soft), box-shadow .3s, border-color .25s, background-color .25s;
+    }
+    :is(.an-card, .gdx-tile, .ax-tile, .cd-card, .opt-card, .mh-st-card, .gdx-card, .mh-fav-tile, .era-tile):hover {
+        translate: 0 -4px;
+        border-color: rgba(var(--theme-rgb), .45);
+        box-shadow: 0 12px 28px rgba(0, 0, 0, .35), 0 0 0 1px rgba(var(--theme-rgb), .18);
+    }
+
+    /* строки списков: сдвиг вправо и цветная метка слева */
+    :is(.mq-row, .tl-row, .cg-row, .li-row, .daily-row, .fr-row, .tr-row, .yg-row, .mh-row, .np-item, .gl-item, .mgp-row) {
+        transition: translate .25s var(--ease-soft), background-color .2s, box-shadow .25s;
+    }
+    :is(.mq-row, .tl-row, .cg-row, .li-row, .daily-row, .fr-row, .tr-row, .yg-row, .mh-row, .np-item, .gl-item, .mgp-row):hover {
+        translate: 4px 0;
+        box-shadow: inset 3px 0 0 rgb(var(--theme-rgb));
+    }
+
+    /* вкладки, чипы, пилюли: пружинка */
+    :is(.stab, .wl-chip, .wp-pill, .mq-chip, .gd-chip, .gib-chip, .hero-chip, .cg-chip, .ach-chip, .qa-chip, .wg-chip, .st-pill, .col-chip) {
+        transition: translate .25s var(--ease-spring), scale .2s var(--ease-spring), background-color .2s, color .2s, border-color .2s, box-shadow .25s;
+    }
+    :is(.stab, .wl-chip, .wp-pill, .mq-chip, .gd-chip, .gib-chip, .hero-chip, .cg-chip, .ach-chip, .qa-chip, .wg-chip, .st-pill, .col-chip):hover {
+        translate: 0 -2px;
+        box-shadow: 0 6px 16px rgba(var(--theme-rgb), .25);
+    }
+
+    /* маленькие кнопки-иконки: чуть увеличиваются */
+    :is(.ibtn, .hx-btn, .dk-btn, .gdx-btn, .mhd-btn, .listen-btn, .theme-dot) { transition: scale .25s var(--ease-spring), background-color .2s, color .2s, filter .2s; }
+    :is(.ibtn, .hx-btn, .dk-btn, .gdx-btn, .mhd-btn, .listen-btn, .theme-dot):hover:not(:disabled) { scale: 1.08; filter: brightness(1.15); }
+
+    /* свет, следующий за курсором (координаты даёт js/89-hover.js) */
+    :is(main .glass:not(.no-hover), .an-card, .gdx-tile, .ax-tile, .opt-card, .mh-st-card, .cd-card).mv-lit:hover {
+        background-image: radial-gradient(260px circle at var(--mx) var(--my), rgba(var(--theme-rgb), .16), transparent 70%);
+    }
+}
+/* клавиатура: заметная рамка фокуса */
+:is(button, a, [tabindex], [role="button"]):focus-visible { outline: 2px solid rgb(var(--theme-rgb)); outline-offset: 2px; }

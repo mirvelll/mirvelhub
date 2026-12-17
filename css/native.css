@@ -1,0 +1,21 @@
+/* MIRVEL HUB — native.css: свои подсказки, списки, галочки, прокрутка */
+#mv-tip, .mv-list { position: fixed; z-index: 2147483000; background: rgba(20, 18, 32, .97); color: #fff; border: 1px solid rgba(var(--theme-rgb), .4); box-shadow: 0 14px 36px rgba(0, 0, 0, .5); }
+#mv-tip { pointer-events: none; max-width: 260px; padding: 6px 10px; border-radius: 9px; font-size: 12px; line-height: 1.35; white-space: pre-line; animation: mvPop .16s ease-out; }
+.mv-list { overflow-y: auto; padding: 5px; border-radius: 14px; font-size: 14px; animation: mvPop .18s ease-out; }
+.mv-list button { display: block; width: 100%; text-align: left; padding: 8px 12px; border-radius: 9px; }
+.mv-list button:hover:not(:disabled), .mv-list button:focus-visible { background: rgba(var(--theme-rgb), .22); outline: none; }
+.mv-list button[aria-selected="true"] { background: rgba(var(--theme-rgb), .4); font-weight: 700; }
+.mv-list button:disabled { opacity: .4; }
+.mv-list div { padding: 8px 12px 3px; font-size: 11px; opacity: .55; }
+@keyframes mvPop { from { opacity: 0; translate: 0 -5px; scale: .97; } }
+
+:where(input[type="checkbox"]:not(#fx-card .uc-sw input, #era-card .era-sw input, #opt-scrobble, #opt-sounds, #ui-custom-card .uc-sw input, #gcov-card .gcv-sw input, #ttb-card .ttb-sw input, #gib-modal .gib-auto input, #act-card .act-sw input, #game-modal input)) {
+    appearance: none; width: 17px; height: 17px; flex: none; display: inline-grid; place-content: center; vertical-align: middle; cursor: pointer;
+    border: 2px solid rgba(255, 255, 255, .3); border-radius: 6px; transition: background-color .2s, border-color .2s, scale .2s;
+    &::after { content: ''; width: 4px; height: 8px; border: solid #fff; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); scale: 0; transition: scale .25s cubic-bezier(.34, 1.56, .64, 1); }
+    &:checked { background: rgb(var(--theme-rgb)); border-color: rgb(var(--theme-rgb)); }
+    &:checked::after { scale: 1; }
+    &:active { scale: .88; }
+}
+:where(*) { scrollbar-width: thin; scrollbar-color: rgba(var(--theme-rgb), .45) transparent; }
+@media (prefers-reduced-motion: reduce) { #mv-tip, .mv-list { animation: none; } }
