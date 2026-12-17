@@ -4,8 +4,16 @@
 
     // ---- подсказки ----
     let el = null, text = '', tip = null, timer = 0;
+    const hideBubble = () => { clearTimeout(timer); tip?.remove(); tip = null; };
+    // сайт может заново выставить title после клика — забираем и его
+    const watch = new MutationObserver(() => {
+        const t = el?.getAttribute('title');
+        if (!t) return;
+        text = t; el.removeAttribute('title');
+        if (tip) tip.textContent = t;
+    });
     function hideTip() {
-        clearTimeout(timer); tip?.remove(); tip = null;
+        watch.disconnect(); hideBubble();
         if (el && !el.hasAttribute('title')) el.setAttribute('title', text);   // возвращаем как было
         el = null;
     }
@@ -16,6 +24,7 @@
         hideTip();
         if (!t || !t.title || t.tagName === 'IFRAME') return;
         el = t; text = t.title; t.removeAttribute('title');
+        watch.observe(t, { attributes: true, attributeFilter: ['title'] });
         if (!t.textContent.trim() && !t.hasAttribute('aria-label')) t.setAttribute('aria-label', text);
         timer = setTimeout(() => {
             if (!el.isConnected) return;
@@ -26,8 +35,8 @@
             tip.style.top = (r.top - h - 8 > 8 ? r.top - h - 8 : r.bottom + 8) + 'px';
         }, 350);
     });
-    document.addEventListener('pointerdown', hideTip, true);
-    document.addEventListener('keydown', hideTip, true);
+    document.addEventListener('pointerdown', hideBubble, true);
+    document.addEventListener('keydown', hideBubble, true);
 
     // ---- списки: значение по-прежнему хранит настоящий <select> ----
     let list = null, sel = null;

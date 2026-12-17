@@ -1181,8 +1181,20 @@
         const wasOpen = dId != null;
         flushFields();
         dId = null;
-        if (wasOpen) updateUI();
+        const before = openSnap; openSnap = null;
+        // перерисовываем только если что-то изменилось, и уже после анимации закрытия
+        if (wasOpen) setTimeout(() => {
+            if (before !== null && before === JSON.stringify(data)) return;
+            updateUI();
+            // карточки не должны заново «появляться»
+            const quiet = () => document.getAnimations().forEach(a => { if (a.animationName === 'mvCardIn') a.finish(); });
+            quiet(); requestAnimationFrame(quiet);
+        }, 450);
     });
+    let openSnap = null;
+    new MutationObserver(() => {
+        if (!detail.classList.contains('hidden') && openSnap === null) openSnap = JSON.stringify(data);
+    }).observe(detail, { attributes: true, attributeFilter: ['class'] });
     window.addEventListener('pagehide', flushFields);
 
     async function addPhotos(files) {

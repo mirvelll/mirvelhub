@@ -78,7 +78,8 @@
     }
 
     function modalTransition(modal, kind, apply) {
-        if (!enabled()) { apply(); return; }
+        const big = document.getElementById(modal.id === 'game-detail-modal' ? 'games-grid' : 'cd-grid');
+        if (!enabled() || (kind === 'close' && big && big.children.length > 60)) { apply(); return; }
         const card = pickCard(modal, kind);
         const cardImg = card && card.querySelector('img');
         const modalImg = modal.querySelector('.gd-cover img');
