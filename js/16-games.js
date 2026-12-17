@@ -1099,6 +1099,8 @@
             </div>
         </div>
 
+        ${window.mhShots ? window.mhShots.detailSec(i) : ''}
+
         <div class="gd-sec mt-5" id="gd-photos-sec">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <p class="gd-sec-title mb-0">Фото (${photos.length}/${MAX_PHOTOS})${kb ? ` · ~${kb} КБ` : ''}

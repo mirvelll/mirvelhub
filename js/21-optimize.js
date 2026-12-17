@@ -16,7 +16,7 @@
             if (!node || typeof node !== 'object') return;
             for (const k of Object.keys(node)) {
                 const v = node[k];
-                if (isImg(v)) out.push({ holder: node, key: k, preset: k === 'bannerImg' || k === 'imgBanner' ? 'banner' : (k === 'src' && parentKey === 'photos') ? 'photo' : 'cover' });
+                if (isImg(v)) out.push({ holder: node, key: k, preset: k === 'bannerImg' || k === 'imgBanner' ? 'banner' : (k === 'src' && (parentKey === 'photos' || parentKey === 'shots')) ? 'photo' : 'cover' });
                 else if (v && typeof v === 'object') walk(v, k);
             }
         })(data, '');
