@@ -19,3 +19,4 @@
 }
 :where(*) { scrollbar-width: thin; scrollbar-color: rgba(var(--theme-rgb), .45) transparent; }
 @media (prefers-reduced-motion: reduce) { #mv-tip, .mv-list { animation: none; } }
+.nav-btn:focus-visible { outline: 1px solid rgba(var(--theme-rgb), .6); outline-offset: -1px; }
