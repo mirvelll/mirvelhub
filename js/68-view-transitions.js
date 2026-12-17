@@ -78,8 +78,8 @@
     }
 
     function modalTransition(modal, kind, apply) {
-        const big = document.getElementById(modal.id === 'game-detail-modal' ? 'games-grid' : 'cd-grid');
-        if (!enabled() || (kind === 'close' && big && big.children.length > 60)) { apply(); return; }
+        const big = (modal.id === 'game-detail-modal' ? ['games-grid'] : ['cd-grid', 'vinyl-grid']).some(id => { const g = $(id); return g && g.children.length > 60 && g.offsetParent; });   // только видимый список
+        if (!enabled() || (kind === 'close' && big)) { apply(); return; }
         const card = pickCard(modal, kind);
         const cardImg = card && card.querySelector('img');
         const modalImg = modal.querySelector('.gd-cover img');

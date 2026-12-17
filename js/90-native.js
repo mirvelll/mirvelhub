@@ -1,4 +1,16 @@
 // Свои подсказки вместо title и свои выпадающие списки вместо системных. Только для мыши.
+// Обложки проявляются плавно — только при первой загрузке, чтобы не мигать после перерисовок.
+(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const seen = new Set();
+    document.addEventListener('load', e => {
+        const img = e.target;
+        if (img.tagName !== 'IMG' || seen.has(img.src)) return;
+        seen.add(img.src);
+        img.animate([{ opacity: 0 }, { opacity: getComputedStyle(img).opacity }], { duration: 350, easing: 'ease-out' });
+    }, true);
+})();
+
 (() => {
     if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
 
