@@ -104,3 +104,8 @@
 @media (max-width: 340px) {
     #artist-releases-list { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 }
+
+/* просмотр фото игр и релизов — не нижняя шторка: всё по центру */
+@media (max-width: 640px) {
+    #game-lightbox-modal:not(.hidden), #music-lightbox-modal:not(.hidden) { align-items: center !important; justify-content: center !important; }
+}
