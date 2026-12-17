@@ -522,9 +522,12 @@
     .sl-foot{display:flex;gap:8px;margin-top:16px}
     .sl-foot span{flex:1}
 
-    .cvf-box{max-width:760px}
-    .cvf-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:12px;align-items:start}
-    @media(max-width:700px){.cvf-grid{grid-template-columns:1fr}}
+    .cvf-box{max-width:760px;overflow-x:hidden}
+    .cvf-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:12px;align-items:start}
+    .cvf-col{min-width:0}
+    .cvf-card{min-width:0}
+    .cvf-zoom input{min-width:0}
+    @media(max-width:700px){.cvf-grid{grid-template-columns:minmax(0,1fr)}}
     .cvf-t{font-size:11px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:#67e8f9;margin-bottom:8px}
     .cvf-card{display:flex;gap:14px;padding:16px;border-radius:24px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09)}
     .cvf-peek{width:300px;max-width:100%;border-radius:16px;overflow:hidden;background:rgb(14,14,22);border:1px solid rgba(255,255,255,.14);box-shadow:0 18px 44px rgba(0,0,0,.55)}

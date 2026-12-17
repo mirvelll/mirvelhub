@@ -140,7 +140,7 @@
         digital: (a, b) => (!!b.digital - !!a.digital) || byTitle(a, b),
         price_desc: (a, b) => (Number(b.price) || 0) - (Number(a.price) || 0) || byTitle(a, b),
         year_desc: (a, b) => (Number(b.year) || 0) - (Number(a.year) || 0) || byTitle(a, b),
-        rating: (a, b) => (b.rating || 0) - (a.rating || 0) || byTitle(a, b),
+        rating: (a, b) => (window.mhRv ? window.mhRv.score(b) - window.mhRv.score(a) : (b.rating || 0) - (a.rating || 0)) || byTitle(a, b),
         // ⭐ из избранного — сверху (или снизу при смене порядка); остальные остаются, внутри групп — по алфавиту
         fav: (a, b) => ((b.fav ? 1 : 0) - (a.fav ? 1 : 0)) * gs.dir || byTitle(a, b),
         hours: (a, b) => (Number(b.hours) || 0) - (Number(a.hours) || 0) || byTitle(a, b),
@@ -149,6 +149,9 @@
     };
 
     const gs = { platform: '', status: '', format: '', trophy: '', online: '', sort: 'hours', dir: 1 };
+    /* крючки модуля отзывов (85-reviews.js): без него — звёзды как раньше */
+    const rvCardRate = (i, s) => window.mhRv ? window.mhRv.cardRate(i, s) : `<span class="text-yellow-400">${s}</span>`;
+    const rvDetailRate = (i, h) => window.mhRv ? window.mhRv.detailRate(i, h) : h;
     // сортировка запоминается (data.gameSort = { sort, dir }); пока не выбирал — по часам, а не по алфавиту
     try {
         const sv = data.gameSort;
@@ -445,6 +448,7 @@
             if (gs.format === 'digital' && !i.digital) return false;
             if (gs.trophy && trophyState(i) !== gs.trophy) return false;
             if (gs.online === 'coop' ? !i.coop : (gs.online && !hasOnlineMode(i))) return false;
+            if (window.mhRv && !window.mhRv.pass(i)) return false;
             if (!q) return true;
             const st = stOf(i) ? STATUS[stOf(i)].label : '';
             return [i.title, i.platform, platMeta(i.platform).code, i.developer, i.publisher, i.edition, i.region,
@@ -665,7 +669,7 @@
                 ${i.year || i.edition ? `<div>${i.year ? '📅 ' + esc(i.year) : '💿'}${i.edition ? ' • ' + esc(i.edition) : ''}${i.condition ? ` • <span class="text-cyan-400">${esc(i.condition)}</span>` : ''}</div>` : ''}
                 <div class="flex flex-wrap items-center gap-2">
                     <button type="button" data-act="cycle" class="st-pill st-${st || 'none'}" title="ЛКМ — следующий статус · ПКМ — выбрать из списка">${st ? stInfo.icon + ' ' + stInfo.label : '＋ Статус'}</button>
-                    <span class="text-yellow-400">${i.rating ? '⭐'.repeat(Math.max(0, Math.min(5, Number(i.rating) || 0))) : ''}</span>
+                    ${rvCardRate(i, i.rating ? '⭐'.repeat(Math.max(0, Math.min(5, Number(i.rating) || 0))) : '')}
                     ${meta ? `<span class="ml-auto text-gray-500">${meta}</span>` : ''}
                 </div>
             </div>
@@ -1018,9 +1022,9 @@
                 <h3 class="text-2xl sm:text-3xl font-black leading-tight break-words" style="font-family:var(--font-display)">${esc(i.title)}</h3>
                 ${meta ? `<p class="text-sm text-gray-400">${meta}</p>` : ''}
                 <p class="text-sm text-purple-300 font-bold"><span${priceTip(i)}>${fmtPrice(i)}</span>${priceTip(i) ? ` <span class="text-xs text-gray-400 font-semibold">· ${esc(i.priceFrom)}</span>` : ''}${perHourTag(i, 'page')}</p>
-                <div class="flex items-center gap-1" role="group" aria-label="Оценка">
+                ${rvDetailRate(i, `<div class="flex items-center gap-1" role="group" aria-label="Оценка">
                     ${[1, 2, 3, 4, 5].map(n => `<button type="button" class="gd-star${(i.rating || 0) >= n ? ' is-on' : ''}" data-act="rate" data-v="${n}" aria-label="Оценка ${n}">★</button>`).join('')}
-                </div>
+                </div>`)}
             </div>
             <div class="flex sm:flex-col gap-2 shrink-0 self-end sm:self-start">
                 <button type="button" class="gd-tool" data-act="share" data-k="games" data-id="${i.id}">📤 Поделиться</button>
@@ -1059,6 +1063,8 @@
                     : 'У игры есть и сюжет, и онлайн? Включите — сюжетный статус останется, а онлайн получит свою метку.'}</p>
             </div>
         </div>
+
+        ${window.mhRv ? window.mhRv.detailSec(i) : ''}
 
         ${trophyHTML(i)}
 

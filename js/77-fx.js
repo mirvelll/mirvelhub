@@ -80,7 +80,7 @@
             g.status && ST[g.status] ? `<span class="pk-st">${esc(ST[g.status])}</span>` : '',
             g.platform ? `<span>${esc(g.platform)}</span>` : '',
             hours ? `<span>⏱ ${hours % 1 ? hours.toFixed(1) : hours} ч</span>` : '',
-            rating > 0 ? `<span>${'★'.repeat(Math.min(5, rating))}${'☆'.repeat(Math.max(0, 5 - rating))}</span>` : '',
+            window.mhRv ? window.mhRv.peekChip(g, rating > 0 ? `<span>${'★'.repeat(Math.min(5, rating))}${'☆'.repeat(Math.max(0, 5 - rating))}</span>` : '') : (rating > 0 ? `<span>${'★'.repeat(Math.min(5, rating))}${'☆'.repeat(Math.max(0, 5 - rating))}</span>` : ''),
             Number(g.price) > 0 ? `<span>💰 ${esc(g.price)}</span>` : ''
         ].join('');
         const ach = total ? `<div class="pk-ach"><span>🏆 Достижения</span><span>${done} / ${total}</span></div><div class="pk-bar"><i style="width:${Math.min(100, done / total * 100)}%"></i></div>` : '';

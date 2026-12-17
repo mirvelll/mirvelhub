@@ -777,7 +777,8 @@
             if (confirm('Удалить «' + (item.title || '') + '»?')) { data[kind === 'games' ? 'games' : key] = data[kind === 'games' ? 'games' : key].filter(x => x.id !== id); save(); }
         };
         if (kind === 'games') {
-            rows.push({ stars: true, val: Number(item.rating) || 0, fn: rate });
+            if (!(window.mhRv && window.mhRv.hideStars())) rows.push({ stars: true, val: Number(item.rating) || 0, fn: rate });
+            if (window.mhRv) window.mhRv.menuRows(item).forEach(r => rows.push(r));
             rows.push({ ico: '📖', t: 'Открыть', fn: open });
             const cyc = el.querySelector('[data-act="cycle"]');
             if (cyc) rows.push({ ico: '🚦', t: 'Статус…', fn: () => { const r = cyc.getBoundingClientRect(); cyc.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left, clientY: r.bottom + 4 })); } });
