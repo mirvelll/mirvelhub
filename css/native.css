@@ -20,3 +20,21 @@
 :where(*) { scrollbar-width: thin; scrollbar-color: rgba(var(--theme-rgb), .45) transparent; }
 @media (prefers-reduced-motion: reduce) { #mv-tip, .mv-list { animation: none; } }
 .nav-btn:focus-visible { outline: 1px solid rgba(var(--theme-rgb), .6); outline-offset: -1px; }
+
+/* плавное появление окон и раскрывающихся блоков (:where — свои анимации окон в приоритете) */
+@media (prefers-reduced-motion: no-preference) {
+    :where(.fixed.inset-0:not(.hidden, #game-detail-modal, #music-detail-modal)) { animation: mvFade .22s ease-out backwards; }
+    :where(.fixed.inset-0:not(.hidden, #game-detail-modal, #music-detail-modal) > :first-child) { animation: mvRise .34s cubic-bezier(.22, 1, .36, 1) backwards; }
+    :where(details[open] > :not(summary)) { animation: mvPop .25s ease-out backwards; }
+}
+@keyframes mvFade { from { opacity: 0; } }
+@keyframes mvRise { from { opacity: 0; translate: 0 18px; scale: .96; } }
+
+/* плавное закрытие окон: пока идёт переход display, играет анимация ухода (старые браузеры закроют сразу) */
+@media (prefers-reduced-motion: no-preference) {
+    :where(.fixed.inset-0:not(#game-detail-modal, #music-detail-modal)) { transition: display .18s allow-discrete; }
+    :where(.fixed.inset-0.hidden:not(#game-detail-modal, #music-detail-modal)) { animation: mvOut .18s ease-in forwards; pointer-events: none; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+    :where(.fixed.inset-0.hidden:not(#game-detail-modal, #music-detail-modal) > :first-child) { animation: mvSink .18s ease-in forwards; }
+}
+@keyframes mvOut { to { opacity: 0; } }
+@keyframes mvSink { to { translate: 0 12px; scale: .97; } }

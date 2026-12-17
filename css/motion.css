@@ -10,15 +10,14 @@
 /* ---------- Плавное появление страниц ---------- */
 main .page:not(.hidden) { animation: mvPageIn 0.45s var(--ease-soft) both; }
 @keyframes mvPageIn {
-    from { opacity: 0; transform: translateY(16px) scale(0.995); filter: blur(4px); }
-    to   { opacity: 1; transform: none; filter: none; }
+    from { opacity: 0; transform: translateY(16px) scale(0.995); }
+    to   { opacity: 1; transform: none; }
 }
 
 /* ---------- Карточки: каскадное появление + подъём + блик ---------- */
 .release-card, .game-card, .stat-card, .potd-card {
     animation: mvCardIn 0.5s var(--ease-soft) backwards;
     transition: transform 0.35s var(--ease-soft), box-shadow 0.35s var(--ease-soft), border-color 0.25s;
-    will-change: transform;
 }
 .release-card:nth-child(1), .game-card:nth-child(1) { animation-delay: 0ms; }
 .release-card:nth-child(2), .game-card:nth-child(2) { animation-delay: 40ms; }
