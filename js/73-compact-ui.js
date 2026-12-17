@@ -380,6 +380,7 @@
         });
     }
     const activeOf = g => optsOf(g).find(o => o.on && o.v);
+    document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-hid]')) { window.mhShowHidden = !window.mhShowHidden; try { updateUI(); } catch (_) {} } });
     const pickBtn = (k, ico, name, act, extra) => {
         const arrow2 = '<span class="mh-pk-ar" aria-hidden="true">▾</span>';
         return `<span class="mh-pkw${act ? ' is-on' : ''}"><button type="button" class="mh-pk" data-pk="${k}" aria-haspopup="menu" title="Нажмите или ПКМ — выбрать"><span class="mh-pk-i" aria-hidden="true">${ico}</span><span class="mh-pk-t">${E(name)}</span>${act ? `<span class="mh-pk-v">: <b>${E(act.label)}</b></span>` : ''}${extra || ''}${arrow2}</button>`
@@ -435,6 +436,8 @@
             });
             const bi = bundlesInfo();
             if (bi) parts.push(pickBtn('bun', '📦', 'Наборы', null, bi.sets.length ? `<span class="mh-badge">${bi.sets.length}</span>` : ''));
+            const hidN = window.mhAllGames ? window.mhAllGames().filter(g => g && g.hidden).length : 0;      // «Скрытые» (архив): переключатель из 33-hidden-games.js жил в старой панели, которую эта строка прячет
+            if (hidN) parts.push(`<span class="mh-pkw${window.mhShowHidden ? ' is-on' : ''}"><button type="button" class="mh-pk" data-hid aria-pressed="${!!window.mhShowHidden}" title="Показать или спрятать скрытые игры"><span class="mh-pk-i" aria-hidden="true">🙈</span><span class="mh-pk-t">Скрытые</span><span class="mh-badge">${hidN}</span></button></span>`);
             if (activeN > 1) parts.push('<button type="button" class="mh-fc" data-fc="all" title="Сбросить все фильтры">Сбросить всё</button>');
             const html = parts.join('');
             const box = bar.querySelector('.mh-pks');

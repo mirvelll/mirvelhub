@@ -449,10 +449,11 @@
             if (gs.trophy && trophyState(i) !== gs.trophy) return false;
             if (gs.online === 'coop' ? !i.coop : (gs.online && !hasOnlineMode(i))) return false;
             if (window.mhRv && !window.mhRv.pass(i)) return false;
+            if (window.mhSim && !window.mhSim.pass(i)) return false;
             if (!q) return true;
             const st = stOf(i) ? STATUS[stOf(i)].label : '';
             return [i.title, i.platform, platMeta(i.platform).code, i.developer, i.publisher, i.edition, i.region,
-                i.year, i.discCode, i.note, resumeOf(i), st, i.digital ? 'цифровая цифра digital' : 'диск', hasOnlineMode(i) ? 'онлайн online' : '', i.coop ? 'кооператив коп coop' : '']
+                i.year, i.discCode, i.note, resumeOf(i), st, i.digital ? 'цифровая цифра digital' : 'диск', hasOnlineMode(i) ? 'онлайн online' : '', i.coop ? 'кооператив коп coop' : '', window.mhSim ? window.mhSim.text(i) : '']
                 .some(v => String(v ?? '').toLowerCase().includes(q));
         });
     }
@@ -1065,6 +1066,8 @@
         </div>
 
         ${window.mhRv ? window.mhRv.detailSec(i) : ''}
+
+        ${window.mhSim ? window.mhSim.detailSec(i) : ''}
 
         ${trophyHTML(i)}
 
