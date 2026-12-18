@@ -122,7 +122,7 @@
         const b = host(); if (!b) return;
         b.classList.toggle('act-off', !isOn());
         if (!isOn()) return;
-        if (!b.isConnected || !($('home') && $('home').getClientRects().length)) return;      // скрытая страница не перерисовывается
+        if (!b.isConnected || !($('home') && !$('home').classList.contains('hidden'))) return;      // скрытая страница не перерисовывается
         const all = collect();
         const counts = {}; all.forEach(e => { counts[e.k] = (counts[e.k] || 0) + 1; });
         if (filter !== 'all' && !counts[filter]) filter = 'all';

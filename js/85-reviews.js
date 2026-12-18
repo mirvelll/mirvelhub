@@ -95,7 +95,8 @@
     }
     function menuRows(g) {
         if (!isOn() || !showThumbs()) return [];
-        return [1, -1].map(v => ({ ico: ICO[v], t: LBL[v], on: recOf(g) === v, fn: () => setRec(g.id, v) }));
+        // одна строка с двумя крупными кнопками 👍 / 👎 (рисует showMenu в 73-compact-ui.js); повторный клик по активной снимает оценку
+        return [{ rec: true, val: recOf(g), fn: v => setRec(g.id, v) }];
     }
     const score = g => !isOn() ? (Number(g.rating) || 0) : mode() === 'thumbs' ? recOf(g) : mode() === 'stars' ? (Number(g.rating) || 0) : recOf(g) * 10 + (Number(g.rating) || 0);
 

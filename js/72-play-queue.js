@@ -373,8 +373,16 @@
 
         // запоминаем прокрутку списков и поле поиска — после перерисовки всё остаётся на своих местах
         const keep = {};
-        b.querySelectorAll('.mq-list').forEach(l => { keep[l.dataset.tier] = l.scrollTop; });
-        const cl = b.querySelector('.mq-candlist'); const candTop = cl ? cl.scrollTop : 0;
+        if (!b._mqScroll) {                                    // один раз: ловим прокрутку списков (scrollTop при перерисовке форсировал раскладку всей страницы)
+            b._mqScroll = { cand: 0 };
+            b.addEventListener('scroll', ev => {
+                const t = ev.target; if (!t || !t.classList) return;
+                if (t.classList.contains('mq-list')) b._mqScroll[t.dataset.tier] = t.scrollTop;
+                else if (t.classList.contains('mq-candlist')) b._mqScroll.cand = t.scrollTop;
+            }, true);
+        }
+        Object.assign(keep, b._mqScroll); delete keep.cand;
+        const candTop = b._mqScroll.cand || 0;
         const act = document.activeElement;
         const searchHad = act && act.id === 'mq-q' && b.contains(act) ? [act.selectionStart, act.selectionEnd] : null;
 
