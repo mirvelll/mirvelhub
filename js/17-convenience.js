@@ -394,8 +394,7 @@
     /* ---------- ✕ не под шестерёнкой ---------- */
     function dodgeGear(panel) {
         const close = panel._hsClose;
-        if (!close || !panel.isConnected || panel.closest('.hidden,[hidden],[data-hs-gone]')) return;      // закрытая панель: без принудительной раскладки
-        if (!panel.getClientRects().length) return;
+        if (!close || !panel.getClientRects().length) return;
         const dx0 = Number(close.dataset.hsDx || 0);
         const r = close.getBoundingClientRect();
         if (!r.width) return;

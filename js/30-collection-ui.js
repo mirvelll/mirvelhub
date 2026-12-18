@@ -144,17 +144,14 @@
         document.querySelectorAll('.mh-fav').forEach(b => {
             const it = itemOf(b.dataset.k, b.dataset.id);
             const on = !!(it && it.fav);
-            if (b.classList.contains('is-on') !== on) b.classList.toggle('is-on', on);
-            const t = on ? '★' : '☆';
-            if (b.textContent !== t) b.textContent = t;
-            const pr = String(on), lb = on ? 'Убрать из избранного' : 'В избранное';
-            if (b.getAttribute('aria-pressed') !== pr) b.setAttribute('aria-pressed', pr);
-            if (b.getAttribute('aria-label') !== lb) b.setAttribute('aria-label', lb);
+            b.classList.toggle('is-on', on);
+            b.textContent = on ? '★' : '☆';
+            b.setAttribute('aria-pressed', String(on));
+            b.setAttribute('aria-label', on ? 'Убрать из избранного' : 'В избранное');
         });
         document.querySelectorAll('[data-mh-fav]').forEach(b => {
             const it = itemOf(b.dataset.k, b.dataset.id);
-            const t = it && it.fav ? '★ В избранном' : '☆ В избранное';
-            if (b.textContent !== t) b.textContent = t;
+            b.textContent = it && it.fav ? '★ В избранном' : '☆ В избранное';
         });
     }
 
@@ -168,7 +165,7 @@
         const todo = [];
         for (const card of grid.children) {
             const id = card.dataset && card.dataset[cfg.attr];
-            if (!id || !ids.has(Number(id)) || (key === 'games' && card.hasAttribute('data-stub')) || card.querySelector(':scope > .mh-fav')) continue;
+            if (!id || !ids.has(Number(id)) || card.querySelector(':scope > .mh-fav')) continue;
             todo.push([card, id]);
         }
         if (!todo.length) return;
@@ -389,8 +386,6 @@
             renderFavRow();
         };
         new MutationObserver(() => { if (!raf) raf = requestAnimationFrame(run); }).observe(grid, { childList: true });
-        // игры: карточку «Показать ещё» достраивает 16-games.js (внутри карточки, не в сетке) — тогда и ставим ей ⭐
-        if (key === 'games') document.addEventListener('mh-game-cards-ready', () => { if (!raf) raf = requestAnimationFrame(run); });
         // режим выбора из 25-bulk.js работает с обычной сеткой — на это время выключаем «Список»
         new MutationObserver(() => {
             if (grid.hasAttribute('data-bulk-active') && listOn(key)) { data.listMode[key] = false; save(); buildList(key); }

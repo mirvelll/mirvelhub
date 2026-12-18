@@ -126,7 +126,7 @@
     }
     function render() {
         const b = host(); if (!b) return;
-        if (!b.isConnected || !($('home') && !$('home').classList.contains('hidden'))) return;
+        if (!b.isConnected || !($('home') && $('home').getClientRects().length)) return;
         const ban = $('greeting-banner');
         const lvl = level(), st = states(), p = sp();
         if (tipFor && !tipFor.isConnected) tipHide();

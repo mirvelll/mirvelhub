@@ -67,7 +67,7 @@
     }
     function render() {
         const b = host(); if (!b) return;
-        if (!b.isConnected || !($('home') && !$('home').classList.contains('hidden'))) return;      // скрытая страница не перерисовывается
+        if (!b.isConnected || !($('home') && $('home').getClientRects().length)) return;      // скрытая страница не перерисовывается
         const list = goalsOf(viewYear);
         const rows = list.map(g => {
             const k = KINDS[g.k]; if (!k) return '';
