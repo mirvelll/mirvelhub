@@ -5,7 +5,9 @@
     const seen = new Set();
     document.addEventListener('load', e => {
         const img = e.target;
-        if (img.tagName !== 'IMG' || seen.has(img.src)) return;
+        if (img.tagName !== 'IMG' || data.uiPrefs?.noAnim || seen.has(img.src)) return;
+        // Не удерживать старые обложки base64 после импорта и замены изображений.
+        if (seen.size >= 512) seen.delete(seen.values().next().value);
         seen.add(img.src);
         img.animate([{ opacity: 0 }, { opacity: getComputedStyle(img).opacity }], { duration: 350, easing: 'ease-out' });
     }, true);

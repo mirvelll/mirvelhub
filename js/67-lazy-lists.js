@@ -45,9 +45,66 @@
 
     function sigOf(cards) { return cards.slice(0, 6).map(c => c.dataset.gid || c.dataset.mid).join('|'); }
 
+    // При замене сетки удалённые элементы вместе с отложенной отрисовкой освобождаются сборщиком мусора.
+    const builders = new WeakMap();
+    const wishlistDisplay = new WeakMap();
+
+    // Списки сохраняют все строки для клавиатуры и поиска. Встроенные фото больших списков
+    // передаём браузеру по мере приближения к экрану, без изменения самих изображений.
+    const batches = new WeakMap();
+    function imageBatch(root, total) {
+        batches.get(root)?.disconnect();
+        batches.delete(root);
+        const p = prefs();
+        if (!p.on || !p.size || total <= p.size || !window.IntersectionObserver) return null;
+        const pending = new Map();
+        function load(row) {
+            const entry = pending.get(row);
+            if (!entry) return;
+            observer.unobserve(row);
+            pending.delete(row);
+            entry.img.src = entry.src;
+            if (!pending.size) batches.delete(root);
+        }
+        const observer = new IntersectionObserver(entries => {
+            for (const e of entries) if (e.isIntersecting) load(e.target);
+        }, { rootMargin: '900px 0px' });
+        batches.set(root, {
+            disconnect() { observer.disconnect(); pending.clear(); },
+            flush() { for (const row of pending.keys()) load(row); }
+        });
+        return (row, img, src, index) => {
+            if (index < p.size || !/^data:image\//i.test(src)) { img.src = src; return; }
+            pending.set(row, { img, src });
+            observer.observe(row);
+        };
+    }
+    function flushImages() {
+        document.querySelectorAll('.mh-list, #wishlist-grid').forEach(root => batches.get(root)?.flush());
+    }
+    window.addEventListener('beforeprint', flushImages);
+    function defer(el, build) {
+        el.setAttribute('data-lz', '1');
+        el.setAttribute('data-pending-card', '');
+        builders.set(el, build);
+    }
     function apply(id) {
-        try { apply0(id); }
-        finally { if (id === 'games-grid' && window.mhFillGameImgs) window.mhFillGameImgs($(id)); }   // карточки игр рождаются без картинок — подставляем у тех, что стали видны
+        const grid = $(id);
+        if (!grid) return;
+        apply0(id);
+        if (id === 'games-grid') { window.mhFillGameImgs?.(grid); return; }
+        if (id === 'wishlist-grid') return;
+        const ready = grid.querySelectorAll('[data-pending-card]:not([data-lz])');
+        if (!ready.length) return;
+        ready.forEach(el => {
+            const build = builders.get(el);
+            if (!build) return;
+            build();
+            builders.delete(el);
+            el.removeAttribute('data-pending-card');
+        });
+        if (id !== 'stuff-grid') document.dispatchEvent(new CustomEvent('mh-music-cards-ready', { detail: grid }));
+        document.dispatchEvent(new CustomEvent('mh-more-cards', { detail: grid }));
     }
 
     /* Для отрисовки: сколько карточек показывать в первой порции (0 = без порций). Игры используют это, чтобы сразу
@@ -67,28 +124,31 @@
         const s = st[id] || (st[id] = { limit: 0, sig: '', sentinel: null, io: null, mo: null, mo2: null });
         const p = prefs();
         const kids = Array.from(g.children);
+        if (id === 'wishlist-grid') kids.forEach(k => wishlistDisplay.set(k, k.style.display));
         busy = true;
         try {
-            // 1) всё показываем (сбрасываем свои пометки)
-            kids.forEach(k => { if (k.hasAttribute('data-lz')) k.removeAttribute('data-lz'); });
-            // в порцию считаем только карточки, которые не спрятал другой код (свёрнутая группа, фильтр, «Только набор»)
-            let cards = kids.filter(c => isCard(c) && counted(c, g));
-            if (!p.on || !p.size || !cards.length) { drop(s); return; }
-            const sig = sigOf(cards);
-            if (!s.limit || sig !== s.sig) { s.limit = p.size; s.sig = sig; }   // другой список (фильтр/сортировка) — начинаем сначала
-            if (s.limit < p.size) s.limit = p.size;
-            if (cards.length <= s.limit) { drop(s); return; }
-            // 2) скрываем лишние карточки
-            const hide = new Set(cards.slice(s.limit));
-            const cardSet = new Set(cards);
-            // 3) заголовки групп, под которыми всё скрыто, тоже прячем
-            let nextHidden = false;
+            // counted() не зависит от data-lz. Изменяем только те элементы, которые перешли границу порции.
+            const cards = p.on && p.size ? kids.filter(c => isCard(c) && counted(c, g)) : [];
+            if (cards.length) {
+                const sig = sigOf(cards);
+                if (!s.limit || sig !== s.sig) { s.limit = p.size; s.sig = sig; }
+                s.limit = Math.max(s.limit, p.size);
+            }
+            if (!cards.length || cards.length <= s.limit) {
+                kids.forEach(k => { if (k.hasAttribute('data-lz')) k.removeAttribute('data-lz'); });
+                drop(s);
+                return;
+            }
+            let nextHidden = false, j = cards.length - 1;
             for (let i = kids.length - 1; i >= 0; i--) {
                 const k = kids[i];
-                if (isCard(k)) { if (cardSet.has(k)) nextHidden = hide.has(k); }
-                else if (nextHidden) hide.add(k);
+                let hide = nextHidden;
+                if (k === cards[j]) { hide = nextHidden = j >= s.limit; j--; }
+                else if (isCard(k)) hide = false;
+                if (hide !== k.hasAttribute('data-lz')) {
+                    if (hide) k.setAttribute('data-lz', '1'); else k.removeAttribute('data-lz');
+                }
             }
-            hide.forEach(k => k.setAttribute('data-lz', '1'));
             showSentinel(g, s, cards.length);
         } finally { busy = false; }
     }
@@ -110,7 +170,9 @@
                 s.io.observe(d);
             }
         }
-        s.sentinel.querySelector('.lz-cnt').textContent = `Показано ${Math.min(s.limit, total)} из ${total}`;
+        const label = s.sentinel.querySelector('.lz-cnt');
+        const text = `Показано ${Math.min(s.limit, total)} из ${total}`;
+        if (label.dataset.source !== text) { label.dataset.source = text; label.textContent = text; }
     }
 
     function more(id) {
@@ -147,7 +209,11 @@
         s.mo = new MutationObserver(() => { if (!busy) apply(id); });
         s.mo.observe(g, { childList: true, attributes: true, attributeFilter: ['class'] });
         if (id === 'wishlist-grid') {   // группы сворачиваются / фильтры и «Только набор» меняют атрибуты карточек без перерисовки
-            s.mo2 = new MutationObserver(() => { if (!busy) apply(id); });
+            // Подсветка под мышью меняет --mx/--my на вложенных узлах. Она не меняет состав порции.
+            s.mo2 = new MutationObserver(records => {
+                if (!busy && records.some(r => r.target.parentElement === g &&
+                    (r.attributeName !== 'style' || r.target.style.display !== wishlistDisplay.get(r.target)))) apply(id);
+            });
             s.mo2.observe(g, { subtree: true, attributes: true, attributeFilter: ['data-wlc', 'style', 'class', 'hidden'] });
         }
         apply(id);
@@ -174,6 +240,7 @@
             else if (e.target.id === 'lz-size') p.size = Number(e.target.value);
             else return;
             Object.values(st).forEach(s => { s.limit = 0; });
+            if (!p.on || !p.size) flushImages();
             commit(); sync(); applyAll();
         });
         sync();
@@ -189,5 +256,5 @@
         }
     }
     document.addEventListener('mirvel-ready', init, { once: true });
-    window.MirvelLazy = { apply: applyAll, reveal, plan };
+    window.MirvelLazy = { apply: applyAll, reveal, plan, defer, imageBatch };
 })();

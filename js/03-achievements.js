@@ -661,6 +661,7 @@ function achCardHTML(ach, set) {
 }
 
 function renderAchievementsPage() {
+    if (document.getElementById('achievements')?.classList.contains('hidden')) return;
     const grid = document.getElementById('achievements-grid');
     if (!grid) return;
     sanitizeUnlockedAchievements();

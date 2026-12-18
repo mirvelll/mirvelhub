@@ -128,9 +128,10 @@
                 if (card) openPicker(Number(card.dataset.gid));
             });
         }
-        grid.querySelectorAll('[data-gid]').forEach(card => {
+        const byId = new Map((data.games || []).map(g => [String(g.id), g]));
+        grid.querySelectorAll('[data-gid]:not([data-stub])').forEach(card => {
             if (card.querySelector('[data-act="collect"]')) return;
-            const g = gameById(card.dataset.gid);
+            const g = byId.get(card.dataset.gid);
             if (!g) return;
             const edit = card.querySelector('[data-act="edit"]');
             if (edit) {
@@ -161,12 +162,19 @@
     /* Фильтр по коллекции: на время отрисовки подставляем в data.games только нужные игры —
        заодно полоса бэклога и счётчики фильтров показывают цифры именно по этой коллекции. */
     const renderGamesBase = renderGames;
+    const inCollection = g => colSel === 'none' ? !itemCols(g).some(id => colById(id)) : itemCols(g).includes(colSel);
+    // Поиску нужен только результат. Не подменяем data.games и не запускаем повторно очередь прохождения.
+    window.mhSearchGames = () => {
+        const entries = (data.games || []).filter(g => (window.mhShowHidden || !g.hidden) && (!colSel || inCollection(g)));
+        renderGamesBase(entries);
+        decorateCards();
+    };
     renderGames = function () {
         ensure();
         if (colSel && colSel !== 'none' && !colById(colSel)) colSel = '';
         const real = data.games;
         const filtered = colSel
-            ? real.filter(g => colSel === 'none' ? !itemCols(g).some(id => colById(id)) : itemCols(g).includes(colSel))
+            ? real.filter(inCollection)
             : null;
         try {
             if (filtered) data.games = filtered;

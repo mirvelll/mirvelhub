@@ -1259,6 +1259,7 @@
         return [...m.values()];
     }
 
+    window.mhArtistList = true;
     function renderArtists() {
         const grid = $('artist-stats-grid'); if (!grid) return;
         if (!$('art-ctl')) {
@@ -1435,13 +1436,13 @@
        ===================================================== */
     /* Сам перевод (словарь + движок) теперь в i18n-dict.js и i18n.js:
        они переводят весь интерфейс, а не только список из ~150 фраз. Здесь — только переключатель. */
-    function applyLang() {
+    function applyLang(retry = false) {
         const lang = data.lang || 'ru';
         document.documentElement.lang = lang;
         document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('is-on', b.dataset.lang === lang));
-        window.MirvelI18n?.apply(lang);
+        window.MirvelI18n?.apply(lang, retry && !window.MIRVEL_DICT);
     }
-    window.setLang = l => { data.lang = l; persistData(); applyLang(); updateUI(); };
+    window.setLang = l => { data.lang = l; persistData(); applyLang(true); updateUI(); };
 
     /* =====================================================
        6. НАСТРОЙКИ ИНТЕРФЕЙСА + СКРОББЛИНГ
@@ -1511,7 +1512,9 @@
     renderAll = function () {
         renderBase();
         try {
-            ensure(); buildSettings(); renderHero(); renderHoursTile(); renderGotd(); renderSpots(); renderArtists(); renderStatsPlus(); applyLang();
+            ensure(); buildSettings();
+            if (pageShown('home')) { renderHero(); renderHoursTile(); renderGotd(); renderSpots(); renderArtists(); }
+            renderStatsPlus(); applyLang();
         } catch (e) { console.warn('[hub2]', e); }
     };
 
@@ -1522,20 +1525,6 @@
     // «Статистика»: контейнер для расширенных блоков
     const an = $('analytics');
     if (an && !$('analytics-plus')) { const d = document.createElement('div'); d.id = 'analytics-plus'; d.className = 'mt-10'; an.appendChild(d); }
-
-    // подсветка карточек под курсором
-    let glowQ = null;
-    document.addEventListener('pointermove', e => {
-        if (glowQ || e.pointerType === 'touch') return;
-        glowQ = requestAnimationFrame(() => {
-            glowQ = null;
-            const g = e.target.closest?.('main .glass');
-            if (!g) return;
-            const r = g.getBoundingClientRect();
-            g.style.setProperty('--mx', `${e.clientX - r.left}px`);
-            g.style.setProperty('--my', `${e.clientY - r.top}px`);
-        });
-    }, { passive: true });
 
     // палитра команд и горячая клавиша «M»
     const noteAct = PALETTE_ACTIONS.find(a => a.title === 'Быстрые заметки');

@@ -1,15 +1,36 @@
 const fmtMoney = n => { const r = Math.round((Number(n) || 0) * 100) / 100; return Number.isInteger(r) ? String(r) : r.toFixed(2); };
 
+const pageShown = id => !document.getElementById(id)?.classList.contains('hidden');
+
 function renderAll() {
-    const cdsVal = (data.cds || []).reduce((s, i) => s + (Number(i.price) || 0), 0);
-    const vinylsVal = (data.vinyls || []).reduce((s, i) => s + (Number(i.price) || 0), 0);
-    const stuffVal = (data.stuff || []).reduce((s, i) => s + (Number(i.price) || 0), 0);
+    // Суммы и счётчики получаем без промежуточных копий коллекции.
+    // Порядок сложения цен тот же, в том числе для дробных сумм.
+    const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
+    const since = Math.max(1.4e12, monthStart.getTime());
+    let totalCollectionValue = 0, totalPlays = 0, addedThisMonth = 0;
+    let countableGames = 0, doneGames = 0, ratingSum = 0, ratingCount = 0, latest = null;
+    const platforms = new Set();
+    function subtotal(items, kind) {
+        let value = 0;
+        for (const item of items || []) {
+            const price = Number(item.price) || 0;
+            value += price;
+            totalCollectionValue += price;
+            if (Number(item.id) >= since) addedThisMonth++;
+            if (kind === 'music') totalPlays += Number(item.playCount) || 0;
+            if (kind === 'games') {
+                if (!['online', 'sandbox', 'skipped', 'app'].includes(item.status)) countableGames++;
+                if (item.status === 'completed') doneGames++;
+                if ((item.rating || 0) > 0) { ratingCount++; ratingSum += item.rating; }
+                if (item.platform) platforms.add(item.platform);
+                if (!latest || (Number(item.year) || 0) > (Number(latest.year) || 0)) latest = item;
+            }
+        }
+        return value;
+    }
+    const cdsVal = subtotal(data.cds, 'music'), vinylsVal = subtotal(data.vinyls, 'music');
+    const gamesVal = subtotal(data.games, 'games'), stuffVal = subtotal(data.stuff, 'stuff');
     const wishVal = (data.wishlists || []).reduce((s, i) => s + (Number(i.price) || 0), 0);
-    const gamesVal = (data.games || []).reduce((s, i) => s + (Number(i.price) || 0), 0);
-    const collectionItems = [...(data.cds || []), ...(data.vinyls || []), ...(data.games || []), ...(data.stuff || [])];
-    const totalCollectionValue = collectionItems.reduce((s, i) => s + (Number(i.price) || 0), 0);
-    const totalPlays = [...(data.cds || []), ...(data.vinyls || [])].reduce((s, i) => s + (Number(i.playCount) || 0), 0);
-    const ratedCount = [...(data.cds || []), ...(data.vinyls || []), ...(data.games || [])].filter(i => (Number(i.rating) || 0) > 0).length;
 
     document.getElementById('display-name').innerText = data.name || 'Коллекционер';
     document.getElementById('display-desc').innerText = data.description || '';
@@ -40,23 +61,13 @@ function renderAll() {
     document.getElementById('stat-wish-val').innerText = fmtMoney(wishVal) + ' ₴';
     document.getElementById('stat-count-val').innerText = (data.cds?.length || 0) + (data.vinyls?.length || 0) + (data.games?.length || 0) + (data.stuff?.length || 0);
 
-    const allRatedItems = [...(data.cds || []), ...(data.vinyls || [])].filter(i => (i.rating || 0) > 0);
-    const averageRating = allRatedItems.length > 0
-        ? (allRatedItems.reduce((acc, i) => acc + i.rating, 0) / allRatedItems.length).toFixed(1)
-        : '0.0';
-    // «Добавлено за месяц»: дата добавления берётся из id (он равен времени создания), как в расширенной статистике
-    const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
-    const addedThisMonth = [...(data.cds || []), ...(data.vinyls || []), ...(data.games || []), ...(data.stuff || [])]
-        .filter(i => Number(i.id) >= 1.4e12 && Number(i.id) >= monthStart.getTime()).length;
     const addedEl = document.getElementById('stat-added-month');
     if (addedEl) addedEl.innerText = addedThisMonth;
     document.getElementById('stat-total-value').innerText = fmtMoney(totalCollectionValue) + ' ₴';
     document.getElementById('stat-total-plays').innerText = totalPlays;
     // «Игр пройдено»: онлайн-игры и «не в планах» в зачёт не идут (как на странице игр)
-    const countableGames = (data.games || []).filter(g => !['online', 'sandbox', 'skipped', 'app'].includes(g.status));
-    const doneGames = countableGames.filter(g => g.status === 'completed').length;
     const gamesDoneEl = document.getElementById('stat-games-done');
-    if (gamesDoneEl) gamesDoneEl.innerText = countableGames.length ? `${doneGames} / ${countableGames.length}` : '—';
+    if (gamesDoneEl) gamesDoneEl.innerText = countableGames ? `${doneGames} / ${countableGames}` : '—';
 
     document.getElementById('total-cds').innerText = cdsVal;
     document.getElementById('count-cds').innerText = data.cds.length;
@@ -68,16 +79,12 @@ function renderAll() {
     const countGamesEl = document.getElementById('count-games');
     if (totalGamesEl) totalGamesEl.innerText = gamesVal;
     if (countGamesEl) countGamesEl.innerText = data.games.length;
-    const gameRatings = data.games.filter(i => (i.rating || 0) > 0);
     const gameAvgEl = document.getElementById('games-avg-rating');
-    if (gameAvgEl) gameAvgEl.innerText = gameRatings.length ? (gameRatings.reduce((s,i)=>s+(i.rating||0),0)/gameRatings.length).toFixed(1) : '0.0';
+    if (gameAvgEl) gameAvgEl.innerText = ratingCount ? (ratingSum / ratingCount).toFixed(1) : '0.0';
     const gamePlatformCountEl = document.getElementById('games-platform-count');
-    if (gamePlatformCountEl) gamePlatformCountEl.innerText = new Set(data.games.map(i=>i.platform).filter(Boolean)).size;
+    if (gamePlatformCountEl) gamePlatformCountEl.innerText = platforms.size;
     const latestPlatformEl = document.getElementById('games-latest-platform');
-    if (latestPlatformEl) {
-        const latest = [...data.games].sort((a,b)=>(b.year||0)-(a.year||0))[0];
-        latestPlatformEl.innerText = latest?.platform || '—';
-    }
+    if (latestPlatformEl) latestPlatformEl.innerText = latest?.platform || '—';
 
     document.getElementById('total-wishlists').innerText = wishVal;
     document.getElementById('count-wishlists').innerText = data.wishlists.length;
@@ -89,7 +96,7 @@ function renderAll() {
         budgetSlider.value = data.hobbyBudget || 2500;
         budgetDisplay.innerText = `${data.hobbyBudget || 2500} ₴`;
     }
-    updateHobbyBudgetPlanner();
+    if (pageShown('wishlists')) updateHobbyBudgetPlanner();
 
     renderAnalyticsTab();
 
@@ -171,7 +178,128 @@ function renderAll() {
         }
     }
 
-    const renderGrid = (key, id) => {
+    /* Скрытые страницы не перерисовываем: карточки появятся при переходе (showPage → updateUI → renderAll).
+       Раньше при старте по 300+ карточек строились на всех страницах разом, хотя видна одна. */
+    if (pageShown('cds')) renderGrid('cds', 'cd-grid');
+    if (pageShown('vinyls')) renderGrid('vinyls', 'vinyl-grid');
+    if (pageShown('stuff')) {
+        if (window.mhRenderStuff) window.mhRenderStuff();
+        else renderGrid('stuff', 'stuff-grid');
+    }
+    if (pageShown('wishlists')) renderGrid('wishlists', 'wishlist-grid');
+    if (pageShown('games')) renderGames();
+    renderQuickNotes();
+    if (pageShown('home')) updateQuoteUI();
+
+    const avatar = document.getElementById('main-avatar');
+    if(data.avatar) { avatar.src = data.avatar; avatar.classList.remove('hidden'); }
+
+    if (!pageShown('home')) return;
+    // 18-hub2 выводит собственную статистику артистов. Запасной вариант нужен только без этого модуля.
+    if (!window.mhArtistList) renderBasicArtists();
+
+    const sitesGrid = document.getElementById('music-sites-grid');
+    if (sitesGrid) {
+        sitesGrid.innerHTML = '';
+        const sitesList = data.musicSites || [];
+        if (sitesList.length === 0) {
+            sitesGrid.innerHTML = `<p class="text-gray-500 text-sm italic col-span-full">Добавьте сайты для быстрого перехода...</p>`;
+        } else {
+            sitesList.forEach(s => {
+                const card = document.createElement('div');
+                card.className = "glass p-5 rounded-3xl border border-white/5 flex flex-col justify-between hover:border-[var(--theme-btn)] hover:bg-white/10 hover:scale-[1.02] transition-all relative group h-28";
+
+                const link = document.createElement('a');
+                link.href = safeUrl(s.url) || '#';
+                    link.rel = 'noopener noreferrer';
+                link.target = "_blank";
+                link.className = "flex items-center gap-4 h-full w-full";
+
+                const emojiSpan = document.createElement('span');
+                emojiSpan.className = "text-3xl filter drop-shadow-[0_0_8px_rgba(255,255,255,0.2)] select-none shrink-0 w-10 h-10 flex items-center justify-center";
+                let favHost = '';
+                try { favHost = new URL(safeUrl(s.url)).hostname; } catch (e) {}
+                if (s.fav !== false && favHost) {
+                    // иконка сайта; если не загрузилась — остаётся эмодзи
+                    const fi = new Image(); fi.alt = ''; fi.loading = 'lazy'; fi.className = 'w-9 h-9 rounded-lg object-contain';
+                    fi.src = 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(favHost) + '&sz=64';
+                    fi.onerror = () => { fi.remove(); emojiSpan.innerText = s.emoji || '🌐'; };
+                    emojiSpan.appendChild(fi);
+                } else {
+                    emojiSpan.innerText = s.emoji || '🌐';
+                }
+
+                const infoDiv = document.createElement('div');
+                infoDiv.className = "truncate";
+
+                const title = document.createElement('h4');
+                title.className = "font-black text-white text-base truncate";
+                title.innerText = s.name;
+
+                const subtitle = document.createElement('p');
+                subtitle.className = "text-[10px] text-gray-500 truncate mt-0.5";
+                subtitle.innerText = s.url.replace(/^https?:\/\/(www\.)?/, '');
+
+                infoDiv.appendChild(title);
+                infoDiv.appendChild(subtitle);
+
+                link.appendChild(emojiSpan);
+                link.appendChild(infoDiv);
+
+                const delBtn = document.createElement('button');
+                delBtn.className = "absolute top-4 right-4 bg-red-500/10 text-red-400 p-1.5 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-500/30";
+                delBtn.innerText = "✕";
+                delBtn.onclick = (event) => { deleteMusicSite(s.id, event); };
+
+                card.appendChild(link);
+                card.appendChild(delBtn);
+                sitesGrid.appendChild(card);
+            });
+        }
+    }
+}
+
+function renderBasicArtists() {
+    const stats = {};
+    [...data.cds, ...data.vinyls].forEach(item => {
+        const artistName = (item.artist || '').trim();
+        if (artistName) {
+            stats[artistName] = (stats[artistName] || 0) + 1;
+        }
+    });
+
+    const sortedStats = Object.entries(stats).sort((a, b) => b[1] - a[1]);
+    const statsEl = document.getElementById('artist-stats-grid');
+    if (statsEl) {
+        statsEl.innerHTML = '';
+        if (sortedStats.length === 0) {
+            statsEl.innerHTML = `<p class="text-gray-500 text-sm italic col-span-full text-center py-4">Укажите исполнителей ваших релизов...</p>`;
+        } else {
+            sortedStats.forEach(stat => {
+                const artist = stat[0];
+                const count = stat[1];
+
+                const div = document.createElement('div');
+                div.className = "bg-white/5 p-4 rounded-2xl border border-white/5 flex justify-between items-center cursor-pointer hover:border-[var(--theme-btn)] hover:bg-white/10 hover:scale-[1.02] transition-all";
+                div.onclick = () => showArtistStats(artist);
+
+                const nameSpan = document.createElement('span');
+                nameSpan.className = "font-medium truncate mr-2 text-sm";
+                nameSpan.innerText = artist;
+
+                const countSpan = document.createElement('span');
+                countSpan.className = "bg-purple-500/20 text-purple-300 text-xs font-bold px-2 py-0.5 rounded-lg shrink-0";
+                countSpan.innerText = `${count} рел.`;
+
+                div.appendChild(nameSpan);
+                div.appendChild(countSpan);
+                statsEl.appendChild(div);
+            });
+        }
+    }
+}
+
+function renderGrid(key, id) {
         let items = [...(data[key] || [])];
 
         // Фильтрация
@@ -239,7 +367,7 @@ function renderAll() {
         });
 
         const gridEl = document.getElementById(id);
-        gridEl.innerHTML = '';
+        const fragment = document.createDocumentFragment();
 
         const isCoversMode = data.viewMode && data.viewMode[key] === 'covers';
 
@@ -250,24 +378,46 @@ function renderAll() {
             gridEl.className = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-10 overflow-visible p-2";
         }
 
-        items.forEach(i => {
+        // Идентификаторы остаются для навигации, списка и массового выбора.
+        // В «Желаемом» группы меняют порядок уже после отрисовки, поэтому там оставляем полную разметку.
+        const images = key === 'wishlists' && window.MirvelLazy?.imageBatch?.(gridEl, items.length);
+        const lazy = key === 'cds' || key === 'vinyls' ? window.MirvelLazy : null;
+        const limit = lazy?.defer && lazy.plan(id, items.slice(0, 6).map(i => i.id).join('|'), items.length);
+        items.forEach((i, index) => {
+            const el = document.createElement('div');
+            el.dataset.mid = i.id;
+            el.dataset.mkey = key;
             if (isCoversMode) {
-                const coverWrap = document.createElement('div');
-                coverWrap.className = "relative aspect-square group rounded-2xl overflow-hidden glass border border-white/10 cursor-pointer hover:border-[var(--theme-btn)] hover:scale-105 transition-all duration-300";
-                coverWrap.title = `${i.artist || 'Разные'} - ${i.title}`;
-                coverWrap.dataset.mid = i.id;
-                coverWrap.dataset.mkey = key;
+                el.className = "relative aspect-square group rounded-2xl overflow-hidden glass border border-white/10 cursor-pointer hover:border-[var(--theme-btn)] hover:scale-105 transition-all duration-300";
+                el.title = `${i.artist || 'Разные'} - ${i.title}`;
+            } else {
+                el.className = "release-container relative w-full min-h-[220px] overflow-visible mb-6 group";
+                el.setAttribute('data-play-id', i.id);
+            }
+            if (limit && index >= limit) lazy.defer(el, () => fill(el, i));
+            else fill(el, i, index);
+            fragment.appendChild(el);
+        });
+        gridEl.replaceChildren(fragment);
+        if (key === 'cds' || key === 'vinyls') document.dispatchEvent(new CustomEvent('mh-music-cards-ready', { detail: gridEl }));
 
+        function fill(wrap, i, index) {
+            if (isCoversMode) {
+                const coverWrap = wrap;
                 if (i.img) {
-                    coverWrap.innerHTML = `<img src="${esc(i.img)}" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover">`;
+                    const image = document.createElement('img');
+                    image.alt = ''; image.loading = 'lazy'; image.decoding = 'async';
+                    image.className = 'w-full h-full object-cover';
+                    if (images) images(wrap, image, i.img, index); else image.src = i.img;
+                    coverWrap.prepend(image);
                 } else {
-                    coverWrap.innerHTML = `
+                    coverWrap.insertAdjacentHTML('afterbegin', `
                         <div class="w-full h-full bg-gradient-to-tr from-purple-900/40 to-cyan-900/40 flex flex-col items-center justify-center text-center p-2">
                             <span class="text-2xl">${key === 'cds' ? '💿' : '💽'}</span>
                             <span class="text-[9px] text-gray-400 truncate w-full mt-1">${esc(i.artist || '')}</span>
                             <span class="text-[10px] text-white font-black truncate w-full mt-0.5">${esc(i.title)}</span>
                         </div>
-                    `;
+                    `);
                 }
 
                 // Тонкий полупрозрачный оверлей с кнопками
@@ -286,15 +436,7 @@ function renderAll() {
                     </div>
                 `;
                 coverWrap.appendChild(overlay);
-                gridEl.appendChild(coverWrap);
-
             } else {
-                const wrap = document.createElement('div');
-                wrap.className = "release-container relative w-full min-h-[220px] overflow-visible mb-6 group";
-                wrap.setAttribute('data-play-id', i.id);
-                wrap.dataset.mid = i.id;
-                wrap.dataset.mkey = key;
-
                 const disc = document.createElement('div');
                 disc.className = "media-disc absolute left-4 top-4 w-36 h-36 rounded-full flex items-center justify-center pointer-events-none z-0 shadow-2xl spin-slow";
 
@@ -340,7 +482,9 @@ function renderAll() {
                 imgContainer.className = "w-24 h-24 bg-white/5 rounded-2xl overflow-hidden shrink-0 border border-white/5 relative";
                 if (i.img) {
                     const img = document.createElement('img');
-                    img.src = i.img;
+                    img.loading = 'lazy';
+                    img.decoding = 'async';
+                    if (images) images(wrap, img, i.img, index); else img.src = i.img;
                     img.className = "w-full h-full object-cover object-center";
                     imgContainer.appendChild(img);
                 } else {
@@ -617,124 +761,9 @@ if (key === 'wishlists') {
                 actionsContainer.appendChild(delBtn);
                 card.appendChild(actionsContainer);
 
-                wrap.appendChild(disc);
-                wrap.appendChild(card);
-                gridEl.appendChild(wrap);
+                wrap.prepend(disc, card);
             }
-        });
-    };
-
-    /* Скрытые страницы не перерисовываем: карточки появятся при переходе (showPage → updateUI → renderAll).
-       Раньше при старте по 300+ карточек строились на всех страницах разом, хотя видна одна. */
-    const pageShown = id => { const s = document.getElementById(id); return !s || !s.classList.contains('hidden'); };
-    if (pageShown('cds')) renderGrid('cds', 'cd-grid');
-    if (pageShown('vinyls')) renderGrid('vinyls', 'vinyl-grid');
-    if (pageShown('stuff')) renderGrid('stuff', 'stuff-grid');
-    if (pageShown('wishlists')) renderGrid('wishlists', 'wishlist-grid');
-    renderGames();
-    renderQuickNotes();
-    updateQuoteUI();
-
-    const avatar = document.getElementById('main-avatar');
-    if(data.avatar) { avatar.src = data.avatar; avatar.classList.remove('hidden'); }
-
-    const stats = {};
-    [...data.cds, ...data.vinyls].forEach(item => {
-        const artistName = (item.artist || '').trim();
-        if (artistName) {
-            stats[artistName] = (stats[artistName] || 0) + 1;
         }
-    });
-
-    const sortedStats = Object.entries(stats).sort((a, b) => b[1] - a[1]);
-    const statsEl = document.getElementById('artist-stats-grid');
-    if (statsEl) {
-        statsEl.innerHTML = '';
-        if (sortedStats.length === 0) {
-            statsEl.innerHTML = `<p class="text-gray-500 text-sm italic col-span-full text-center py-4">Укажите исполнителей ваших релизов...</p>`;
-        } else {
-            sortedStats.forEach(stat => {
-                const artist = stat[0];
-                const count = stat[1];
-
-                const div = document.createElement('div');
-                div.className = "bg-white/5 p-4 rounded-2xl border border-white/5 flex justify-between items-center cursor-pointer hover:border-[var(--theme-btn)] hover:bg-white/10 hover:scale-[1.02] transition-all";
-                div.onclick = () => showArtistStats(artist);
-
-                const nameSpan = document.createElement('span');
-                nameSpan.className = "font-medium truncate mr-2 text-sm";
-                nameSpan.innerText = artist;
-
-                const countSpan = document.createElement('span');
-                countSpan.className = "bg-purple-500/20 text-purple-300 text-xs font-bold px-2 py-0.5 rounded-lg shrink-0";
-                countSpan.innerText = `${count} рел.`;
-
-                div.appendChild(nameSpan);
-                div.appendChild(countSpan);
-                statsEl.appendChild(div);
-            });
-        }
-    }
-
-    const sitesGrid = document.getElementById('music-sites-grid');
-    if (sitesGrid) {
-        sitesGrid.innerHTML = '';
-        const sitesList = data.musicSites || [];
-        if (sitesList.length === 0) {
-            sitesGrid.innerHTML = `<p class="text-gray-500 text-sm italic col-span-full">Добавьте сайты для быстрого перехода...</p>`;
-        } else {
-            sitesList.forEach(s => {
-                const card = document.createElement('div');
-                card.className = "glass p-5 rounded-3xl border border-white/5 flex flex-col justify-between hover:border-[var(--theme-btn)] hover:bg-white/10 hover:scale-[1.02] transition-all relative group h-28";
-
-                const link = document.createElement('a');
-                link.href = safeUrl(s.url) || '#';
-                    link.rel = 'noopener noreferrer';
-                link.target = "_blank";
-                link.className = "flex items-center gap-4 h-full w-full";
-
-                const emojiSpan = document.createElement('span');
-                emojiSpan.className = "text-3xl filter drop-shadow-[0_0_8px_rgba(255,255,255,0.2)] select-none shrink-0 w-10 h-10 flex items-center justify-center";
-                let favHost = '';
-                try { favHost = new URL(safeUrl(s.url)).hostname; } catch (e) {}
-                if (s.fav !== false && favHost) {
-                    // иконка сайта; если не загрузилась — остаётся эмодзи
-                    const fi = new Image(); fi.alt = ''; fi.loading = 'lazy'; fi.className = 'w-9 h-9 rounded-lg object-contain';
-                    fi.src = 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(favHost) + '&sz=64';
-                    fi.onerror = () => { fi.remove(); emojiSpan.innerText = s.emoji || '🌐'; };
-                    emojiSpan.appendChild(fi);
-                } else {
-                    emojiSpan.innerText = s.emoji || '🌐';
-                }
-
-                const infoDiv = document.createElement('div');
-                infoDiv.className = "truncate";
-
-                const title = document.createElement('h4');
-                title.className = "font-black text-white text-base truncate";
-                title.innerText = s.name;
-
-                const subtitle = document.createElement('p');
-                subtitle.className = "text-[10px] text-gray-500 truncate mt-0.5";
-                subtitle.innerText = s.url.replace(/^https?:\/\/(www\.)?/, '');
-
-                infoDiv.appendChild(title);
-                infoDiv.appendChild(subtitle);
-
-                link.appendChild(emojiSpan);
-                link.appendChild(infoDiv);
-
-                const delBtn = document.createElement('button');
-                delBtn.className = "absolute top-4 right-4 bg-red-500/10 text-red-400 p-1.5 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-500/30";
-                delBtn.innerText = "✕";
-                delBtn.onclick = (event) => { deleteMusicSite(s.id, event); };
-
-                card.appendChild(link);
-                card.appendChild(delBtn);
-                sitesGrid.appendChild(card);
-            });
-        }
-    }
 }
 
 /** Не затираем поле, пока пользователь в нём печатает */
@@ -746,10 +775,28 @@ function setFieldValue(id, value) {
 /* updateUI() можно вызывать сколько угодно раз подряд — перерисовка выполняется один раз за кадр */
 let uiRenderQueued = false;
 let uiRenderDeferred = false;
+let searchFrame = 0;
+// Ввод меняет только результаты. Если в том же кадре менялись данные, побеждает полная отрисовка.
+function updateCollectionSearch(input) {
+    if (window.MirvelStore?.booting) { updateUI(); return; }
+    if (uiRenderQueued || searchFrame) return;
+    searchFrame = requestAnimationFrame(() => {
+        searchFrame = 0;
+        const key = input.id.slice('search-'.length);
+        if (!pageShown(key)) return;
+        if (key === 'games' && window.mhSearchGames) window.mhSearchGames();
+        else if (key === 'stuff' && window.mhRenderStuff) window.mhRenderStuff();
+        else if (key === 'cds') renderGrid(key, 'cd-grid');
+        else if (key === 'vinyls') renderGrid(key, 'vinyl-grid');
+        else if (key === 'wishlists') renderGrid(key, 'wishlist-grid');
+        else renderAll();
+    });
+}
 function updateUI() {
     /* Пока грузятся модули (MirvelStore.booting), каждый из них в конце зовёт updateUI() — раньше это давало 5–9 полных
        перерисовок подряд. Теперь откладываем: одна перерисовка, когда всё загружено (событие mirvel-ready). */
     if (window.MirvelStore && window.MirvelStore.booting) { uiRenderDeferred = true; return; }
+    if (searchFrame) { cancelAnimationFrame(searchFrame); searchFrame = 0; }
     if (uiRenderQueued) return;
     uiRenderQueued = true;
     requestAnimationFrame(() => {

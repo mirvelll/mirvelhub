@@ -139,18 +139,22 @@ function buildPaletteEntries(query) {
 
     if (q) {
         SEARCH_SECTIONS.forEach(sec => {
-            (data[sec.key] || [])
-                .filter(i => sec.key !== 'games' || !isGameHidden(i))
-                .filter(i => [i.title, i.artist, i.platform, i.brand, i.label, i.year, i.developer]
-                    .some(v => String(v ?? '').toLowerCase().includes(q)) || trackHit(i, q))
-                .slice(0, 6)
-                .forEach(i => entries.push({
+            // Сохраняем порядок и лимит результатов, не просматриваем хвост после шестого совпадения.
+            let found = 0;
+            for (const i of data[sec.key] || []) {
+                if (sec.key === 'games' && isGameHidden(i)) continue;
+                const track = trackHit(i, q);
+                if (!track && ![i.title, i.artist, i.platform, i.brand, i.label, i.year, i.developer]
+                    .some(v => String(v ?? '').toLowerCase().includes(q))) continue;
+                entries.push({
                     icon: sec.icon,
                     title: i.title || 'Без названия',
-                    hint: `${sec.label}${i.artist || i.platform ? ' · ' + (i.artist || i.platform) : ''}${i.price ? ' · ' + i.price + ' ₴' : ''}${trackHit(i, q) ? ' · 🎵 ' + trackHit(i, q).t : ''}`,
+                    hint: `${sec.label}${i.artist || i.platform ? ' · ' + (i.artist || i.platform) : ''}${i.price ? ' · ' + i.price + ' ₴' : ''}${track ? ' · 🎵 ' + track.t : ''}`,
                     group: 'Коллекция',
                     run: () => jumpToItem(sec, i)
-                }));
+                });
+                if (++found === 6) break;
+            }
         });
     }
     return [...entries, ...pages, ...actions];
@@ -262,6 +266,11 @@ function setupShortcuts() {
             if (paletteOpen) { closeCommandPalette(); return; }
             const opened = openModals();
             if (opened.length) opened[opened.length - 1].classList.add('hidden');
+            else if (!e.defaultPrevented && !e.isComposing && e.target.matches?.('main > section input[type="search"][id^="search-"]') && e.target.value) {
+                e.preventDefault();
+                e.target.value = '';
+                e.target.dispatchEvent(new Event('input', { bubbles: true }));
+            }
             return;
         }
 

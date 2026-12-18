@@ -130,16 +130,18 @@
     }
 
     /* ---------- Кнопка ▶ на карточках ---------- */
-    function decorateCards() {
-        document.querySelectorAll('[data-play-id]').forEach(card => {
+    function decorateCards(grid) {
+        const key = grid.id === 'cd-grid' ? 'cds' : 'vinyls';
+        const byId = new Map((data[key] || []).map(i => [String(i.id), i]));
+        grid.querySelectorAll('[data-play-id]:not([data-lz])').forEach(card => {
             if (card.querySelector(':scope > .listen-btn')) return;
-            const found = findItem(card.dataset.playId);
-            if (!found) return;
+            const item = byId.get(card.dataset.playId);
+            if (!item) return;
             const b = document.createElement('button');
             b.type = 'button';
             b.className = 'listen-btn';
             b.textContent = '▶';
-            b.title = found.item.listenUrl ? 'Слушать' : 'Добавить ссылку для прослушивания';
+            b.title = item.listenUrl ? 'Слушать' : 'Добавить ссылку для прослушивания';
             b.setAttribute('aria-label', b.title);
             b.onclick = e => { e.stopPropagation(); playItem(card.dataset.playId); };
             card.appendChild(b);
@@ -147,8 +149,7 @@
     }
 
     /* ---------- Подключение ---------- */
-    const renderAllBase = renderAll;
-    renderAll = function () { renderAllBase(); decorateCards(); };
+    document.addEventListener('mh-music-cards-ready', e => decorateCards(e.detail));
 
     // «🎧» в режиме обложек и «Пластинка дня» тоже запускают плеер, если ссылка уже есть
     const logPlayBase = window.logPlay;

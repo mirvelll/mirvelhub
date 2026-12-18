@@ -42,28 +42,7 @@
         }
     }
 
-    /* ---------- мышь: свет за курсором + пятно на карточках (один делегированный обработчик) ---------- */
-    let raf = 0, ev = null;
-    const SPOT = '.game-card, .release-card, .mh-st-card';
-    document.addEventListener('pointermove', e => {
-        if (e.pointerType === 'touch' || !root.classList.contains('era-new')) return;
-        ev = e;
-        if (raf) return;
-        raf = requestAnimationFrame(() => {
-            raf = 0;
-            if (!ev) return;
-            const g = $('mh-cursor-glow');
-            if (g) { g.style.transform = `translate3d(${ev.clientX}px,${ev.clientY}px,0)`; g.classList.add('is-on'); }
-            const t = ev.target, c = t && t.closest && t.closest(SPOT);
-            if (c) {
-                const r = c.getBoundingClientRect();
-                c.style.setProperty('--mx', (ev.clientX - r.left) + 'px');
-                c.style.setProperty('--my', (ev.clientY - r.top) + 'px');
-            }
-        });
-    }, { passive: true });
-    document.addEventListener('pointerleave', () => { const g = $('mh-cursor-glow'); if (g) g.classList.remove('is-on'); });
-    document.documentElement.addEventListener('mouseleave', () => { const g = $('mh-cursor-glow'); if (g) g.classList.remove('is-on'); });
+    // Координаты подсветки обновляет общий обработчик в 89-hover.js.
 
     /* ---------- прокрутка: на время прокрутки фон замирает (см. era.css) ---------- */
     let scT = 0;

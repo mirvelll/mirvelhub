@@ -12,7 +12,6 @@
 (() => {
     'use strict';
     const $ = id => document.getElementById(id);
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     const css = document.createElement('style');
     css.id = 'mh-sp-css';
@@ -225,23 +224,6 @@
             if (e.target.closest('[data-t]') && input && input.value) { input.value = ''; run(); }
         }, true);
     }
-
-    /* ---------- свечение под курсором (одно делегированное событие на всю страницу) ---------- */
-    let rafId = 0, lastEv = null;
-    document.addEventListener('pointermove', e => {
-        if (e.pointerType === 'touch' || reduce.matches) return;
-        lastEv = e;
-        if (rafId) return;
-        rafId = requestAnimationFrame(() => {
-            rafId = 0;
-            const t = lastEv && lastEv.target;
-            const g = t && t.closest && t.closest('#profile .glass, #home .glass');
-            if (!g) return;
-            const r = g.getBoundingClientRect();
-            g.style.setProperty('--mx', (lastEv.clientX - r.left) + 'px');
-            g.style.setProperty('--my', (lastEv.clientY - r.top) + 'px');
-        });
-    }, { passive: true });
 
     /* ---------- старт ---------- */
     function init() {

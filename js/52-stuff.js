@@ -140,12 +140,16 @@
         return out.slice(0, 3);
     }
 
-    function cardHTML(i) {
+    function cardHTML(i, lazy) {
+        return `<div class="mh-st-card" data-mid="${i.id}" data-mkey="stuff" data-t="${E(i.title || '')}" role="button" tabindex="0"${lazy ? ' data-lz="1" data-stuff-stub' : ''}>${lazy ? '' : cardBody(i)}</div>`;
+    }
+
+    function cardBody(i) {
         const c = catOf(i), m = CATS[c], src = safeImg(i.img), sub = i.brand || i.artist || '';
         const tags = (i.tags || []).slice(0, 3).map(t => `<span style="background:${E(t.color || 'rgba(255,255,255,.1)')}">${E(t.text)}</span>`).join('') + ((i.tags || []).length > 3 ? `<span>+${i.tags.length - 3}</span>` : '');
         const info = chipsOf(i).map(t => `<span>${E(t)}</span>`).join('');
         const np = noPrice(i);
-        return `<div class="mh-st-card" data-mid="${i.id}" data-mkey="stuff" data-t="${E(i.title || '')}" role="button" tabindex="0">
+        return `
             <div class="mh-st-img${c === 'book' ? ' is-book' + (src ? '' : ' no-cover') : ''}">${src ? (c === 'book' ? `<img class="bgb" src="${E(src)}" alt="" loading="lazy" decoding="async"><img class="fgb" src="${E(src)}" alt="" loading="lazy" decoding="async">` : `<img src="${E(src)}" alt="" loading="lazy" decoding="async">`) : m.ico}<span class="mh-st-cat" style="background:${m.bg};color:${m.fg}">${m.ico} ${m.name}</span>${c === 'book' && RS[i.readStatus] ? `<span class="mh-st-rs ${RS[i.readStatus][2]}">${RS[i.readStatus][0]} ${RS[i.readStatus][1]}</span>` : ''}</div>
             <div class="mh-st-body">
                 ${sub ? `<p class="mh-st-sub">${E(sub)}</p>` : ''}
@@ -153,12 +157,11 @@
                 <div class="mh-st-row"><span class="mh-st-price${np ? ' custom-price-hint' : ''}"${np ? ` data-custom-price="stuff:${i.id}" title="Нажми, чтобы указать цену"` : ''}>${E(price(i))}</span><span class="mh-st-stars">${stars(i.rating)}</span></div>
                 ${info || tags ? `<div class="mh-st-tags">${info}${tags}</div>` : ''}
             </div>
-            <button type="button" class="mh-st-more" data-more="${i.id}" aria-label="Действия" aria-haspopup="menu">⋯</button>
-        </div>`;
+            <button type="button" class="mh-st-more" data-more="${i.id}" aria-label="Действия" aria-haspopup="menu">⋯</button>`;
     }
 
     function render() {
-        const grid = $('stuff-grid'); if (!grid) return;
+        const grid = $('stuff-grid'); if (!grid || !pageShown('stuff')) return;
         ensureBar(grid);
         const all = data.stuff || [];
         const q = String(($('search-stuff') || {}).value || '').toLowerCase().trim();
@@ -184,7 +187,14 @@
                 : `<div class="mh-st-empty"><div style="font-size:40px">🧥</div><b>Пока нет вещей</b>Одежда, мерч, техника — всё, что не диск и не игра<br><button type="button" data-add="1">+ Новый предмет</button></div>`;
             return;
         }
-        grid.innerHTML = rsBar + items.map(cardHTML).join('');
+        const lazy = window.MirvelLazy;
+        const limit = lazy?.defer && lazy.plan(grid.id, items.slice(0, 6).map(i => i.id).join('|'), items.length);
+        grid.innerHTML = rsBar + items.map((i, index) => cardHTML(i, limit && index >= limit)).join('');
+        if (limit) grid.querySelectorAll('[data-stuff-stub]').forEach((el, idx) => {
+            const item = items[limit + idx];
+            el.removeAttribute('data-stuff-stub');
+            lazy.defer(el, () => el.insertAdjacentHTML('afterbegin', cardBody(item)));
+        });
     }
 
     /* ---------- Меню «⋯» ---------- */
@@ -283,6 +293,6 @@
     });
     window.addEventListener('scroll', () => { if (Date.now() - menuAt > 500) closeMenu(); }, true);
 
-    const rb = renderAll; renderAll = function () { rb(); render(); };
-    render();
+    window.mhRenderStuff = render;
+    if ($('stuff-grid')) ensureBar($('stuff-grid'));
 })();

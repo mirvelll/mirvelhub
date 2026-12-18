@@ -974,7 +974,18 @@
     };
     if (typeof window.renderAchievementsPage === 'function') {
         const base = window.renderAchievementsPage;
-        window.renderAchievementsPage = function () { const r = base.apply(this, arguments); try { renderGamesBlock(); } catch (_) {} try { achTabsSync(); } catch (_) {} try { renderHomeAch(); } catch (_) {} try { renderGoal(); } catch (_) {} return r; };
+        window.renderAchievementsPage = function () {
+            const r = base.apply(this, arguments);
+            if (pageShown('achievements')) {
+                try { renderGamesBlock(); } catch (_) {}
+                try { achTabsSync(); } catch (_) {}
+            }
+            if (pageShown('home')) {
+                try { renderHomeAch(); } catch (_) {}
+                try { renderGoal(); } catch (_) {}
+            }
+            return r;
+        };
     }
     window.mhRenderGamesBlock = renderGamesBlock;
 

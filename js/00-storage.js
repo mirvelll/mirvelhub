@@ -34,16 +34,36 @@
         '17-convenience.js', 'i18n-dict.js', 'i18n.js', '18-hub2.js', '19-features.js', '20-music-detail.js', '21-optimize.js', '22-wishlist.js', '23-sounds.js',
         '24-share-collection.js', '25-bulk.js', '27-design.js', '28-appearance.js', '29-games-page.js', '30-collection-ui.js', '31-analytics-charts.js', '32-game-bundles.js', '33-hidden-games.js', '34-platform-logos.js', '35-copy-games.js', '36-tierlist.js', '37-game-dlc.js', '38-game-sync.js', '39-game-editor.js', '40-games-extras.js', '41-fav-carousel.js', '42-platform-settings.js', '43-ui-custom.js', '44-steam-page.js', '45-wishlist-games.js', '46-game-achievements.js', '47-prompts.js', '48-dialogs.js', '49-picker.js', '50-toolbar.js', '51-recap.js', '52-stuff.js', '53-forms.js', '54-tags.js', '55-wish-cats.js', '56-wish-groups.js', '57-wish-budget.js', '58-wish-extra.js', '59-link-import.js', '60-home-layout.js', '61-nudges.js', '62-musicbrainz.js', '63-wish-price.js', '64-showcase.js', '65-auto-backup.js', '66-mobile.js', '67-lazy-lists.js', '68-view-transitions.js', '69-release-calendar.js', '70-print-catalog.js', '71-game-covers.js', '72-play-queue.js', '73-compact-ui.js', '74-comfort.js', '75-settings-plus.js', '76-new-era.js', '77-fx.js', '78-social-look.js', '79-ttb.js', '80-discography.js', '81-year-goals.js', '82-game-info.js', '83-profile.js', '84-activity.js', '85-reviews.js', '86-similar.js', '87-screenshots.js', '88-cards.js', '89-hover.js', '90-native.js'
     ];
-    const BUILD = '21.30';
+    const BUILD = '21.32';
 
-    /* Ускорение загрузки: все скрипты начинают скачиваться СРАЗУ и параллельно (preload),
-       а выполняются по-прежнему строго по порядку. Раньше каждый следующий файл начинал качаться
-       только после того, как закончился предыдущий — 37 запросов подряд. */
-    try {
-        const head = document.head, frag = document.createDocumentFragment();
-        SCRIPTS.forEach(f => { const l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = 'js/' + f + '?v=' + BUILD; frag.appendChild(l); });
-        head.appendChild(frag);
-    } catch (_) {}
+    // pack.mjs обновляет список автоматически. При новой версии без сборки сайт читает исходники.
+    const PACKS = {"build":"21.32","groups":[["packs/hub-01.js",0,4],["packs/hub-02.js",4,13],["packs/hub-03.js",13,20],["packs/hub-04.js",20,27],["packs/hub-05.js",27,42],["packs/hub-06.js",42,56],["packs/hub-07.js",56,74],["packs/hub-08.js",74,92]]}; // generated
+    const packed = PACKS && PACKS.build === BUILD && !new URLSearchParams(location.search).has('source');
+    const dictionary = 'i18n-dict.js';
+    const queue = packed ? PACKS.groups.map(([name, start, end]) =>
+        ({ name, files: SCRIPTS.slice(start, end).filter(f => f !== dictionary) })) : SCRIPTS.map(name => ({ name, files: [name] }));
+    const scriptUrl = name => 'js/' + name + '?v=' + BUILD;
+    const domReady = document.readyState === 'loading'
+        ? new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once: true }))
+        : Promise.resolve();
+    // При отладке или обновлении без пересборки возвращаем исходные стили на их место в каскаде.
+    domReady.then(() => {
+        const link = document.getElementById('mh-css-pack');
+        if (link?.href && (!packed || new URL(link.href).searchParams.get('v') !== BUILD)) {
+            const sources = document.getElementById('mh-css-sources');
+            if (sources?.content) link.replaceWith(sources.content.cloneNode(true));
+        }
+    });
+    function preload(files) {
+        const frag = document.createDocumentFragment();
+        files.forEach(name => {
+            const link = document.createElement('link');
+            link.rel = 'preload'; link.as = 'script'; link.href = scriptUrl(name);
+            frag.appendChild(link);
+        });
+        document.head.appendChild(frag);
+    }
+    preload(queue.map(p => p.name));
 
     const store = {
         mode: 'ls',            // 'idb' | 'ls'
@@ -134,8 +154,14 @@
         if (j === IMG_MARK) return typeof base === 'string' ? base : '';
         if (Array.isArray(j)) {
             const arr = Array.isArray(base) ? base : [];
+            let byId;
             return j.map((x, i) => {
-                const b = (x && typeof x === 'object' && 'id' in x) ? arr.find(y => y && y.id === x.id) : arr[i];
+                const hasId = x && typeof x === 'object' && 'id' in x;
+                if (hasId && !byId) {
+                    byId = new Map();
+                    for (const y of arr) if (y && !byId.has(y.id)) byId.set(y.id, y);
+                }
+                const b = hasId ? byId.get(x.id) : arr[i];
                 return restoreFromJournal(x, b);
             });
         }
@@ -311,8 +337,26 @@
         window.sanitizeUnlockedAchievements = guarded;
     }
 
+    // Русский интерфейс не использует словарь. При смене языка несколько вызовов делят один запрос.
+    let dictionaryTask = null;
+    store.loadDictionary = function () {
+        if (window.MIRVEL_DICT) return Promise.resolve(true);
+        if (dictionaryTask) return dictionaryTask;
+        const task = new Promise(resolve => {
+            const s = document.createElement('script');
+            s.src = scriptUrl(dictionary);
+            s.onload = s.onerror = () => {
+                if (!window.MIRVEL_DICT) s.remove();
+                resolve(!!window.MIRVEL_DICT);
+            };
+            document.body.appendChild(s);
+        });
+        dictionaryTask = task.finally(() => { dictionaryTask = null; });
+        return dictionaryTask;
+    };
+
     function loadScripts(i) {
-        if (i >= SCRIPTS.length) {
+        if (i >= queue.length) {
             window.MH_BUILD = BUILD;
             try { const v = document.createElement('div'); v.id = 'mh-build-badge'; v.textContent = 'v' + BUILD; v.title = 'Версия сайта — если цифра новая, обновление применилось';
                 v.style.cssText = 'position:fixed;left:8px;bottom:6px;z-index:40;font:600 10px/1 system-ui,sans-serif;letter-spacing:.04em;color:#fff;opacity:.35;background:rgba(0,0,0,.35);padding:3px 6px;border-radius:6px;pointer-events:none';
@@ -321,27 +365,64 @@
             requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('mh-booting')));   // показываем уже готовую страницу
             return;
         }
+        const { name, files } = queue[i];
         const s = document.createElement('script');
-        s.src = 'js/' + SCRIPTS[i] + '?v=' + BUILD;
-        s.onload = () => { if (SCRIPTS[i] === '03-achievements.js') guardAchievements(); loadScripts(i + 1); };
-        s.onerror = () => { console.warn('[MIRVEL] Не загрузился скрипт:', SCRIPTS[i]); loadScripts(i + 1); };
+        s.src = scriptUrl(name);
+        s.onload = () => {
+            if (files.includes('03-achievements.js')) guardAchievements();
+            loadScripts(i + 1);
+        };
+        s.onerror = () => {
+            if (name !== files[0]) {
+                // Например, обновили index.html раньше, чем успели загрузить новый пакет.
+                console.warn('[MIRVEL] Загружаю исходники вместо пакета', name);
+                preload(files);
+                queue.splice(i, 1, ...files.map(f => ({ name: f, files: [f] })));
+                loadScripts(i);
+            } else {
+                console.warn('[MIRVEL] Не загрузился скрипт:', name);
+                loadScripts(i + 1);
+            }
+        };
         document.body.appendChild(s);
     }
 
     /* PWA: установка на экран + офлайн (sw.js, версия кэша = BUILD). Только на https/localhost; ошибки не мешают сайту */
     try {
         if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-            window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js?v=' + BUILD).catch(e => console.warn('[MIRVEL] sw:', e && e.message)); });
-            /* когда сайт полностью загрузился — просим sw положить в кэш всё, что уже скачано (чтобы офлайн работал с первого визита) */
-            document.addEventListener('mirvel-ready', () => {
-                setTimeout(() => navigator.serviceWorker.ready.then(reg => {
-                    const urls = performance.getEntriesByType('resource').map(r => r.name).filter(u => u.indexOf(location.origin) === 0);
-                    urls.push(location.href.split('#')[0]);
-                    if (reg.active) reg.active.postMessage({ type: 'precache', urls: [...new Set(urls)] });
-                }).catch(() => {}), 1500);
+            // При обновлении serviceWorker.ready может вернуть ещё старую версию.
+            // Отправляем ресурсы только активному обработчику этой сборки.
+            const workerUrl = new URL('sw.js?v=' + BUILD, document.baseURI).href;
+            const registration = new Promise(resolve => {
+                const register = () => resolve(navigator.serviceWorker.register(workerUrl));
+                if (document.readyState === 'complete') register();
+                else window.addEventListener('load', register, { once: true });
+            }).catch(e => { console.warn('[MIRVEL] sw:', e?.message); return null; });
+            document.addEventListener('mirvel-ready', async () => {
+                const reg = await registration;
+                const worker = reg && [reg.installing, reg.waiting, reg.active].find(w => w?.scriptURL === workerUrl);
+                if (!worker) return;
+                const send = () => {
+                    if (worker.state === 'redundant') { worker.removeEventListener('statechange', send); return; }
+                    if (worker.state !== 'activated') return;
+                    worker.removeEventListener('statechange', send);
+                    const urls = Array.from(document.querySelectorAll('script[src],link[rel="stylesheet"],link[rel="icon"]'),
+                        el => el.src || el.href).filter(u => u && new URL(u).origin === location.origin);
+                    // Чтобы после первого визита можно было сменить язык и без сети.
+                    if (packed) urls.push(new URL(scriptUrl(dictionary), document.baseURI).href);
+                    worker.postMessage({ type: 'precache', urls: [...new Set(urls)] });
+                };
+                worker.addEventListener('statechange', send);
+                send();
             }, { once: true });
         }
     } catch (_) {}
 
-    boot().then(() => loadScripts(0));
+    const dataReady = boot().then(() => {
+        if (!packed || !['en', 'uk'].includes(store.boot?.lang)) return;
+        preload([dictionary]);
+        const i = queue.findIndex(p => p.files.includes('i18n.js'));
+        queue.splice(i, 0, { name: dictionary, files: [dictionary] });
+    });
+    Promise.all([dataReady, domReady]).then(() => loadScripts(0));
 })();

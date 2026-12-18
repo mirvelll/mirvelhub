@@ -77,8 +77,14 @@
     }
 
     /* ---------- Перевод одной строки (null — перевода нет) ---------- */
+    // Разбор словаря нужен только при первом переводе.
+    let indexed = false;
+    function ensureIndex() {
+        if (!indexed && window.MIRVEL_DICT) { add(window.MIRVEL_DICT); indexed = true; }
+    }
     function tr(text, lang, depth = 0) {
         if (lang !== 'en' && lang !== 'uk') return null;
+        ensureIndex();
         const key = norm(text);
         if (!key || !CYR.test(key)) return null;
         const c = cache[lang];
@@ -282,12 +288,41 @@
         }
     }
 
-    function apply(lang = curLang()) {
+    let applied = null, pending = false;
+    function requestDictionary() {
+        if (pending || !window.MirvelStore?.loadDictionary) return;
+        pending = true;
+        window.MirvelStore.loadDictionary().then(ok => {
+            pending = false;
+            const lang = curLang();
+            if (lang === 'ru') return;
+            if (ok) apply(lang, true);  // берём последний выбранный язык, даже при быстрых кликах
+            else {
+                console.warn('[MIRVEL] Не загрузился словарь перевода');
+                window.showToast?.('Не удалось загрузить перевод. Выбери язык ещё раз, когда появится сеть.', 'error');
+            }
+        });
+    }
+    window.addEventListener('online', () => {
+        if (curLang() !== 'ru' && !window.MIRVEL_DICT) requestDictionary();
+    });
+    function apply(lang = curLang(), force = false) {
+        if (lang !== 'ru' && !window.MIRVEL_DICT && window.MirvelStore?.loadDictionary) {
+            if (force || applied !== lang) requestDictionary();
+            applied = lang;
+            return;
+        }
+        // Уже подключённый наблюдатель переведёт только новые узлы. Не выбрасываем его очередь.
+        if (!force && applied === lang) return;
+        applied = lang;
         document.documentElement.lang = lang;
-        startObservers();
-        if (bodyObs) bodyObs.takeRecords();
-        if (lang === 'ru') { restoreAll(); }
-        else {
+        if (lang === 'ru') {
+            bodyObs?.disconnect(); titleObs?.disconnect();
+            bodyObs = titleObs = null;
+            restoreAll();
+        } else {
+            ensureIndex();
+            startObservers();
             walk(document.body, lang);
             const t = document.querySelector('title');
             if (t) walk(t, lang);
@@ -309,7 +344,7 @@
     /* ---------- Публичный интерфейс ---------- */
     window.MirvelI18n = {
         apply,
-        add: rows => { add(rows); apply(); },
+        add: rows => { ensureIndex(); add(rows); apply(curLang(), true); },
         tr: (text, lang = curLang()) => tr(text, lang) ?? text,
         lang: curLang,
         locale: () => LOCALES[curLang()] || 'ru-RU',
@@ -322,6 +357,5 @@
     };
     window.mirvelLocale = () => LOCALES[curLang()] || 'ru-RU';
 
-    add(window.MIRVEL_DICT || []);
     if (curLang() !== 'ru') apply();      // сразу, пока страница ещё не перерисована
 })();

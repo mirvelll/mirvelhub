@@ -21,9 +21,20 @@
     const allRanges = () => document.querySelectorAll('input[type="range"]');
     document.addEventListener('input', e => { if (e.target && e.target.type === 'range') fill(e.target); }, true);
     document.addEventListener('change', e => { if (e.target && e.target.type === 'range') fill(e.target); }, true);
-    // значения, которые код выставляет сам (при открытии настроек), ловим лёгким опросом
-    setInterval(() => { if (!document.hidden) allRanges().forEach(fill); }, 700);
-    allRanges().forEach(fill);
+    // При открытии формы или обновлении данных значение может меняться программно.
+    // Объединяем события в один проход и не опрашиваем страницу в простое.
+    let rangeFrame = 0;
+    function syncRanges() {
+        if (rangeFrame || document.hidden) return;
+        rangeFrame = requestAnimationFrame(() => {
+            rangeFrame = 0;
+            allRanges().forEach(fill);
+        });
+    }
+    for (const name of ['mirvel-ready', 'visibilitychange', 'change', 'click', 'focusin']) {
+        document.addEventListener(name, syncRanges, true);
+    }
+    syncRanges();
 
     /* ---------- 2. подсветка плеера ---------- */
     const plate = $('turntable-vinyl-plate'), deck = $('cozy-turntable-deck');
@@ -142,14 +153,7 @@
     (() => {
         const spot = document.createElement('div'); spot.id = 'mh-spot'; document.body.appendChild(spot);
         const prog = document.createElement('div'); prog.id = 'mh-prog'; document.body.appendChild(prog);
-        let raf = 0, x = 0, y = 0;
-        document.addEventListener('pointermove', e => {
-            if (e.pointerType === 'touch' || fxOff('fxSpot')) { spot.classList.remove('is-on'); return; }
-            x = e.clientX; y = e.clientY;
-            if (raf) return;
-            raf = requestAnimationFrame(() => { raf = 0; spot.style.setProperty('--sx', x + 'px'); spot.style.setProperty('--sy', y + 'px'); spot.classList.add('is-on'); });
-        }, { passive: true });
-        document.documentElement.addEventListener('mouseleave', () => spot.classList.remove('is-on'));
+        // Подсветка, наклон и притяжение кнопок обрабатываются вместе в 89-hover.js.
         let t = 0;
         const upd = () => {
             t = 0;
@@ -160,36 +164,12 @@
         window.addEventListener('scroll', () => { if (!t) t = requestAnimationFrame(upd); }, { passive: true });
     })();
 
-    /* ---------- 4b. наклон карточек к курсору (data.fxTilt === false — выключить) ---------- */
-    (() => {
-        if (!matchMedia('(hover:hover)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        const SEL = '.game-card, .release-card';
-        let cur = null, raf = 0, ev = null;
-        const reset = () => { if (!cur) return; cur.classList.remove('mh-tilt'); cur.style.removeProperty('--rx'); cur.style.removeProperty('--ry'); cur = null; };
-        document.addEventListener('pointermove', e => {
-            if (e.pointerType === 'touch') return;
-            if (fxOff('fxTilt')) { reset(); return; }
-            const c = e.target.closest && e.target.closest(SEL);
-            if (c !== cur) { reset(); cur = c; if (c && !c.closest('[data-lz]')) c.classList.add('mh-tilt'); else cur = null; }
-            if (!cur) return;
-            ev = e;
-            if (raf) return;
-            raf = requestAnimationFrame(() => {
-                raf = 0; if (!cur || !ev) return;
-                const r = cur.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width - .5, py = (ev.clientY - r.top) / r.height - .5;
-                cur.style.setProperty('--ry', (px * 9).toFixed(2) + 'deg'); cur.style.setProperty('--rx', (-py * 9).toFixed(2) + 'deg');
-            });
-        }, { passive: true });
-        document.documentElement.addEventListener('mouseleave', reset);
-        window.addEventListener('scroll', reset, { passive: true });
-    })();
-
     /* ---------- 5. конфетти: игра стала «Пройдено» или набрала 100% ачивок ---------- */
     let snap = null;
     const gState = g => (g.status === 'completed' ? 'c' : '') + ((Number(g.trophyTotal) > 0 && Number(g.trophyDone) >= Number(g.trophyTotal)) ? 'a' : '');
     function takeSnap() { const m = new Map(); ((typeof data !== 'undefined' && data && data.games) || []).forEach(g => m.set(g.id, gState(g))); return m; }
     function confetti() {
-        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        if (data.uiPrefs?.noAnim || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         if (typeof data !== 'undefined' && data && data.fxConfetti === false) return;
         const cv = document.createElement('canvas'); cv.id = 'mh-confetti'; document.body.appendChild(cv);
         const dpr = Math.min(2, devicePixelRatio || 1), W = cv.width = innerWidth * dpr, H = cv.height = innerHeight * dpr;
@@ -227,7 +207,7 @@
     /* ---------- 6. числа на главной «набегают» ---------- */
     (() => {
         const SEL = '.page:not(.hidden) .glass.p-6 > h3.font-black';
-        const last = new WeakMap(); let busy = false;
+        const last = new WeakMap(), anim = new WeakMap();
         const NUM = /\d[\d\s\u00a0.,]*\d|\d/;
         function parse(t) {
             const m = t.match(NUM); if (!m) return null;
@@ -236,20 +216,46 @@
             return isFinite(n) ? { m, n, d: dec ? dec[1].length : 0 } : null;
         }
         function run(el) {
-            const txt = el.textContent, p = parse(txt); if (!p || p.n <= 0 || el.children.length) return;
+            const txt = el.textContent;
+            if (anim.get(el)?.current === txt) return;
+            anim.delete(el);
+            const p = parse(txt);
+            if (!p || p.n <= 0 || el.children.length) { last.delete(el); return; }
             const prev = last.get(el); last.set(el, txt);
             if (prev === txt) return;
             const from = prev ? (parse(prev) || { n: 0 }).n : 0; if (from === p.n) return;
             const t0 = performance.now(), dur = 900, a = txt.slice(0, p.m.index), b = txt.slice(p.m.index + p.m[0].length);
-            busy = true;
+            const state = { current: txt };
+            anim.set(el, state);
             (function step(t) {
-                const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3), v = from + (p.n - from) * e;
-                el.textContent = k >= 1 ? txt : a + v.toLocaleString('ru-RU', { minimumFractionDigits: p.d, maximumFractionDigits: p.d }) + b;
-                if (k < 1) requestAnimationFrame(step); else setTimeout(() => { busy = false; }, 50);
+                // Редактирование или импорт во время анимации важнее её предыдущего итога.
+                if (anim.get(el) !== state) return;
+                if (!el.isConnected || el.textContent !== state.current) { anim.delete(el); return; }
+                const k = document.hidden || data.uiPrefs?.noAnim || fxOff('fxCount') ? 1 : Math.min(1, Math.max(0, (t - t0) / dur)), e = 1 - Math.pow(1 - k, 3), v = from + (p.n - from) * e;
+                state.current = k >= 1 ? txt : a + v.toLocaleString('ru-RU', { minimumFractionDigits: p.d, maximumFractionDigits: p.d }) + b;
+                el.textContent = state.current;
+                if (k < 1) requestAnimationFrame(step); else anim.delete(el);
             })(t0);
         }
-        const scan = () => { if (busy || document.hidden || fxOff('fxCount')) return; document.querySelectorAll(SEL).forEach(run); };
-        setInterval(scan, 600);
+        let scanFrame = 0;
+        function schedule() {
+            if (scanFrame || document.hidden || data.uiPrefs?.noAnim || fxOff('fxCount')) return;
+            scanFrame = requestAnimationFrame(() => {
+                scanFrame = 0;
+                if (!document.hidden && !data.uiPrefs?.noAnim && !fxOff('fxCount')) document.querySelectorAll(SEL).forEach(run);
+            });
+        }
+        const render = window.renderAll;
+        if (typeof render === 'function') {
+            window.renderAll = function () {
+                const result = render.apply(this, arguments);
+                syncRanges();
+                schedule();
+                return result;
+            };
+        }
+        document.addEventListener('visibilitychange', schedule);
+        document.addEventListener('mirvel-ready', schedule, { once: true });
     })();
 
     /* ---------- 7. карточка «✨ Эффекты» в настройках ---------- */
@@ -284,32 +290,33 @@
             const ui = $('ui-custom-card'); if (ui && ui.parentNode === host) ui.after(card); else host.appendChild(card);
             return true;
         }
-        const tryBuild = () => { try { build(); const c = $('fx-card'), u = $('ui-custom-card'); if (c && u && c.dataset.stab !== u.dataset.stab) c.dataset.stab = u.dataset.stab; } catch (_) {} };
-        document.addEventListener('mirvel-ready', () => setTimeout(tryBuild, 600), { once: true });
-        setInterval(tryBuild, 2000);
+        let observed = null;
+        function tryBuild() {
+            if (!build()) return;
+            const c = $('fx-card'), u = $('ui-custom-card');
+            if (!c || !u) return;
+            if (c.dataset.stab !== u.dataset.stab) c.dataset.stab = u.dataset.stab;
+            if (observed !== u) {
+                observed = u;
+                new MutationObserver(tryBuild).observe(u, { attributes: true, attributeFilter: ['data-stab'] });
+                syncRanges();
+            }
+        }
+        document.addEventListener('mirvel-ready', tryBuild, { once: true });
+        const host = $('profile');
+        if (host) {
+            const waitForSettings = new MutationObserver(() => {
+                if ($('ui-custom-card')) { tryBuild(); if (observed) waitForSettings.disconnect(); }
+            });
+            if (!$('ui-custom-card')) waitForSettings.observe(host, { childList: true, subtree: true });
+            else tryBuild();
+        }
     })();
 
     /* ---------- 8. v21.00: эквалайзер, «магнитные» кнопки, секрет на логотипе ---------- */
     (() => {
         const pb = document.querySelector('.dk-plate-btn');
         if (pb && !pb.querySelector('.dk-eq')) { const eq = document.createElement('span'); eq.className = 'dk-eq'; eq.setAttribute('aria-hidden', 'true'); eq.innerHTML = '<i></i><i></i><i></i><i></i>'; pb.appendChild(eq); }
-        // кнопки справа тянутся к курсору, когда он рядом; каждую можно выключить (data.magnet, настройка в 78-social-look.js)
-        const items = [['deck', $('cozy-turntable-deck')], ['add', document.querySelector('.dk-wrap button.fab-add')], ['notes', document.querySelector('.dk-wrap button.notes-fab')]]
-            .filter(x => x[1]).map(([key, el]) => ({ key, el, x: 0, y: 0 }));
-        if (items.length && matchMedia('(hover:hover)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            const set = (it, x, y) => { it.x = x; it.y = y; it.el.style.translate = x || y ? x.toFixed(1) + 'px ' + y.toFixed(1) + 'px' : ''; };
-            const off = k => { try { return !!(data.magnet && data.magnet[k] === false); } catch (_) { return false; } };
-            document.addEventListener('pointermove', e => {
-                items.forEach(it => {
-                    if (off(it.key)) { if (it.x || it.y) set(it, 0, 0); return; }
-                    if (it.key === 'deck' && it.el.matches(':hover')) return;      // панель плеера открыта — не дёргаем её под рукой
-                    const r = it.el.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2 - it.x), dy = e.clientY - (r.top + r.height / 2 - it.y);
-                    if (Math.hypot(dx, dy) < 110) set(it, Math.max(-16, Math.min(16, dx * 0.28)), Math.max(-16, Math.min(16, dy * 0.28)));
-                    else if (it.x || it.y) set(it, 0, 0);
-                });
-            }, { passive: true });
-            document.documentElement.addEventListener('mouseleave', () => items.forEach(it => set(it, 0, 0)));
-        }
         // секрет: 5 быстрых кликов по логотипу
         const logo = document.querySelector('.logo'); let n = 0, t = 0;
         if (logo) logo.addEventListener('click', () => {

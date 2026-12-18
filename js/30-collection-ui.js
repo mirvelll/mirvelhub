@@ -140,18 +140,25 @@
     /* =====================================================
        1. Избранное
        ===================================================== */
-    function syncFavButtons() {
-        document.querySelectorAll('.mh-fav').forEach(b => {
-            const it = itemOf(b.dataset.k, b.dataset.id);
-            const on = !!(it && it.fav);
+    function syncFavButtons(root = document) {
+        // Один индекс на раздел и проход. После импорта/правки старые записи не удерживаются.
+        const indexes = new Map();
+        const lookup = b => {
+            const k = b.dataset.k;
+            if (!indexes.has(k)) indexes.set(k, new Map((data[k] || []).map(i => [String(i.id), i])));
+            return indexes.get(k).get(b.dataset.id);
+        };
+        root.querySelectorAll('.mh-fav').forEach(b => {
+            const on = !!lookup(b)?.fav;
+            if (b.getAttribute('aria-pressed') === String(on)) return;
             b.classList.toggle('is-on', on);
             b.textContent = on ? '★' : '☆';
             b.setAttribute('aria-pressed', String(on));
             b.setAttribute('aria-label', on ? 'Убрать из избранного' : 'В избранное');
         });
-        document.querySelectorAll('[data-mh-fav]').forEach(b => {
-            const it = itemOf(b.dataset.k, b.dataset.id);
-            b.textContent = it && it.fav ? '★ В избранном' : '☆ В избранное';
+        root.querySelectorAll('[data-mh-fav]').forEach(b => {
+            const text = lookup(b)?.fav ? '★ В избранном' : '☆ В избранное';
+            if (b.textContent !== text) b.textContent = text;
         });
     }
 
@@ -165,13 +172,14 @@
         const todo = [];
         for (const card of grid.children) {
             const id = card.dataset && card.dataset[cfg.attr];
-            if (!id || !ids.has(Number(id)) || card.querySelector(':scope > .mh-fav')) continue;
+            if (!id || card.hasAttribute('data-stub') || card.hasAttribute('data-pending-card') ||
+                !ids.has(Number(id)) || card.querySelector(':scope > .mh-fav')) continue;
             todo.push([card, id]);
         }
         if (!todo.length) return;
         // карточки с классом Tailwind `relative` (у игр он всегда есть) уже позиционированы — getComputedStyle для них не нужен,
         // а на 500 карточках он принудительно считал стили и раскладку всей сетки (десятки мс)
-        const needRel = todo.map(([card]) => !card.classList.contains('relative') && getComputedStyle(card).position === 'static');   // фаза чтения
+        const needRel = todo.map(([card]) => !card.classList.contains('relative') && !card.classList.contains('mh-st-card') && getComputedStyle(card).position === 'static');   // фаза чтения
         todo.forEach(([card, id], i) => {                                                      // фаза записи
             const b = document.createElement('button');
             b.type = 'button'; b.className = 'mh-fav'; b.dataset.k = key; b.dataset.id = id;
@@ -249,11 +257,16 @@
         if (!favs.length) { box.innerHTML = ''; return; }
         box.innerHTML = `<h3 class="text-gray-400 text-sm uppercase tracking-wider font-bold mb-3">⭐ Любимое <span class="text-gray-600">· ${favs.length}</span></h3>
             <div class="mh-fav-scroll">${favs.map(({ k, i }) => {
-                const src = imgOk(i.img), sub = i.artist || i.platform || SECTIONS[k].label;
+                const sub = i.artist || i.platform || SECTIONS[k].label;
                 return `<button type="button" class="mh-fav-tile" data-fk="${k}" data-fid="${i.id}" title="${E(i.title)}">
-                    <div class="cv">${src ? `<img src="${E(src)}" alt="" loading="lazy" style="${window.mhFitCss(i.imgFit?.sq)}">` : SECTIONS[k].ico}</div>
+                    <div class="cv">${imgOk(i.img) ? `<img alt="" loading="lazy" decoding="async" style="${window.mhFitCss(i.imgFit?.sq)}">` : SECTIONS[k].ico}</div>
                     <b>${E(i.title || 'Без названия')}</b><small>${E(sub)}</small></button>`;
             }).join('')}</div>`;
+        // Не копируем base64 в строку разметки и не пропускаем её через HTML-парсер.
+        box.querySelectorAll('.mh-fav-tile').forEach((tile, idx) => {
+            const img = tile.querySelector('.cv img');
+            if (img) img.src = imgOk(favs[idx].i.img);
+        });
     }
 
     /* кнопка ⭐ на странице релиза */
@@ -285,7 +298,10 @@
         grid.classList.toggle('mh-listed', on);
         let box = $('mh-list-' + key);
         syncListBtn(key);
-        if (!on) { box && box.remove(); return; }
+        if (!on) {
+            if (box) { window.MirvelLazy?.imageBatch?.(box, 0); box.remove(); }
+            return;
+        }
         if (!box) {
             box = document.createElement('div');
             box.id = 'mh-list-' + key;
@@ -300,7 +316,9 @@
             });
         }
         const ids = [...grid.children].filter(c => c.dataset && c.dataset[cfg.attr]).map(c => Number(c.dataset[cfg.attr]));
-        const items = ids.map(id => itemOf(key, id)).filter(Boolean);
+        const byId = new Map((data[key] || []).map(i => [Number(i.id), i]));
+        const items = ids.map(id => byId.get(id)).filter(Boolean);
+        const images = window.MirvelLazy?.imageBatch?.(box, items.length);
         if (!items.length) {
             box.innerHTML = `<div class="mh-empty"><span class="e-ico" aria-hidden="true">${(data[key] || []).length ? '🔎' : cfg.ico}</span><div class="e-t">${(data[key] || []).length ? 'Ничего не нашлось' : 'Пока пусто'}</div></div>`;
             return;
@@ -308,7 +326,7 @@
         box.innerHTML = items.map(i => {
             const src = imgOk(i.img), sub = i.artist || i.platform || '';
             return `<div class="mh-row" role="button" tabindex="0" data-lid="${i.id}">
-                <div class="mh-row-img">${src ? `<img src="${E(src)}" alt="" loading="lazy" decoding="async">` : cfg.ico}</div>
+                <div class="mh-row-img">${src ? `<img alt="" loading="lazy" decoding="async">` : cfg.ico}</div>
                 <div class="mh-row-main"><b>${E(i.title || 'Без названия')}</b>${sub ? `<span>${E(sub)}</span>` : ''}</div>
                 <span class="mh-row-year">${E(i.year || '')}</span>
                 <span class="mh-row-price">${E(priceOf(i))}</span>
@@ -316,7 +334,13 @@
                 ${key === 'wishlists' ? '' : `<button type="button" class="mh-fav" data-k="${key}" data-id="${i.id}"></button>`}
             </div>`;
         }).join('');
-        syncFavButtons();
+        box.querySelectorAll('.mh-row').forEach((row, index) => {
+            const img = row.querySelector('.mh-row-img img');
+            if (!img) return;
+            const src = imgOk(items[index].img);
+            if (images) images(row, img, src, index); else img.src = src;
+        });
+        syncFavButtons(box);
     }
 
     function ensureListBtn(key) {
@@ -372,6 +396,14 @@
     /* =====================================================
        Наблюдатель за сетками
        ===================================================== */
+    function decorateMore(grid) {
+        if (!grid) return;
+        const key = Object.keys(SECTIONS).find(k => SECTIONS[k].grid === grid.id);
+        if (key) { decorateCards(key); syncFavButtons(grid); }
+    }
+    document.addEventListener('mh-game-cards-ready', () => decorateMore($('games-grid')));
+    document.addEventListener('mh-more-cards', e => decorateMore(e.detail));
+
     function watch(key) {
         const grid = $(SECTIONS[key].grid);
         if (!grid) return;
@@ -382,7 +414,7 @@
             ensureListBtn(key);
             buildList(key);
             landing(key);
-            syncFavButtons();
+            syncFavButtons(grid);
             renderFavRow();
         };
         new MutationObserver(() => { if (!raf) raf = requestAnimationFrame(run); }).observe(grid, { childList: true });

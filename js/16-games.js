@@ -132,7 +132,8 @@
         ['digital', '☁️', 'Цифровые'], ['price_desc', '💸', 'Дорогие'], ['year_desc', '📅', 'Новее'],
         ['rating', '⭐', 'Оценке'], ['fav', '💛', 'Любимые'], ['hours', '⏱', 'Часам'], ['perhour', '💸', 'Цене за час'], ['recent', '🕒', 'Недавно добавлены']
     ];
-    const byTitle = (a, b) => (a.title || '').localeCompare(b.title || '', 'ru');
+    const titleOrder = new Intl.Collator('ru');
+    const byTitle = (a, b) => titleOrder.compare(a.title || '', b.title || '');
     const COMPARE = {
         title: byTitle,
         platform: (a, b) => platOrder(a.platform) - platOrder(b.platform) || (a.platform || '').localeCompare(b.platform || '', 'ru') || byTitle(a, b),
@@ -439,9 +440,9 @@
     /* =====================================================
        Отрисовка списка
        ===================================================== */
-    function filteredGames() {
+    function filteredGames(all) {
         const q = ($('search-games')?.value || '').toLowerCase().trim();
-        return (data.games || []).filter(i => {
+        return all.filter(i => {
             if (gs.platform && (i.platform || 'Другое') !== gs.platform) return false;
             if (gs.status === 'none' ? stOf(i) : (gs.status && stOf(i) !== gs.status)) return false;
             if (gs.format === 'disc' && i.digital) return false;
@@ -458,23 +459,41 @@
         });
     }
 
-    function renderStrip(all) {
+    // Одна сводка на одну отрисовку. При редактировании и импорте кэш сбрасывать не нужно.
+    function gameSummary(all) {
+        const cnt = Object.fromEntries(STATUS_KEYS.map(k => [k, 0]));
+        const counts = Object.create(null);
+        let none = 0, plat100 = 0, tSome = 0, digital = 0, hours = 0, pile = 0, cib = 0;
+        let withOnline = 0, onlineCount = 0, coopCount = 0, dlcTotal = 0;
+        for (const i of all) {
+            const st = stOf(i), trophy = trophyState(i), platform = i.platform || 'Другое';
+            counts[platform] = (counts[platform] || 0) + 1;
+            if (!st) none++;
+            else if (Object.hasOwn(cnt, st)) cnt[st]++;
+            if (st === 'backlog') pile += Number(i.price) || 0;
+            if (trophy === 'full') plat100++;
+            else if (trophy === 'some') tSome++;
+            if (i.digital) digital++;
+            if (i.hasOnline) withOnline++;
+            if (hasOnlineMode(i)) onlineCount++;
+            if (i.coop) coopCount++;
+            if (isCIB(i)) cib++;
+            hours += totalHours(i);
+            if (window.mhDlcCount) dlcTotal += window.mhDlcCount(i);
+        }
+        const countable = all.length - NOT_COUNTED.reduce((n, k) => n + cnt[k], 0);
+        return { cnt, counts, countable, none, plat100, tSome, digital, hours, pile, cib,
+            withOnline, onlineCount, coopCount, dlcTotal };
+    }
+
+    function renderStrip(all, summary) {
         const strip = $('game-strip');
         if (!strip) return;
         if (!all.length) { strip.classList.add('hidden'); return; }
         strip.classList.remove('hidden');
-        const cnt = Object.fromEntries(STATUS_KEYS.map(k => [k, all.filter(i => stOf(i) === k).length]));
-        const none = all.filter(i => !stOf(i)).length;
+        const { cnt, none, countable, plat100, hours, withOnline, digital, pile, cib, dlcTotal } = summary;
         const total = all.length;
-        const countable = total - NOT_COUNTED.reduce((n, k) => n + cnt[k], 0);
         const pct = countable ? Math.round(cnt.completed / countable * 100) : 0;
-        const plat100 = all.filter(i => trophyState(i) === 'full').length;
-        const hours = all.reduce((s, i) => s + totalHours(i), 0);
-        const withOnline = all.filter(i => i.hasOnline).length;
-        const digital = all.filter(i => i.digital).length;
-        const pile = all.filter(i => stOf(i) === 'backlog').reduce((s, i) => s + (Number(i.price) || 0), 0);
-        const cib = all.filter(isCIB).length;
-        const dlcTotal = all.reduce((n, i) => n + (window.mhDlcCount ? window.mhDlcCount(i) : 0), 0);
         const seg = k => `<span class="gs-seg st-${k}" style="width:${cnt[k] / total * 100}%" title="${STATUS[k].label}: ${cnt[k]}"></span>`;
         strip.innerHTML = `
             <div class="flex flex-wrap justify-between gap-2 text-xs mb-3">
@@ -499,10 +518,9 @@
         return `<button type="button" class="gf-chip${on ? ' is-on' : ''}" ${attr}="${esc(value)}">${label}${count != null ? ` <span class="gp-count">${count}</span>` : ''}</button>`;
     }
 
-    function renderFilters(all) {
+    function renderFilters(all, summary) {
+        const { counts, cnt, none: noneCount, digital: digitalCount, onlineCount, coopCount, plat100: tFull, tSome } = summary;
         // платформы
-        const counts = {};
-        all.forEach(i => { const p = i.platform || 'Другое'; counts[p] = (counts[p] || 0) + 1; });
         const plats = Object.keys(counts).sort((a, b) => platOrder(a) - platOrder(b) || a.localeCompare(b, 'ru'));
         if (gs.platform && !counts[gs.platform]) gs.platform = '';
         const platBar = $('game-platform-filters');
@@ -512,8 +530,7 @@
         }
 
         // статусы
-        const sc = k => all.filter(i => stOf(i) === k).length;
-        const noneCount = all.filter(i => !stOf(i)).length;
+        const sc = k => cnt[k];
         if (gs.status === 'none' && !noneCount) gs.status = '';
         const statusBox = $('game-status-chips');
         if (statusBox) {
@@ -524,7 +541,6 @@
         }
 
         // формат
-        const digitalCount = all.filter(i => i.digital).length;
         const formatBox = $('game-format-chips');
         if (formatBox) {
             formatBox.innerHTML = chipHTML('data-format', '', 'Все', !gs.format) +
@@ -533,8 +549,6 @@
         }
 
         // режим: показываем фильтр, только если есть игры с онлайном
-        const onlineCount = all.filter(hasOnlineMode).length;
-        const coopCount = all.filter(i => i.coop).length;
         if (gs.online === '1' && !onlineCount) gs.online = '';
         if (gs.online === 'coop' && !coopCount) gs.online = '';
         $('game-mode-group')?.classList.toggle('hidden', !(onlineCount || coopCount));
@@ -546,8 +560,6 @@
         }
 
         // ачивки: показываем фильтр, только если хоть одна игра их отслеживает
-        const tFull = all.filter(i => trophyState(i) === 'full').length;
-        const tSome = all.filter(i => trophyState(i) === 'some').length;
         if (gs.trophy && !(gs.trophy === 'full' ? tFull : tSome)) gs.trophy = '';
         $('game-trophy-group')?.classList.toggle('hidden', !(tFull || tSome));
         const trophyBox = $('game-trophy-chips');
@@ -682,32 +694,30 @@
     }
 
     /* Плитки над списком: «Платформ» считает 11-render.js; «Пройдено» и «Любимая платформа» — здесь */
-    function renderGameTiles() {
-        const all = data.games || [];
+    function renderGameTiles({ countable, cnt, counts: byPlat }) {
         const doneEl = $('games-owned-count'), favEl = $('games-latest-platform');
-        if (doneEl) {
-            const countable = all.filter(i => !NOT_COUNTED.includes(stOf(i))).length;
-            const done = all.filter(i => stOf(i) === 'completed').length;
-            doneEl.textContent = countable ? `${done} из ${countable}` : '—';
-        }
+        if (doneEl) doneEl.textContent = countable ? `${cnt.completed} из ${countable}` : '—';
         if (favEl) {
-            const byPlat = {};
-            all.forEach(i => { const p = i.platform || 'Другое'; byPlat[p] = (byPlat[p] || 0) + 1; });
             const top = Object.entries(byPlat).sort((a, b) => b[1] - a[1])[0];
             favEl.textContent = top ? `${top[0]} · ${top[1]}` : '—';
         }
     }
 
-    function renderGamesX() {
-        renderGameTiles();
+    function renderGamesX(searchItems) {
         const grid = $('games-grid');
         if (!grid || $('games')?.classList.contains('hidden')) return;
-        const all = data.games || [];
-
-        renderStrip(all);
-        renderFilters(all);
-
-        const items = filteredGames().sort(COMPARE[gs.sort] || byTitle);
+        const all = searchItems || data.games || [];
+        if (searchItems) {
+            // Поиск не меняет сводку, коллекции, сортировку и счётчики фильтров.
+            const active = gs.platform || gs.status || gs.format || gs.trophy || gs.online || ($('search-games')?.value || '').trim();
+            $('game-reset-filters')?.classList.toggle('hidden', !active);
+        } else {
+            const summary = gameSummary(all);
+            renderGameTiles(summary);
+            renderStrip(all, summary);
+            renderFilters(all, summary);
+        }
+        const items = filteredGames(all).sort(COMPARE[gs.sort] || byTitle);
         if (gs.dir < 0 && gs.sort !== 'platform' && gs.sort !== 'fav') items.reverse();
         const covers = data.gameViewMode === 'covers';
         grid.className = covers

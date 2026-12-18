@@ -108,7 +108,7 @@
         const n = isOn() ? pending().length : 0;
         if (known !== null && n > known) showToast('🃏 Выпала карточка: откройте в «Достижениях»', 'success');
         known = n;
-        render();
+        if (pageShown('achievements')) render();
     }
     if (typeof renderAll === 'function') {
         const base = renderAll;

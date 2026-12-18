@@ -335,8 +335,9 @@
 
     function decorate() {
         const grid = $('wishlist-grid'); if (!grid) return;
+        const byId = new Map(wl().map(x => [String(x.id), x]));
         grid.querySelectorAll('.release-container').forEach(wrap => {
-            const item = wl().find(x => String(x.id) === String(wrap.dataset.mid));
+            const item = byId.get(wrap.dataset.mid);
             wrap.classList.remove('wg-game', 'is-hot');
             wrap.style.display = ''; wrap.style.order = '';
             if (!isG(item)) { if (fOn) wrap.style.display = 'none'; return; }

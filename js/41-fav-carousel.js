@@ -15,7 +15,11 @@
     'use strict';
     const $ = id => document.getElementById(id);
     const DEF = { auto: true, rows: false, speed: 1, order: 'default', kind: 'all' };
-    const view = () => (data.favView = { ...DEF, ...(data.favView || {}) });
+    let currentView;
+    function view() {
+        if (!currentView || currentView !== data.favView) currentView = data.favView = { ...DEF, ...(data.favView || {}) };
+        return currentView;
+    }
     const SPEED = [['🐢', 24], ['🚶', 45], ['🐇', 85]];
     const ORDERS = [['default', 'Как добавлено'], ['random', '🎲 Случайно'], ['title', 'А–Я'], ['type', 'По разделам'], ['recent', 'Новые сверху']];
     const KINDS = [['all', 'Всё', null], ['music', '🎵 Музыка', ['cds', 'vinyls']], ['games', '🎮 Игры', ['games']], ['stuff', '🛍️ Вещи', ['stuff']]];
@@ -41,21 +45,26 @@
     const save2 = () => { try { persistData(); } catch (_) {} };
     const quiet = fn => { if (obs) obs.disconnect(); try { fn(); } finally { if (obs && box) obs.observe(box, { childList: true }); } };
     function rnd(n) { const x = Math.sin(n * 9301 + seed * 49297) * 233280; return x - Math.floor(x); }
-    const itemOf = t => (data[t.dataset.fk] || []).find(x => x.id === Number(t.dataset.fid));
 
     /* ---------- версии одной игры → одна карточка ---------- */
     function mergeVersions(sc) {
         const tiles = [...sc.querySelectorAll('.mh-fav-tile[data-fk="games"]:not(.fv-clone)')];
         if (tiles.length < 1 || !window.mhGameSiblings) return;
         const byId = new Map(tiles.map(t => [Number(t.dataset.fid), t]));
-        const seen = new Set();
+        const seen = new Set(), versions = window.mhGameVersionIndex?.();
         tiles.forEach(t => {
             const id = Number(t.dataset.fid);
             if (seen.has(id)) return;
-            const g = itemOf(t); if (!g) return;
-            const members = [g, ...window.mhGameSiblings(g)].filter(x => byId.has(x.id));
+            let group, prim;
+            if (versions) {
+                const result = versions(id); if (!result) return;
+                group = result.group; prim = result.primary;
+            } else {
+                const g = (data.games || []).find(x => x.id === id); if (!g) return;
+                group = [g, ...window.mhGameSiblings(g)]; prim = window.mhGamePrimary?.(g);
+            }
+            const members = group.filter(x => byId.has(x.id));
             members.forEach(m => seen.add(m.id));
-            const prim = window.mhGamePrimary ? window.mhGamePrimary(g) : null;
             const rep = members.find(m => prim && m.id === prim.id) || members[0];
             const plats = [...new Set(members.map(m => m.platform).filter(Boolean))];
             const repTile = byId.get(rep.id);
@@ -66,7 +75,15 @@
     }
     function sortTiles(sc) {
         const o = view().order;
-        const arr = [...sc.querySelectorAll('.mh-fav-tile:not(.fv-clone)')].map((t, idx) => { const it = itemOf(t) || {}; return { t, idx, k: t.dataset.fk, id: Number(t.dataset.fid), title: String(it.title || '') }; });
+        if (o === 'default') return;
+        const titles = new Map();
+        const arr = [...sc.querySelectorAll('.mh-fav-tile:not(.fv-clone)')].map((t, idx) => {
+            const k = t.dataset.fk, id = Number(t.dataset.fid);
+            if ((o === 'title' || o === 'type') && !titles.has(k)) {
+                titles.set(k, new Map((data[k] || []).map(it => [it.id, String(it.title || '')])));
+            }
+            return { t, idx, k, id, title: titles.get(k)?.get(id) || '' };
+        });
         if (o === 'random') arr.sort((a, b) => rnd(a.id + a.idx) - rnd(b.id + b.idx));
         else if (o === 'title') arr.sort((a, b) => a.title.localeCompare(b.title, 'ru'));
         else if (o === 'type') arr.sort((a, b) => a.k.localeCompare(b.k) || a.title.localeCompare(b.title, 'ru'));
@@ -90,11 +107,15 @@
         if (!tiles.length) return false;
         const lastT = tiles[tiles.length - 1];
         const content = lastT.offsetLeft + lastT.offsetWidth - tiles[0].offsetLeft;
-        if (content <= sc.clientWidth + 8) { sc._fvc = true; sc._fvp = 0; return true; }   // всё и так помещается — крутить нечего
-        const copies = Math.ceil(sc.clientWidth / content) + 1;
+        if (content <= sc.clientWidth + 8) {
+            // Окно могло расшириться после запуска прокрутки.
+            dropClones(sc); sc._fvc = true;
+            return true;
+        }
+        // Содержимое длиннее окна. Для перехода через границу ленты хватает одного повтора.
         quiet(() => {
             sc.querySelectorAll('.fv-clone').forEach(c => c.remove());
-            for (let c = 0; c < copies; c++) tiles.forEach(t => { const n = t.cloneNode(true); n.classList.add('fv-clone'); n.setAttribute('aria-hidden', 'true'); n.tabIndex = -1; sc.appendChild(n); });
+            tiles.forEach(t => { const n = t.cloneNode(true); n.classList.add('fv-clone'); n.setAttribute('aria-hidden', 'true'); n.tabIndex = -1; sc.appendChild(n); });
         });
         const first = sc.querySelector('.fv-clone');
         sc._fvp = first ? first.offsetLeft - tiles[0].offsetLeft : 0;
@@ -139,8 +160,8 @@
         box.classList.toggle('fv-rows', v.rows);
     }
     function decorate() {
-        if (!box || box.hidden) return;
-        const sc = box.querySelector('.mh-fav-scroll'); if (!sc) return;
+        if (!box || box.hidden) { syncAnimation(); return; }
+        const sc = box.querySelector('.mh-fav-scroll'); if (!sc) { syncAnimation(); return; }
         quiet(() => {
             sc._fvc = false; sc._fvp = 0;
             mergeVersions(sc);
@@ -150,10 +171,12 @@
             paintBar();
         });
         if (view().rows) sc.scrollLeft = 0;
+        syncAnimation();
     }
     function redo() {                   // после смены настройки
         const sc = box.querySelector('.mh-fav-scroll'); if (!sc) return;
         quiet(() => { dropClones(sc); sortTiles(sc); applyKind(sc); paintBar(); });
+        syncAnimation();
         pos = 0; sc.scrollLeft = 0; lastSet = 0; holdUntil = 0; curSc = sc;   // тумблер действует сразу: без паузы и без ожидания прокрутки
     }
 
@@ -174,20 +197,42 @@
     }
 
     /* ---------- движение ---------- */
+    let inView = !window.IntersectionObserver;
+    function syncAnimation() {
+        const sc = box?.querySelector('.mh-fav-scroll');
+        if (sc && !box.hidden && inView && !document.hidden && view().auto && !view().rows) {
+            if (!raf) raf = requestAnimationFrame(tick);
+        } else {
+            if (raf) cancelAnimationFrame(raf);
+            raf = last = 0;
+            if (!sc || box.hidden) curSc = null;
+        }
+    }
+    function resized() {
+        const sc = box?.querySelector('.mh-fav-scroll');
+        if (sc) { sc._fvc = false; sc._fvp = 0; }
+        syncAnimation();
+    }
     function tick(ts) {
-        raf = requestAnimationFrame(tick);
-        const dt = Math.min(0.1, Math.max(0, (ts - (last || ts)) / 1000)); last = ts;
+        raf = 0;
         const v = view();
         const sc = box && box.querySelector('.mh-fav-scroll');
-        if (!sc || box.hidden || !v.auto || v.rows || document.hidden || !box.offsetParent) return;
+        if (!sc || box.hidden || !inView || !v.auto || v.rows || document.hidden) { last = 0; return; }
+        if (!box.offsetParent || !ensureClones(sc) || !sc._fvp) {
+            last = 0;
+            // При изменении ширины, видимости или состава ленты цикл запускается снова.
+            if (!window.ResizeObserver && !box.offsetParent) raf = requestAnimationFrame(tick);
+            return;
+        }
+        raf = requestAnimationFrame(tick);
+        const dt = Math.min(0.1, Math.max(0, (ts - (last || ts)) / 1000)); last = ts;
         if (sc !== curSc) { curSc = sc; lastSet = -1; }        // блок перерисовался — возвращаем ленту туда, где она была
-        if (!ensureClones(sc) || !sc._fvp) return;
         const period = sc._fvp;
-        if (lastSet < 0) { sc.scrollLeft = pos; lastSet = sc.scrollLeft; }
+        if (lastSet < 0) { pos %= period; sc.scrollLeft = pos; lastSet = sc.scrollLeft; }
         if (Math.abs(sc.scrollLeft - lastSet) > 3) { pos = sc.scrollLeft; holdUntil = ts + 2500; }   // листаешь сам — не мешаем
         if (ts < holdUntil || sc.matches(':hover')) return;
         pos += SPEED[v.speed][1] * dt;
-        if (pos >= period) pos -= period;
+        if (pos >= period) pos %= period;
         sc.scrollLeft = pos;
         lastSet = sc.scrollLeft;
         if (Math.abs(lastSet - pos) > 2) pos = lastSet;   // браузер не принял значение — синхронизируемся
@@ -204,11 +249,18 @@
         box.addEventListener('touchstart', hold(3500), { passive: true });
         box.addEventListener('wheel', hold(2500), { passive: true });
         box.addEventListener('pointerdown', e => { if (!e.target.closest('.fv-bar')) holdUntil = performance.now() + 2500; }, { passive: true });
-        document.addEventListener('visibilitychange', () => { last = 0; holdUntil = performance.now() + 300; lastSet = -1; });
+        document.addEventListener('visibilitychange', () => { last = 0; holdUntil = performance.now() + 300; lastSet = -1; syncAnimation(); });
+        if (window.IntersectionObserver) {
+            new IntersectionObserver(entries => {
+                inView = entries[entries.length - 1].isIntersecting;
+                syncAnimation();
+            }).observe(box);
+        }
+        if (window.ResizeObserver) new ResizeObserver(resized).observe(box);
+        else window.addEventListener('resize', resized);
         obs = new MutationObserver(() => decorate());
         obs.observe(box, { childList: true });
         decorate();
-        if (!raf) raf = requestAnimationFrame(tick);
         return true;
     }
     function init() {

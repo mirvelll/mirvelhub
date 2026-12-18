@@ -31,17 +31,42 @@
     const opts = g => ({ hours: true, dlcs: true, trophies: false, prio: false, links: [], ignore: [], ...(g?.sync || {}) });
     function setOpt(g, patch) { g.sync = { ...opts(g), ...patch }; }
 
+    // На время построения «Любимого» собираем названия и обратные ссылки один раз.
+    // Индекс не хранится между отрисовками и не используется при записи данных.
+    window.mhGameVersionIndex = () => {
+        const byId = new Map(), titles = new Map(), linked = new Map();
+        function append(map, key, game) {
+            if (!map.has(key)) map.set(key, []);
+            map.get(key).push(game);
+        }
+        for (const x of data.games || []) {
+            if (!byId.has(x.id)) byId.set(x.id, x);
+            const key = normT(x.title);
+            if (key) append(titles, key, x);
+            for (const id of x.sync?.links || []) append(linked, id, x);
+        }
+        const index = { byId, titles, linked };
+        return id => {
+            const g = byId.get(id);
+            if (!g) return null;
+            const group = [g, ...siblings(g, index).map(s => s.g)];
+            return { group, primary: group.find(x => opts(x).prio) || null };
+        };
+    };
+
     /** все версии этой же игры (без неё самой) */
-    function siblings(g) {
+    function siblings(g, index) {
         const o = opts(g), key = normT(g.title);
         const out = new Map();
-        (data.games || []).forEach(x => {
+        const candidates = index ? index.titles.get(key) : data.games;
+        (candidates || []).forEach(x => {
             if (x.id === g.id || o.ignore.includes(x.id)) return;
             if (opts(x).ignore.includes(g.id)) return;
             if (key && normT(x.title) === key) out.set(x.id, { g: x, auto: true });
         });
-        o.links.forEach(id => { const x = gameById(id); if (x && x.id !== g.id && !out.has(id)) out.set(id, { g: x, auto: false }); });
-        (data.games || []).forEach(x => { if (x.id !== g.id && opts(x).links.includes(g.id) && !out.has(x.id) && !o.ignore.includes(x.id)) out.set(x.id, { g: x, auto: false }); });
+        o.links.forEach(id => { const x = index ? index.byId.get(Number(id)) : gameById(id); if (x && x.id !== g.id && !out.has(id)) out.set(id, { g: x, auto: false }); });
+        const incoming = index ? index.linked.get(g.id) : data.games;
+        (incoming || []).forEach(x => { if (x.id !== g.id && opts(x).links.includes(g.id) && !out.has(x.id) && !o.ignore.includes(x.id)) out.set(x.id, { g: x, auto: false }); });
         return [...out.values()];
     }
 

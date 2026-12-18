@@ -52,13 +52,16 @@
         /* ---------- 1. Группы ---------- */
         let busy = false;
         const obs = new MutationObserver(() => { if (!busy) arrange(); });
-        const obs2 = new MutationObserver(() => { if (!busy) schedSync(); });
+        const obs2 = new MutationObserver(records => {
+            if (!busy && mode === 'groups' && records.some(r => r.target === grid ||
+                (r.target.parentElement === grid && r.target.hasAttribute('data-mid')))) schedSync();
+        });
         let raf = 0;
         const schedSync = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; sync(); }); };
 
         const cardEls = () => [...grid.children].filter(el => el.matches && el.matches('[data-mid]'));
         const headEls = () => [...grid.children].filter(el => el.classList && el.classList.contains('wl-ghead'));
-        const itemOf = el => wl().find(x => String(x.id) === String(el.dataset.mid));
+        const indexItems = () => new Map(wl().map(it => [String(it.id), it]));
         const cardsOf = g => cardEls().filter(c => c.dataset.wlg === g);
         const subEls = () => [...grid.children].filter(el => el.classList && (el.classList.contains('wl-ahead') || el.classList.contains('wl-shead')));
         function mkAHead(a, ak) {
@@ -100,6 +103,8 @@
                     cards.forEach(c => { c.removeAttribute('data-wlg'); c.removeAttribute('data-wlc'); c.removeAttribute('data-wla'); c.removeAttribute('data-wls'); c.classList.remove('wl-out'); });
                     paintBar(); return;
                 }
+                const index = indexItems();
+                const itemOf = el => index.get(el.dataset.mid);
                 const buckets = new Map();
                 cards.forEach(c => {
                     const it = itemOf(c); const g = it ? groupOf(it) : 'other';
@@ -133,7 +138,7 @@
                     });
                 });
                 grid.appendChild(frag);
-                sync();
+                sync(index);
             } finally {
                 obs.takeRecords(); obs2.takeRecords();
                 busy = false;
@@ -142,13 +147,33 @@
         }
 
         // заголовки: число и сумма по тому, что сейчас видно (учитывает фильтр «Игры», «Только набор»)
-        function sync() {
+        function sync(index) {
             if (mode !== 'groups') return;
             busy = true;
             try {
+                // Счётчики всех заголовков за один проход, даже если у каждого альбома свой артист.
+                const byId = index || indexItems();
+                const groups = new Map(), artists = new Map();
+                function add(map, key, price) {
+                    if (!map.has(key)) map.set(key, { length: 0, sum: 0 });
+                    const entry = map.get(key);
+                    entry.length++; entry.sum += price;
+                    return entry;
+                }
+                const empty = { length: 0, sum: 0 };
+                for (const c of cardEls()) {
+                    if (!isShown(c)) continue;
+                    const price = Number(byId.get(c.dataset.mid)?.price) || 0;
+                    add(groups, c.dataset.wlg, price);
+                    if (c.dataset.wla !== undefined) {
+                        const artist = add(artists, c.dataset.wla, price);
+                        if (!artist.sub) artist.sub = new Map();
+                        add(artist.sub, c.dataset.wls, price);
+                    }
+                }
                 headEls().forEach(h => {
-                    const g = h.dataset.g, m = groupMeta(g), cs = cardsOf(g).filter(isShown);
-                    const sum = cs.reduce((s, c) => { const it = itemOf(c); return s + (it ? Number(it.price) || 0 : 0); }, 0);
+                    const g = h.dataset.g, m = groupMeta(g), cs = groups.get(g) || empty;
+                    const sum = cs.sum;
                     const open = !collapsed.has(g);
                     h.style.setProperty('--gc', m.hex);
                     h.querySelector('.wl-gico').textContent = m.ico;
@@ -160,13 +185,13 @@
                     h.classList.toggle('is-collapsed', !open);
                     h.hidden = cs.length === 0;
                 });
-                const shownCards = cardEls().filter(c => c.dataset.wla !== undefined && isShown(c));
                 subEls().forEach(h => {
                     const a = h.dataset.a, isA = h.classList.contains('wl-ahead');
-                    const cs = shownCards.filter(c => c.dataset.wla === a && (isA || c.dataset.wls === h.dataset.s));
+                    const artist = artists.get(a);
+                    const cs = (isA ? artist : artist?.sub?.get(h.dataset.s)) || empty;
                     h.hidden = cs.length === 0;
                     if (isA) {
-                        const sum = cs.reduce((s, c) => { const it = itemOf(c); return s + (it ? Number(it.price) || 0 : 0); }, 0);
+                        const sum = cs.sum;
                         h.querySelector('.wl-acount').textContent = `${cs.length} ${pl(cs.length, 'хотелка', 'хотелки', 'хотелок')}`;
                         h.querySelector('.wl-asum').textContent = sum > 0 ? money(sum) : '';
                         const open = !aCollapsed.has(a);

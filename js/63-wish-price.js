@@ -49,8 +49,9 @@
     }
     function decorate() {
         const grid = $('wishlist-grid'); if (!grid) return;
+        const byId = new Map(wl().map(x => [String(x.id), x]));
         grid.querySelectorAll('.wl-prio[data-wl-prio]').forEach(pb => {
-            const it = wl().find(x => String(x.id) === String(pb.dataset.wlPrio)); if (!it) return;
+            const it = byId.get(pb.dataset.wlPrio); if (!it) return;
             const card = pb.closest('[data-mid]') || pb.closest('.glass') || pb.parentElement;
             const buy = [...card.querySelectorAll('button')].find(x => /^\s*📥/.test(x.textContent));
             let chip = card.querySelector('.wpr-chip[data-wpr="' + it.id + '"]');
