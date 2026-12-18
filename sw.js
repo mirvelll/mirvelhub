@@ -9,7 +9,13 @@ const VER = new URL(self.location.href).searchParams.get('v') || '0';
 const CACHE = 'mirvelhub-' + VER;
 
 self.addEventListener('install', e => {
-    e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'index.html', 'manifest.webmanifest', 'favicon.svg', 'favicon.png'].map(u => new Request(u, { cache: 'reload' })))).catch(() => {}).then(() => self.skipWaiting()));
+    // Для ./ и index.html достаточно одной резервной страницы (см. networkFirst).
+    e.waitUntil(caches.open(CACHE).then(async cache => {
+        await cache.add(new Request('index.html', { cache: 'no-cache' }));
+        await Promise.all(['manifest.webmanifest', 'favicon.svg', 'favicon.png'].map(u =>
+            cache.add(new Request(u, { cache: 'default' })).catch(() => {})));
+        await self.skipWaiting();
+    }));
 });
 self.addEventListener('activate', e => {
     e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('mirvelhub-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
@@ -54,6 +60,13 @@ self.addEventListener('fetch', e => {
 self.addEventListener('message', e => {
     const d = e.data;
     if (!d || d.type !== 'precache' || !Array.isArray(d.urls)) return;
-    e.waitUntil(caches.open(CACHE).then(c => Promise.all(d.urls.filter(u => { try { return new URL(u, self.location.href).origin === self.location.origin; } catch (_) { return false; } })
-        .map(u => c.match(u).then(h => h || c.add(new Request(u, { cache: 'reload' })).catch(() => {}))))));
+    e.waitUntil(caches.open(CACHE).then(cache => Promise.all(d.urls.map(async u => {
+        try {
+            const url = new URL(u, self.location.href);
+            if (url.origin !== self.location.origin || await cache.match(url.href)) return;
+            // Уже загруженные файлы с версией можно взять из HTTP-кэша, без принудительной повторной загрузки.
+            const mode = url.searchParams.has('v') ? 'force-cache' : 'default';
+            await cache.add(new Request(url.href, { cache: mode }));
+        } catch (_) { /* Отсутствие одного ресурса не мешает сохранить остальные. */ }
+    }))));
 });
